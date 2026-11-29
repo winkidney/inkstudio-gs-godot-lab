@@ -85,6 +85,9 @@ func _ready() -> void:
 	if scenes.is_empty():
 		push_error("no scenes under %s" % ASSET_DIR)
 		return
+	if argv.has("--gallery"):
+		_gallery.call_deferred()
+		return
 	_show(0)
 	if capture_dir != "":
 		_capture_all.call_deferred()
@@ -792,4 +795,61 @@ func _selftest() -> void:
 		for f in 3:
 			await RenderingServer.frame_post_draw
 	print("selftest done, back at ", scenes[index])
+	get_tree().quit()
+
+## --gallery [--renderer native] [--bench file]: every scene's static splats at once in a 5x2 grid, to
+## measure how the renderers scale (~0.6 M splats). No pixel pass, palettes differ per scene.
+func _gallery() -> void:
+	post_enabled = false
+	post.set_shader_parameter("enabled", false)
+	pixel = 1
+	_apply_pixel()
+	label.visible = false
+	var total := 0
+	var cell := 40.0 # widest scenes (lighthouse water, squall clouds) span ~35 units
+	for i in scenes.size():
+		index = i
+		var dir := "%s/%s" % [ASSET_DIR, scenes[i]]
+		style = JSON.parse_string(FileAccess.get_file_as_string(dir + "/style.json"))
+		var ctr: Array = style.get("center", [0, 0, 0])
+		var tg: Array = style["camera"]["target"]
+		var offset := Vector3((i % 5 - 2) * cell, 0.0, (i / 5) * cell) - Vector3(tg[0], 0.0, tg[2])
+		if renderer == "native":
+			var info: Dictionary = style["native"]
+			var built := _splat_meshes(FileAccess.get_file_as_bytes(dir + "/native.bin").to_float32_array(),
+				int(info["rows"]), 1, int(info["stride"]))
+			for node in built[0]:
+				node.position = offset
+		else:
+			var node: Node3D = load("res://addons/gdgs/runtime/nodes/gaussian_splat_node.gd").new()
+			node.set("gaussian", load(dir + "/scene.ply"))
+			sub.add_child(node)
+			node.transform = Transform3D(Basis.IDENTITY, Vector3(ctr[0], ctr[1], ctr[2]) + offset)
+		total += int(style.get("count", 0))
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.06, 0.07, 0.09)
+	cam.fov = 40.0
+	cam.far = 1000.0
+	cam.position = Vector3(0, 95, 150)
+	cam.look_at(Vector3(0, 0, cell * 0.5), Vector3.UP)
+	orbit = false
+	set_process(false)
+	for f in 30:
+		await RenderingServer.frame_post_draw
+	var rid := sub.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	var gpu := 0.0
+	for f in 120:
+		await RenderingServer.frame_post_draw
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
+	var result := {"renderer": renderer, "splats": total, "gpu_ms": snappedf(gpu / 120.0, 0.001),
+		"viewport": [sub.size.x, sub.size.y]}
+	print("gallery ", result)
+	if capture_dir != "":
+		DirAccess.make_dir_recursive_absolute(capture_dir)
+		get_viewport().get_texture().get_image().save_png("%s/gallery-%s.png" % [capture_dir, renderer])
+	if bench_out != "":
+		var f := FileAccess.open(bench_out, FileAccess.WRITE)
+		f.store_string(JSON.stringify(result, "  "))
+		f.close()
 	get_tree().quit()

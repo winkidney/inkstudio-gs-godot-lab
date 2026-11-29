@@ -69,6 +69,8 @@ GPU：`--bench` 测得的 splat 视口渲染时间，120 帧均值；GDGS 数值
 | s10 cabinet | 39,754 (+36,163 skinned, +40 dyn) | 0 | 0.730 | 0.723 | 4.80 | 1.78 |
 
 s06/s07/s08 有动画，截图时刻与 Ink 参考帧不同，分数偏低是预期的。
+规模测试 `godot --path godot -- --gallery [--renderer native] [--bench out.json]`：10 个场景的静态 splat 同时摆放（529,930 个，900×620）：
+GDGS 1.4–1.9 ms，Ink-native 约 1.0 ms（两次运行）。RTX 4070 SUPER 上余量很大。
 结论：Ink 的实心 splat 是硬边的，用深度测试 + alpha scissor 的 MultiMesh 就能得到与排序式 3DGS（GDGS）同等的画面，且多数场景更快；GDGS 的优势在软/半透明内容和标准 3DGS 生态。
 
 ## 已知差异
