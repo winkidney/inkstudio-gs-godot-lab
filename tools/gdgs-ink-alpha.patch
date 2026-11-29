@@ -1,0 +1,54 @@
+Only in godot/addons/gdgs/runtime/compositor/shaders: gaussian_composite.glsl.import
+Only in godot/addons/gdgs/runtime/render/compute/shaders: gsplat_boundaries.glsl.import
+Only in godot/addons/gdgs/runtime/render/compute/shaders: gsplat_projection.glsl.import
+diff --color -ru -x '*.uid' vendor/gdgs/addons/gdgs/runtime/render/compute/shaders/gsplat_render.glsl godot/addons/gdgs/runtime/render/compute/shaders/gsplat_render.glsl
+--- vendor/gdgs/addons/gdgs/runtime/render/compute/shaders/gsplat_render.glsl	2026-11-29 10:22:28.064178014 +0800
++++ godot/addons/gdgs/runtime/render/compute/shaders/gsplat_render.glsl	2026-11-29 10:34:30.560125893 +0800
+@@ -55,6 +55,17 @@
+ 
+ const float INVALID_DEPTH = 1e20;
+ 
++// inkstudio-gs-godot-lab patch: Ink Studio splats are not plain Gaussians. Ink computes
++// g = density * exp(power); solid rows (density >= 1) get a hard smoothstep edge, others min(.99, g).
++// The exporter packs opacity as 0.5 + density/8 for solid rows and density/2 for the rest.
++float ink_alpha(float a, float power) {
++    float e = exp(power);
++    float solid = step(0.5, a);
++    float g = mix(a * 2.0, (a - 0.5) * 8.0, solid) * e;
++    float alpha = mix(min(0.99, g), 0.99 * smoothstep(0.38, 0.62, g), solid);
++    return power < -4.5 ? 0.0 : alpha;
++}
++
+ void main() {
+     if (gl_LocalInvocationIndex == 0) {
+         shared_t = ~0u; // Initialize shared alpha to MAX_UINT
+@@ -109,7 +120,8 @@
+             
+             float power = -0.5 * (conic.x * offset.x*offset.x + conic.z * offset.y*offset.y) - conic.y * offset.x*offset.y;
+             // if (power > 0.0) continue; // Branching is slowwwwww
+-            float alpha = color.a * exp(power);
++            // inkstudio-gs-godot-lab: opacity carries Ink Studio coverage (see ink_alpha).
++            float alpha = ink_alpha(color.a, power);
+             // if (alpha < MIN_ALPHA) continue;
+             float next_t = t * (1.0 - alpha);
+             if (
+Only in godot/addons/gdgs/runtime/render/compute/shaders: gsplat_render.glsl.import
+Only in godot/addons/gdgs/runtime/render/compute/shaders: radix_sort_downsweep.glsl.import
+Only in godot/addons/gdgs/runtime/render/compute/shaders: radix_sort_spine.glsl.import
+Only in godot/addons/gdgs/runtime/render/compute/shaders: radix_sort_upsweep.glsl.import
+diff --color -ru -x '*.uid' vendor/gdgs/addons/gdgs/runtime/render/raster/materials/gaussian_raster.gdshader godot/addons/gdgs/runtime/render/raster/materials/gaussian_raster.gdshader
+--- vendor/gdgs/addons/gdgs/runtime/render/raster/materials/gaussian_raster.gdshader	2026-11-29 10:22:28.064343043 +0800
++++ godot/addons/gdgs/runtime/render/raster/materials/gaussian_raster.gdshader	2026-11-29 10:34:30.560279120 +0800
+@@ -373,7 +373,11 @@
+ 
+ void fragment() {
+ 	float power = -0.5 * dot(v_t, v_t);
+-	float a = v_color.a * exp(power);
++	// inkstudio-gs-godot-lab patch: same Ink coverage rule as gsplat_render.glsl (ink_alpha).
++	float ink_e = exp(power);
++	float ink_solid = step(0.5, v_color.a);
++	float ink_g = mix(v_color.a * 2.0, (v_color.a - 0.5) * 8.0, ink_solid) * ink_e;
++	float a = power < -4.5 ? 0.0 : mix(min(0.99, ink_g), 0.99 * smoothstep(0.38, 0.62, ink_g), ink_solid);
+ 	if (a < alpha_cutoff) {
+ 		discard;
+ 	}

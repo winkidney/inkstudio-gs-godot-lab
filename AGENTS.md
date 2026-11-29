@@ -1,0 +1,13 @@
+# 构建与运行
+
+在本目录执行。需要 Node ≥18、Godot 4.7（Forward+）、Python3 + Pillow（仅对比图）。
+
+- `tools/bootstrap.sh`：按 `tools/vendor.lock` 克隆 Ink Studio 与 GDGS 到 `vendor/`。
+- `tools/export-all.sh`：10 个场景 → `godot/assets/sNN/`（PLY、style.json、sprite 图集）+ `records/ink-ref/sNN.ppm`。
+- `godot --headless --path godot --import`：导入 PLY（导出后必须执行）。
+- `godot --path godot`：场景浏览器（←/→ 切换，P 像素后处理，O 环绕，↑/↓ 像素尺寸）。
+- `godot --path godot -- --capture "$PWD/records/godot"`：逐场景截图后退出（需要显示环境）。
+- `python3 -I tools/compare.py`：生成 `records/compare/` 对比图（Ink CPU | Godot 像素 | Godot raw）。
+
+`godot/addons/gdgs` 是打过补丁的 GDGS v3.3.0（见 `tools/gdgs-ink-alpha.patch`），不要用上游覆盖。
+设计与已知差异见 `docs/agent-project-notes.md`。

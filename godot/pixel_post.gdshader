@@ -1,0 +1,42 @@
+shader_type canvas_item;
+// Ink Studio's look comes from its renderer, not the splats: a coarse art grid, ordered dither
+// and quantisation to the scene palette. The splats are rendered into a low-res SubViewport;
+// this pass re-applies the palette and dither on that grid.
+
+uniform bool enabled = true;
+uniform vec3 pal[64];
+uniform int pal_n = 0;
+uniform float dither = 0.1;
+uniform vec2 grid = vec2(300.0, 207.0);
+
+float bayer4(vec2 p) {
+	ivec2 q = ivec2(mod(p, 4.0));
+	int i = q.x + q.y * 4;
+	float m[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+	return m[i] / 16.0 - 0.5 + 1.0 / 32.0;
+}
+
+// Weighted RGB distance keeps hue families together better than plain Euclidean.
+float dist2(vec3 a, vec3 b) {
+	vec3 d = a - b;
+	float r = (a.r + b.r) * 0.5;
+	return (2.0 + r) * d.r * d.r + 4.0 * d.g * d.g + (3.0 - r) * d.b * d.b;
+}
+
+void fragment() {
+	vec4 src = texture(TEXTURE, UV);
+	if (!enabled || pal_n == 0) {
+		COLOR = src;
+	} else {
+		vec2 cell = floor(UV * grid);
+		vec3 c = src.rgb + bayer4(cell) * dither * 0.5;
+		float best = 1e9;
+		vec3 pick = c;
+		for (int i = 0; i < 64; i++) {
+			if (i >= pal_n) break;
+			float e = dist2(c, pal[i]);
+			if (e < best) { best = e; pick = pal[i]; }
+		}
+		COLOR = vec4(pick, 1.0);
+	}
+}
