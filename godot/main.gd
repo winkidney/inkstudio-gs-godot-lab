@@ -40,7 +40,7 @@ var skin_nodes: Array[MultiMeshInstance3D] = []
 # Static soft (blended) splat groups re-sorted back-to-front when the camera moves.
 var soft_sorts: Array[Dictionary] = []
 var sorted_from := Transform3D()
-var renderer := "gdgs" # or "native"
+var renderer := "native" # or "gdgs" (R toggles); native matches Ink best (docs)
 var post_enabled := true
 var user_yaw := 0.0
 var user_pitch := 0.0
@@ -50,6 +50,8 @@ var look_target := Vector3.ZERO
 var weather: Dictionary = {}
 var spot_tracks: Array = [] # [light index, PackedFloat32Array of xyz per frame]
 var sky_mat: ShaderMaterial
+var lines_mat: ShaderMaterial
+var lines_quad: MeshInstance3D
 var capture_dir := ""
 var pixel_override := 0
 var tour_seconds := 0.0
@@ -127,6 +129,18 @@ func _build() -> void:
 	comp.compositor_effects = [eff]
 	we.compositor = comp
 	sub.add_child(we)
+	# Ink line passes (outline / ink silhouettes) as a full-screen quad drawn last; native renderer only.
+	lines_mat = ShaderMaterial.new()
+	lines_mat.shader = load("res://ink_lines.gdshader")
+	lines_mat.render_priority = 127
+	lines_quad = MeshInstance3D.new()
+	var lq := QuadMesh.new()
+	lq.size = Vector2(2, 2)
+	lines_quad.mesh = lq
+	lines_quad.material_override = lines_mat
+	lines_quad.extra_cull_margin = 16384.0
+	lines_quad.visible = false
+	cam.add_child(lines_quad)
 
 	view = TextureRect.new()
 	view.texture = sub.get_texture()
@@ -414,6 +428,23 @@ func _apply_renderer() -> void:
 		var built := _splat_meshes(FileAccess.get_file_as_bytes(dir + "/native.bin").to_float32_array(),
 			int(info["rows"]), 1, int(info["stride"]))
 		native_nodes.assign(built[0])
+	var lines = style.get("lines")
+	var has_lines: bool = lines is Dictionary and (lines.get("outline") is Dictionary or lines.get("silhouette") is Dictionary)
+	lines_quad.visible = native and has_lines
+	if has_lines:
+		lines_mat.set_shader_parameter("near_d", float(lines["near"]))
+		lines_mat.set_shader_parameter("span_d", float(lines["span"]))
+		var ol = lines.get("outline")
+		lines_mat.set_shader_parameter("outline_on", ol is Dictionary)
+		if ol is Dictionary:
+			lines_mat.set_shader_parameter("outline_edge", float(ol["edge"]))
+			lines_mat.set_shader_parameter("outline_color", Vector3(ol["color"][0], ol["color"][1], ol["color"][2]))
+		var si = lines.get("silhouette")
+		lines_mat.set_shader_parameter("silhouette_on", si is Dictionary)
+		if si is Dictionary:
+			lines_mat.set_shader_parameter("silhouette_gap", float(si["gap"]))
+			lines_mat.set_shader_parameter("lit_at", float(si["litAt"]))
+			lines_mat.set_shader_parameter("silhouette_color", Vector3(si["color"][0], si["color"][1], si["color"][2]))
 	if splat:
 		splat.visible = not native
 	for node in native_nodes:

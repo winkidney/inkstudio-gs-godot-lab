@@ -444,7 +444,16 @@ const style = {
   lamps: motion.length && world.precipitation && world.lights?.length
     ? { strength: world.precipitation.lightStrength ?? 0.65, lights: world.lights.map(l => ({ p: l.p, radius: l.radius, intensity: l.intensity, color: l.color })) }
     : null,
-  occluder,
+  // Depth-based line passes from Ink's pixel stage (Godot draws them in the native renderer, which writes depth):
+  // legacy outline (cli/render.js: far side of a depth break, max(2dc-dl-dr, 2dc-du-dd) > edge/2R, colour pal[c])
+  // and look.ink silhouettes (near side of a depth gap > depthGap, shadow colour).
+  lines: {
+    near: lens.distance - lens.radius, span: 2 * lens.radius,
+    outline: world.outline?.edge > 0 ? { edge: world.outline.edge / (2 * lens.radius),
+      color: [(world.pal[world.outline.c] >> 16) & 255, (world.pal[world.outline.c] >> 8) & 255, world.pal[world.outline.c] & 255].map(c => c / 255) } : null,
+    silhouette: world.look?.ink?.silhouette?.shadow ? { gap: world.look.ink.depthGap ?? 0.18, litAt: world.look.ink.litAt ?? 1,
+      color: hexRgb(world.look.ink.silhouette.shadow) } : null
+  },
   // Weather track (skyEnvironment profiles, e.g. the squall's flakes → sleet → rain cycle): 12 s at 10 Hz of
   // [rain gain, snow gain, windX, windZ]; gains are normalised by weatherBinding like Ink's rainGain/snowGain.
   weather: motion.length && world.skyEnvironment?.sample ? (() => {
