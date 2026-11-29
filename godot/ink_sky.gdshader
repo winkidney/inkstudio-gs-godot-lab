@@ -3,6 +3,9 @@ shader_type sky;
 // homogeneous media the exporter bakes into splat colours (T = exp(-density·L)).
 
 uniform vec3 bg = vec3(0.0);
+// Ink's own render of the empty world (sky, haze, fog bands) for the authored framing, screen-locked.
+uniform bool has_backdrop = false;
+uniform sampler2D backdrop : source_color, filter_nearest;
 uniform bool has_gradient = false;
 uniform vec3 zenith = vec3(0.0);
 uniform vec3 horizon = vec3(0.0);
@@ -102,6 +105,9 @@ void sky() {
 			}
 			col = col * tr + acc;
 		}
+	}
+	if (has_backdrop && !AT_CUBEMAP_PASS) {
+		col = texture(backdrop, SCREEN_UV).rgb;
 	}
 	COLOR = col;
 }

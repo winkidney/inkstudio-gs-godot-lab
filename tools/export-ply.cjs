@@ -162,7 +162,7 @@ const media = (world.atmosphere || []).flatMap(v => {
   if (v.type === 'field' && v.field?.sample && v.min && v.max) {
     return [{ type: 'field', density: v.density, color: hexRgb(v.color), near: v.near ?? 0,
       far: v.far ?? Infinity, lo: v.min, hi: v.max, step: v.step ?? 0.3, sample: v.field.sample,
-      anisotropy: v.anisotropy ?? 0, lit: v.lit !== false && !!world.volumeLighting }];
+      anisotropy: v.anisotropy ?? 0, lit: v.lit !== false }];
   }
   return [];
 });
@@ -181,7 +181,9 @@ const volLights = vl ? [
 const hg = (g, c) => (1 - g * g) / Math.pow(1 + g * g - 2 * g * c, 1.5);
 function illum(m, q, rayDir) {
   if (!m.lit) return [1, 1, 1];
-  const out = [vl.ambient ?? 0, vl.ambient ?? 0, vl.ambient ?? 0];
+  // Lit media without volumeLighting still get an ambient term; 0.25 matched flooded-shrine best.
+  const amb = vl?.ambient ?? 0.25;
+  const out = [amb, amb, amb];
   for (const L of volLights) {
     const dx = L.at[0] - q[0], dy = L.at[1] - q[1], dz = L.at[2] - q[2], r = Math.hypot(dx, dy, dz);
     if (r >= L.radius || r <= 1e-6) continue;
@@ -315,6 +317,15 @@ media.forEach((m, mi) => {
   m.dims = dims;
   m.file = `field${mi}.bin`;
 });
+// Ink paints sky, weather haze and fog bands even with no splats (rain-cistern's overcast sky is
+// (81,103,122) while world.bg is (22,38,61)). Render that empty world as a screen-space backdrop.
+// Scenes with volume lights keep the live sky shader instead, so their beams can move.
+let backdrop = null;
+if (!volLights.length) {
+  const empty = studio.render({ ...world, count: 0, spriteSurfaces: undefined }, { w: 900, h: 620, t: T });
+  fs.writeFileSync(path.join(outDir, 'backdrop.rgb'), Buffer.from(empty.rgb.buffer, empty.rgb.byteOffset, empty.rgb.byteLength));
+  backdrop = { w: empty.w, h: empty.h };
+} else fs.rmSync(path.join(outDir, 'backdrop.rgb'), { force: true });
 const MOTION_STRIDE = 14; // x y z phase speed range extra kind r g b density sigmaXZ sigmaY
 if (motion.length) fs.writeFileSync(path.join(outDir, 'motion.bin'), Buffer.from(Float32Array.from(motion).buffer));
 else fs.rmSync(path.join(outDir, 'motion.bin'), { force: true });
@@ -346,6 +357,7 @@ const style = {
   motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
   media: media.map(({ sample, ...m }) => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),
   sky: world.skyEnvironment?.defaults ?? null,
+  backdrop,
   volumeLights: volLights.length ? { ambient: vl.ambient ?? 0, lights: volLights.map(({ dirFn, ...L }) => ({ ...L,
     // 4 s of spot direction at 30 fps so Godot can sweep the beam (lighthouse).
     dirTrack: typeof dirFn === 'function' ? Array.from({ length: 120 }, (_, f) => unit(dirFn(T + f / 30))).flat().map(v => +v.toFixed(4)) : undefined })) } : null,

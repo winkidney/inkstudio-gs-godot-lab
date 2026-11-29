@@ -322,6 +322,13 @@ func _apply_renderer() -> void:
 
 func _setup_sky(bg: Color) -> void:
 	sky_mat.set_shader_parameter("bg", _lin(bg))
+	var bd = style.get("backdrop")
+	sky_mat.set_shader_parameter("has_backdrop", bd is Dictionary)
+	if bd is Dictionary:
+		var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
+		var img := Image.create_from_data(int(bd["w"]), int(bd["h"]), false, Image.FORMAT_RGB8,
+			FileAccess.get_file_as_bytes(dir + "/backdrop.rgb"))
+		sky_mat.set_shader_parameter("backdrop", ImageTexture.create_from_image(img))
 	var sky = style.get("sky")
 	sky_mat.set_shader_parameter("has_gradient", sky is Dictionary)
 	if sky is Dictionary:
@@ -380,7 +387,9 @@ func _setup_field(dir: String, m: Dictionary) -> void:
 	sky_mat.set_shader_parameter("field_step", float(m.get("step", 0.3)))
 	sky_mat.set_shader_parameter("field_color", _lin(Color(mc[0], mc[1], mc[2])))
 	var vl = style.get("volumeLights")
-	sky_mat.set_shader_parameter("field_lit", vl is Dictionary and m.get("lit", false))
+	sky_mat.set_shader_parameter("field_lit", m.get("lit", false))
+	sky_mat.set_shader_parameter("field_ambient", 0.25)
+	sky_mat.set_shader_parameter("light_n", 0)
 	sky_mat.set_shader_parameter("field_aniso", float(m.get("anisotropy", 0.0)))
 	spot_tracks.clear()
 	if vl is Dictionary:
