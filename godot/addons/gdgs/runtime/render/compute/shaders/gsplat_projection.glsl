@@ -296,9 +296,10 @@ void main() {
 	}
 	
 	// --- GAUSSIAN PROJECTION ---
-	float splat_time = time - splat.time;
-	float time_factor = ease_out_cubic(clamp(splat_time, 0, 1));
-	float time_factor_late = ease_out_cubic(clamp(splat_time - 0.35, 0, 1));
+	// inkstudio-gs-godot-lab patch: no load-in reveal. It scaled the packed Ink opacity (see ink_alpha),
+	// which made solid rows decode as soft ones for the first ~1.35 s.
+	float time_factor = 1.0;
+	float time_factor_late = 1.0;
 
 	float splat_opacity = splat.opacity * time_factor_late*time_factor_late;
 	float splat_scale = mix(2.0, 1.0, time_factor_late);
@@ -317,7 +318,9 @@ void main() {
 	// We bias the radius (w/ base=2.5x standard deviation) such that low opacity splats cover 
 	// fewer screen tiles. This has the effect of making the image *slightly* brighter while
 	// minimizing perceptible tile artifacts.
-	float radius = pow(splat_opacity, 0.2) * 2.5*sqrt(max(eigenvalues.x, eigenvalues.y));
+	// inkstudio-gs-godot-lab patch: opacity holds packed Ink coverage, so cover Ink's full 3σ cutoff
+	// (power < -4.5) instead of the opacity-scaled 2.5σ, which clipped soft haze rows at tile edges.
+	float radius = 3.0*sqrt(max(eigenvalues.x, eigenvalues.y));
 	uvec4 rect_bounds = get_rect(image_pos, radius, grid_size);
 	uint num_tiles_touched = (rect_bounds.z - rect_bounds.x)*(rect_bounds.w - rect_bounds.y);
 

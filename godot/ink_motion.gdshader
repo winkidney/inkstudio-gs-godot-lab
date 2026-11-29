@@ -5,7 +5,7 @@ shader_type spatial;
 // INSTANCE_CUSTOM = (phase, speed, range, extra), COLOR = (rgb, density / 4).
 render_mode unshaded, cull_disabled;
 
-uniform float time_offset = 0.0;
+uniform float scene_time = 0.0; // export --t + seconds since the scene was shown
 // Weather (Ink skyEnvironment + weatherBinding): rain/snow visibility and a uniform wind drift.
 uniform bool weather_on = false;
 uniform float rain_gain = 1.0;
@@ -29,9 +29,10 @@ void vertex() {
 	float sx = length(MODEL_MATRIX[0].xyz);
 	float sy = length(MODEL_MATRIX[1].xyz);
 	float kind = length(MODEL_MATRIX[2].xyz);
-	float ph = INSTANCE_CUSTOM.x, sp = INSTANCE_CUSTOM.y, rg = max(INSTANCE_CUSTOM.z, 1e-4), ex = INSTANCE_CUSTOM.w;
-	float t = TIME + time_offset;
-	float pr = fract(t * sp / rg + ph);
+	float ph = INSTANCE_CUSTOM.x, sp = INSTANCE_CUSTOM.y, rg = INSTANCE_CUSTOM.z, ex = INSTANCE_CUSTOM.w;
+	float t = scene_time;
+	// Ink leaves rows with range 0 in place (no fall, no fade).
+	float pr = rg > 0.0 ? fract(t * sp / rg + ph) : 0.0;
 	float fade = 1.0;
 	float sc = 1.0;
 	if (weather_on && (kind < 2.5 || kind > 3.5)) {

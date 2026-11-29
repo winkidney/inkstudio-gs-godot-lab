@@ -13,6 +13,7 @@ uniform vec3 field_lo;
 uniform vec3 field_hi;
 uniform float field_density = 0.0;
 uniform float field_step = 0.3;
+uniform vec2 field_range = vec2(0.0, 1e6); // near, far
 uniform vec3 field_color;
 uniform bool field_lit = false;
 uniform float field_ambient = 0.25;
@@ -76,7 +77,7 @@ vec4 ink_media(vec3 from, vec3 dir, float stop, float max_steps) {
 		}
 	}
 	if (has_field) {
-		vec2 ab = ink_box(from, dir, field_lo, field_hi, 0.0, stop);
+		vec2 ab = ink_box(from, dir, field_lo, field_hi, max(0.0, field_range.x), min(stop, field_range.y));
 		if (ab.y > ab.x) {
 			float step_len = max(field_step, (ab.y - ab.x) / max_steps);
 			float tr = 1.0;

@@ -279,7 +279,7 @@ func _sprite_mesh(dir: String, info: Dictionary) -> MeshInstance3D:
 	return mi
 
 ## Rain, snow and embers: Ink motion kinds 2/3/15 replayed by ink_motion.gdshader.
-func _motion_particles(dir: String, info: Dictionary, t0: float) -> MultiMeshInstance3D:
+func _motion_particles(dir: String, info: Dictionary, _t0: float) -> MultiMeshInstance3D:
 	var stride := int(info["stride"])
 	var v := FileAccess.get_file_as_bytes(dir + "/motion.bin").to_float32_array()
 	var n := v.size() / stride
@@ -299,7 +299,6 @@ func _motion_particles(dir: String, info: Dictionary, t0: float) -> MultiMeshIns
 		mm.set_instance_color(i, Color(v[o + 8], v[o + 9], v[o + 10], minf(v[o + 11] / 4.0, 1.0)))
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://ink_motion.gdshader")
-	mat.set_shader_parameter("time_offset", t0)
 	weather = style.get("weather") if style.get("weather") is Dictionary else {}
 	mat.set_shader_parameter("weather_on", not weather.is_empty())
 	var occ = style.get("occluder")
@@ -495,6 +494,7 @@ func _field_params(p: Dictionary, dir: String, m: Dictionary) -> void:
 	p["field_hi"] = Vector3(m["hi"][0], m["hi"][1], m["hi"][2])
 	p["field_density"] = float(m["density"])
 	p["field_step"] = float(m.get("step", 0.3))
+	p["field_range"] = Vector2(float(m.get("near", 0.0)), float(m.get("far", 1e6)))
 	p["field_color"] = Vector3(m["color"][0], m["color"][1], m["color"][2])
 	p["field_lit"] = m.get("lit", false)
 	p["field_aniso"] = float(m.get("anisotropy", 0.0))
@@ -573,9 +573,10 @@ func _place_camera(t: float) -> void:
 		# GDGS projects splats with a perspective Jacobian only, so an orthographic Camera3D
 		# draws nothing. Emulate Ink's ortho view with a distant telephoto of the same height.
 		var k := 5.0  # keeps fov above Camera3D's 1° floor
-		var size := float(c.get("size", 10.0))
-		var d := (eye - target).length()
-		eye = target + (eye - target) * k
+		# size scales with user zoom; d is the authored distance (eye already carries the zoom).
+		var size := float(c.get("size", 10.0)) * user_zoom
+		var d := (eye - target).length() / user_zoom
+		eye = target + (eye - target) / user_zoom * k
 		cam.fov = rad_to_deg(2.0 * atan(size * 0.5 / (d * k)))
 		cam.far = d * k * 2.0 + 100.0
 	cam.position = eye
@@ -623,6 +624,9 @@ func _process(delta: float) -> void:
 			for i in dyn_nodes.size():
 				dyn_nodes[i].multimesh.buffer = dyn_frames[i][f]
 	_place_camera(elapsed)
+	if moving:
+		# Particles run on scene time (export --t + elapsed), like the weather track and Ink's frames.
+		(moving.material_override as ShaderMaterial).set_shader_parameter("scene_time", float(style.get("t", 0.0)) + elapsed)
 	if moving and not weather.is_empty():
 		# Interpolate the 10 Hz weather track at scene time (export --t + elapsed), looping.
 		var data: Array = weather["data"]
@@ -645,8 +649,8 @@ func _process(delta: float) -> void:
 			# Positions live in their own vertex stream (12 bytes per vertex, no normals).
 			(sprites.mesh as ArrayMesh).surface_update_vertex_region(0, sprite_first * 12, sprite_frames[sf])
 	if not bone_frames.is_empty() and capture_dir == "":
-		# Frame 0 is the exported --t pose; the rest follow the dyn frames at 30 fps.
-		var bf := 1 + _pingpong(bone_frames.size() - 1) if bone_frames.size() > 1 else 0
+		# Frame 0 is the exported --t pose; bones, dyn rows and sprite vertices share the index.
+		var bf := _pingpong(bone_frames.size())
 		if bf != bone_frame:
 			bone_frame = bf
 			for mat in media_mats:

@@ -65,6 +65,9 @@ if (world.anim && DYN_FRAMES > 0) {
   const start = Math.round(T * 30);
   if (start === 0) world.anim.update(0, 0);
   const changed = new Set();
+  // Frame 0 is the --t state itself, so dyn rows, bones and sprite vertices share one index.
+  dynFrames.push(Float32Array.from(rest));
+  if (spriteVerts) spriteFrames.push(Float32Array.from(spriteVerts));
   for (let f = 1; f <= DYN_FRAMES; f++) {
     world.anim.update(1 / 30, (start + f) / 30);
     const cur = Float32Array.from(world.data.subarray(0, n * 16));
@@ -208,7 +211,7 @@ const hg = (g, c) => (1 - g * g) / Math.pow(1 + g * g - 2 * g * c, 1.5);
 function illum(m, q, rayDir) {
   if (!m.lit) return [1, 1, 1];
   // Lit media without volumeLighting still get an ambient term; 0.25 matched flooded-shrine best.
-  const amb = vl?.ambient ?? 0.25;
+  const amb = vl ? (vl.ambient ?? 0.35) : 0.25; // Ink's volume-light default is 0.35
   const out = [amb, amb, amb];
   for (const L of volLights) {
     const dx = L.at[0] - q[0], dy = L.at[1] - q[1], dz = L.at[2] - q[2], r = Math.hypot(dx, dy, dz);
@@ -458,7 +461,7 @@ const style = {
   media: media.map(({ sample, ...m }) => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),
   sky: world.skyEnvironment?.defaults ?? null,
   backdrop,
-  volumeLights: volLights.length ? { ambient: vl.ambient ?? 0, lights: volLights.map(({ dirFn, ...L }) => ({ ...L,
+  volumeLights: volLights.length ? { ambient: vl.ambient ?? 0.35, lights: volLights.map(({ dirFn, ...L }) => ({ ...L,
     // 4 s of spot direction at 30 fps so Godot can sweep the beam (lighthouse).
     dirTrack: typeof dirFn === 'function' ? Array.from({ length: 120 }, (_, f) => unit(dirFn(T + f / 30))).flat().map(v => +v.toFixed(4)) : undefined })) } : null,
   export: { mode: SOFT ? 'soft' : 'ink-alpha', scaleMul: SCALE_MUL, minSigma: MIN_SIGMA }

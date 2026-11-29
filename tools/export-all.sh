@@ -17,8 +17,13 @@ SCENES=(
   "s09 $EX/gear-lantern.js 0 --dyn-frames 90"
   "s10 cabinet 2 --dyn-frames 90"
 )
+pids=()
 for row in "${SCENES[@]}"; do
   read -r id src t extra <<<"$row"
   node tools/export-ply.cjs "$src" "godot/assets/$id" --t "$t" ${extra:-} &
+  pids+=("$!")
 done
-wait
+# A bare `wait` always succeeds; wait on each export so a failure stops the script.
+status=0
+for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+exit "$status"

@@ -8,7 +8,7 @@
    相机取 `src/camera-lens.js` 的 `frame()` 解析结果（自动取景后的 target/dist、场景自带 fov、正交），写入 `style.json.camera`。
 4. `world.spriteSurfaces`（草地、齿轮盘面、铭牌等 3D 像素贴片）另存 `sprites.rgba` + `sprites.bin`（x,y,z,u,v 三角形列表），Godot 里建 ArrayMesh（unshaded、nearest、alpha scissor）。
 5. 运动类型 2（雨丝下落）/3（烟、火星上升）/15（雪、叶飘落）的行不进 PLY，写入 `motion.bin`，
-   Godot 用 MultiMesh + `ink_motion.gdshader` 逐字复现 `cli/render.js` 中的公式，实时动画（时间偏移 = 导出时刻）。
+   Godot 用 MultiMesh + `ink_motion.gdshader` 逐字复现 `cli/render.js` 中的公式，按场景时间（导出时刻 + 显示后秒数）播放，与天气轨迹、Ink 逐帧渲染同步。
    降水按 `world.lights` 被灯照亮（`cli/precipitation.js`：颜色 += Σ c·I·(1−d/r)²·lightStrength），在顶点阶段按粒子实时位置计算。
    天气：`skyEnvironment.sample(t)` 的 rain/snowfall/windX/windZ 导出为 12 s、10 Hz 轨迹（按 weatherBinding 归一化成增益），
    Godot 逐帧插值：雨/雪的增益像 Ink 一样先乘进 density 再判实心（变稀的雨丝成半透明，用 alpha hash 抖动并写深度），
@@ -24,7 +24,7 @@
    旧式深度雾 `world.fog {c,start,max}`（cabinet）：颜色向调色板 c 色混合 smoothstep(start,1,dn)·max，dn 为视深归一化
    `(depth−(eyeD−R))/2R`，发光行（kind&32）除外；GDGS 烘焙、native 实时（发光标志编码为 kind+50）。
 7. `--dyn-frames N`：从 `--t` 起再模拟 N 帧，被 anim 系统改写 world.data 的行（fourth-gate 的 24-cell 787 行、gear-lantern 轨迹线 44 行、cabinet 40 行）从 PLY 移出，
-   逐帧存 `dyn.bin`，Godot 每帧切换 MultiMesh buffer 播放（30 fps，往返播放避免循环跳变）。
+   逐帧存 `dyn.bin`（第 0 帧即 `--t` 时刻，与骨骼、精灵顶点共用帧号），Godot 每帧切换 MultiMesh buffer 播放（30 fps，往返播放避免循环跳变）。
    同一段模拟里还记录精灵贴片的顶点（fourth-gate 的光圈由 `updateGate` 每帧改写 `atlas.vertices`）：只存变化的顶点区间
    `sprites_dyn.bin`，Godot 用 `surface_update_vertex_region` 更新。精灵数据取 `--t` 时刻快照（之前在模拟后读取，导致光圈形状错了时刻）。
 8. 骨骼蒙皮（kind 12/13，cabinet 的小兽和史莱姆，3.6 万行）：Ink 在渲染期按 `world.anim.bones` 摆姿态
@@ -42,6 +42,8 @@
 ## 关键映射（已验证）
 - Ink 不透明度不是标准高斯：`g = density·exp(-½m²)`；`density ≥ 1` 为 solid，alpha = `.99·smoothstep(.38,.62,g)`（硬边）；否则 `min(.99,g)`；`m² > 9` 截断。来源 `src/contribution-rules.js`、`cli/render.js`。
 - 默认导出把 density 编码进 opacity：solid → `0.5 + density/8`，非 solid → `density/2`；GDGS 两个后端的着色器加了 `ink_alpha` 解码（`tools/gdgs-ink-alpha.patch`）。所以这些 PLY 只能用本项目的 GDGS 副本渲染。
+  补丁还关闭了 compute 后端加载时约 1.35 s 的渐显动画（它会缩放编码后的 opacity，让实心行被当成软行解码），
+  并把 tile 覆盖半径改为 Ink 的 3σ 截断（原来按 opacity 缩放的 2.5σ 会裁掉软行）。
 - `--soft` 导出为普通 3DGS（σ 放大到 Ink 硬边半径、opacity=density），可用于上游 GDGS 或其他查看器，但边缘发虚。
 - GDGS 导入时把点云按 float32 均值重心化且不保存该值；导出器记录 `style.json.center`，Godot 端把节点放回该位置。
 - GDGS 对单位变换的节点自动绕 Z 转 180°（COLMAP 约定）；Ink 已是 Y-up，加载后重设变换。
@@ -89,6 +91,12 @@ GDGS 1.4–1.9 ms，Ink-native 约 1.0 ms（两次运行）。RTX 4070 SUPER 上
 
 ## 新视角
 `--capture <dir> --views` 额外拍侧面（90°）、背面（180°）、俯视。10 个场景从新视角看都是完整 3D（背面、侧面都有 splat），不是只为单机位烘的薄壳。
+
+## 独立审查（2026-11-29）
+一个独立审查代理复核了导出器、main.gd 与着色器：特征分解/四元数（2 万次随机重建误差 < 1e-12）、MultiMesh 布局、EWA Jacobian、opacity 编解码、骨骼布局与往返播放均无误。
+据其发现已修：导出脚本并行失败不报错、正交场景滚轮缩放无效、GDGS 半径/渐显与编码 opacity 冲突、dyn 帧比导出时刻晚一帧、
+粒子用全局 TIME、体积光 ambient 默认值不一致（Ink 默认 0.35）、range=0 粒子闪烁、field 步进忽略 near/far。
+未修（已知）：kind 1/5–11/14 等渲染期运动在 Godot 中静止（10 个场景里只有 cabinet 的 23 行 kind 7、56 行 kind 11）；蒙皮软行按静止位置排序。
 
 ## 验证方式
 - `godot --path godot -- --selftest`：逐场景模拟全部快捷键（P/O/R/↑/↓/→），断言渲染器可见性与后处理状态。
