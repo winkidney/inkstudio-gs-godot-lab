@@ -12,6 +12,13 @@ uniform bool weather_on = false;
 uniform float rain_gain = 1.0;
 uniform float snow_gain = 1.0;
 uniform vec2 wind = vec2(0.0);
+uniform bool wind_cum_on = false;
+uniform vec2 wind_cum[240]; // W(t) at 10 Hz from t = -12 s
+vec2 wind_w(float t) {
+	float x = clamp((t + 12.0) * 10.0, 0.0, 238.999);
+	int i = int(x);
+	return mix(wind_cum[i], wind_cum[i + 1], x - float(i));
+}
 // Lamps lighting the precipitation (Ink cli/precipitation.js): added to the sRGB colour.
 uniform int lamp_n = 0;
 uniform vec4 lamp_p[8]; // xyz, radius
@@ -41,7 +48,7 @@ void vertex() {
 	if (weather_on && (kind < 2.5 || kind > 3.5)) {
 		// Seconds since this drop/flake left the top, drifted by the current wind.
 		float age = pr * rg / max(sp, 1e-4);
-		p.xz += wind * age;
+		p.xz += wind_cum_on ? wind_w(t) - wind_w(t - age) : wind * age;
 	}
 	if (kind < 2.5) {
 		p.y -= pr * rg;

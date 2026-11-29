@@ -311,6 +311,13 @@ func _motion_particles(dir: String, info: Dictionary, _t0: float) -> MultiMeshIn
 	mat.shader = load("res://ink_motion.gdshader")
 	weather = style.get("weather") if style.get("weather") is Dictionary else {}
 	mat.set_shader_parameter("weather_on", not weather.is_empty())
+	if weather.has("cum"):
+		var cum: Array = weather["cum"]
+		var wc := PackedVector2Array()
+		for i in 240:
+			wc.append(Vector2(cum[i * 2], cum[i * 2 + 1]))
+		mat.set_shader_parameter("wind_cum", wc)
+		mat.set_shader_parameter("wind_cum_on", true)
 	var occ = style.get("occluder")
 	if occ is Dictionary:
 		var on := int(occ["n"])

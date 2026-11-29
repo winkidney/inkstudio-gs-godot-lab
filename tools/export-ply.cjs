@@ -486,7 +486,14 @@ const style = {
       data.push(Math.min(1, (v.rain ?? 0) / (wb.rainFull ?? 1)), Math.min(1, (v.snowfall ?? 0) / (wb.snowFull ?? 1)),
         v.windX ?? 0, v.windZ ?? 0);
     }
-    return { hz: 10, stride: 4, data: data.map(x => +x.toFixed(4)) };
+    // Cumulative wind displacement W(t) over [-12 s, 12 s] at 10 Hz: Ink drifts drops by the integral
+    // of the wind over their fall (cli/precipitation.js windPath), not by the current wind × age.
+    const cum = [0, 0];
+    for (let f = 1; f < 240; f++) {
+      const a = world.skyEnvironment.sample(-12 + (f - 1) / 10), b = world.skyEnvironment.sample(-12 + f / 10);
+      cum.push(cum[cum.length - 2] + 0.05 * ((a.windX ?? 0) + (b.windX ?? 0)), cum[cum.length - 1] + 0.05 * ((a.windZ ?? 0) + (b.windZ ?? 0)));
+    }
+    return { hz: 10, stride: 4, data: data.map(x => +x.toFixed(4)), cumT0: -12, cum: cum.map(x => +x.toFixed(4)) };
   })() : null,
   occluder,
   reflections: reflLayers.length ? reflLayers : null,
