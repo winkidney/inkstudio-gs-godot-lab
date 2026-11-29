@@ -264,17 +264,26 @@ func _apply_pixel() -> void:
 	post.set_shader_parameter("grid", Vector2(size))
 
 func _place_camera(t: float) -> void:
-	var c: Dictionary = style.get("cam", {})
-	var tgt: Array = c.get("target", [0, 0, 0])
-	var target := Vector3(tgt[0], tgt[1], tgt[2])
-	var yaw: float = c.get("yaw", 0.0)
-	var pitch: float = c.get("pitch", 0.2)
-	var dist: float = c.get("dist", 10.0)
+	# style.camera is Ink's resolved camera (CameraLens.frame): eye, framed target, fov, ortho size.
+	var c: Dictionary = style.get("camera", {})
+	var e: Array = c.get("eye", [0, 2, 10])
+	var tg: Array = c.get("target", [0, 0, 0])
+	var target := Vector3(tg[0], tg[1], tg[2])
+	var eye := Vector3(e[0], e[1], e[2])
 	if orbit:
-		yaw += sin(t * 0.35) * 0.45
-	var cp := cos(pitch)
-	var back := Vector3(cp * sin(yaw), sin(pitch), cp * cos(yaw))
-	cam.position = target + back * dist
+		eye = target + (eye - target).rotated(Vector3.UP, sin(t * 0.35) * 0.45)
+	cam.fov = float(c.get("fov", 38.0))
+	cam.far = 500.0
+	if c.get("ortho", false):
+		# GDGS projects splats with a perspective Jacobian only, so an orthographic Camera3D
+		# draws nothing. Emulate Ink's ortho view with a distant telephoto of the same height.
+		var k := 5.0  # keeps fov above Camera3D's 1° floor
+		var size := float(c.get("size", 10.0))
+		var d := (eye - target).length()
+		eye = target + (eye - target) * k
+		cam.fov = rad_to_deg(2.0 * atan(size * 0.5 / (d * k)))
+		cam.far = d * k * 2.0 + 100.0
+	cam.position = eye
 	cam.look_at(target, Vector3.UP)
 
 func _process(delta: float) -> void:

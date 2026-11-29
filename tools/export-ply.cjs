@@ -105,10 +105,12 @@ const motion = [];
 
 // Homogeneous media from world.atmosphere, baked into splat colour for the authored camera:
 // T = exp(-density·L), L = ray length inside [near, far] ∩ the volume's slab or box.
-const camInfo = world.cam || { target: [0, 0, 0], dist: 12, yaw: 0, pitch: 0 };
-const cp = Math.cos(camInfo.pitch ?? 0);
-const eye = [0, 1, 2].map(k => (camInfo.target?.[k] ?? 0) + (camInfo.dist ?? 12) *
-  [cp * Math.sin(camInfo.yaw ?? 0), Math.sin(camInfo.pitch ?? 0), cp * Math.cos(camInfo.yaw ?? 0)][k]);
+// Ink's resolved camera (auto framing, per-scene fov, orthographic dioramas), not just world.cam.
+const lens = require(path.join(root, 'vendor/ink-studio/src/camera-lens.js'))
+  .frame(world, { w: 900, h: 620, t: T }, 900, 620, {});
+const eye = Array.from(lens.pose.eye);
+const camera = { eye, target: Array.from(lens.framed), up: Array.from(lens.pose.up),
+  fov: 2 * Math.atan(lens.tangent) * 180 / Math.PI, ortho: Boolean(lens.ortho), size: 2 * lens.dist * lens.tangent };
 const hexRgb = h => [1, 3, 5].map(k => parseInt(String(h).slice(k, k + 2), 16) / 255);
 const media = (world.atmosphere || []).flatMap(v => {
   if (v.type === 'fog') return [{ density: v.density, color: hexRgb(v.color), near: v.near ?? 0, far: v.far ?? Infinity,
@@ -215,7 +217,7 @@ const style = {
   bg: world.bg, pal: finalPal.slice(0, 63).map(hex), palName: world.palName, pixel: frame.px ?? 3,
   grid: [frame.w, frame.h],
   dither: world.dither ?? 0, fog: world.fog ?? null, outline: world.outline ?? null,
-  detail: world.detail ?? 14, cam: world.cam, fov: 38, bounds: [lo, hi],
+  detail: world.detail ?? 14, cam: world.cam, camera, bounds: [lo, hi],
   center: sum.map(v => v / Math.max(1, rows.length)), sprites,
   motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
   media: media.map(m => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),
