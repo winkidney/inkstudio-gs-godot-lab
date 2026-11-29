@@ -35,4 +35,5 @@ godot --path godot                          # 打开场景浏览器
 Ink 的实心 splat 是硬边的：补丁后的 GDGS 和不需要排序的 Ink-native MultiMesh 渲染器得到几乎相同的画面，后者在多数场景更快，
 并且雾是逐 splat 实时计算的，换视角也正确。详细映射、数据表与已知差异见 `docs/agent-project-notes.md`。
 
-本地产物（不入库）：`records/compare/`（对比图与分数）、`records/views/`（新视角）、`records/tour/inkstudio-gs-godot-tour.mp4`（60 s 巡览）。
+本地产物（不入库）：`records/compare/`（对比图与分数）、`records/views/`（新视角）、`records/tour/inkstudio-gs-godot-tour.mp4`（60 s 巡览）、
+`records/sidebyside/ink-vs-godot.mp4`（30 s，左 Ink CPU 逐帧渲染、右 Godot，同机位同时刻）。

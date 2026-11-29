@@ -54,6 +54,8 @@ var capture_dir := ""
 var pixel_override := 0
 var tour_seconds := 0.0
 var bench_out := ""
+# --still: keep the authored camera (and Ink camera rigs) but no generic orbit; for side-by-side videos.
+var still := false
 
 func _ready() -> void:
 	var argv := OS.get_cmdline_user_args()
@@ -61,6 +63,7 @@ func _ready() -> void:
 	if ci >= 0 and ci + 1 < argv.size():
 		capture_dir = argv[ci + 1]
 		orbit = false
+	still = argv.has("--still")
 	var ti := argv.find("--tour")
 	if ti >= 0:
 		tour_seconds = float(argv[ti + 1]) if ti + 1 < argv.size() and argv[ti + 1].is_valid_float() else 6.0
@@ -545,7 +548,7 @@ func _place_camera(t: float) -> void:
 	var eye := Vector3(e[0], e[1], e[2])
 	var fov := float(c.get("fov", 38.0))
 	var track = style.get("cameraTrack")
-	if orbit and track is Dictionary:
+	if (orbit or still) and track is Dictionary:
 		# Play Ink's authored camera move instead of the generic orbit.
 		var data: Array = track["data"]
 		var stride := int(track["stride"])
@@ -554,7 +557,7 @@ func _place_camera(t: float) -> void:
 		eye = Vector3(data[o], data[o + 1], data[o + 2])
 		target = Vector3(data[o + 3], data[o + 4], data[o + 5])
 		fov = float(data[o + 6])
-	elif orbit:
+	elif orbit and not still:
 		eye = target + (eye - target).rotated(Vector3.UP, sin(t * 0.35) * 0.45)
 	# User navigation on top of the authored/animated camera.
 	var off := (eye - target).rotated(Vector3.UP, user_yaw)
