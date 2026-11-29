@@ -22,6 +22,8 @@
    （位置 = mix(Ba·p, Bb·p, w)，协方差 = Ra Σ Raᵀ，kind 13 另加小幅摆动，见 `src/splat-frames.js`）。蒙皮行不进 PLY，
    以静止数据 + (骨骼a, 骨骼b, 权重) 写入 `skin.bin`，并导出逐帧骨骼矩阵 `bones.bin`（23 根 × 91 帧）；两种渲染器都用 splat 着色器 GPU 蒙皮，小兽会转头。
    其余静态行取 `KIT.bones.posed()` 的 T 时刻数据。
+   注意：Ink 的 CPU 参考渲染对蒙皮行基本用静止姿态（splatId 实测：静止 0.57 px、摆姿态 1.93 px 误差；`cli/render.js` 只在有 pose correctives 时摆姿态），
+   而实时渲染会播放骨骼动画；Godot 跟随实时效果，所以 s10 的 match32 比静止导出低约 0.02。
 9. `world.cameraRig`（gear-lantern）导出 8 s 相机轨迹，动画模式下回放，代替通用环绕。
 10. 渲染器二选一（R 键 / `--renderer native`）：默认 GDGS；`native` 用 `ink_splat*.gdshader` 把同一批行画成 MultiMesh——
    顶点阶段做 EWA 协方差投影，实心行 alpha scissor + 深度测试（不需要排序），软行混合；中心在相机后或 1.3 倍视锥外剔除。
