@@ -1,3 +1,4 @@
+#include "res://ink_color.gdshaderinc"
 // Ink Studio participating media, shared by the sky and the Ink-native splat shaders.
 // Mirrors tools/export-ply.cjs fogAt(): values are sRGB (Ink's colour space for this blend),
 // result = colour · T + in-scatter. Uniform slabs: T = exp(-density·L); one density field is
@@ -95,7 +96,4 @@ vec4 ink_media(vec3 from, vec3 dir, float stop, float max_steps) {
 	return vec4(col, trans);
 }
 
-vec3 ink_srgb_to_linear(vec3 c) {
-	c = clamp(c, 0.0, 1.0);
-	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
-}
+

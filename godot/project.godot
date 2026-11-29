@@ -20,3 +20,10 @@ enabled=PackedStringArray("res://addons/gdgs/plugin.cfg")
 [rendering]
 
 renderer/rendering_method="forward_plus"
+
+[shader_globals]
+
+ink_srgb_space={
+"type": "bool",
+"value": false
+}

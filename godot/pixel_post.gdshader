@@ -1,4 +1,5 @@
 shader_type canvas_item;
+global uniform bool ink_srgb_space;
 // Ink Studio's look comes from its renderer, not the splats: a coarse art grid, ordered dither
 // and quantisation to the scene palette. The splats are rendered into a low-res SubViewport;
 // this pass re-applies the palette and dither on that grid.
@@ -25,6 +26,11 @@ float dist2(vec3 a, vec3 b) {
 
 void fragment() {
 	vec4 src = texture(TEXTURE, UV);
+	// Native mode stores sRGB values as linear (ink_color.gdshaderinc); the output encode is undone here.
+	if (ink_srgb_space) {
+		vec3 e = clamp(src.rgb, 0.0, 1.0);
+		src.rgb = mix(e / 12.92, pow((e + 0.055) / 1.055, vec3(2.4)), step(0.04045, e));
+	}
 	if (!enabled || pal_n == 0) {
 		COLOR = src;
 	} else {

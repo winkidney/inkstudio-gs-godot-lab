@@ -95,5 +95,5 @@ float ink_coverage() {
 // Ink colours are sRGB (fog is blended there, like the exporter); spatial ALBEDO is linear.
 vec3 ink_albedo(vec3 c) {
 	c = mix(c, legacy_color, v_legacy);
-	return ink_srgb_to_linear(c * v_fog.a + v_fog.rgb);
+	return ink_out(c * v_fog.a + v_fog.rgb);
 }

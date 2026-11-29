@@ -4,6 +4,7 @@ shader_type spatial;
 //  outline: legacy world.outline — far side of a depth break, max(2dc-dl-dr, 2dc-du-dd) > edge (normalised depth)
 //  silhouette: look.ink — near side of a depth gap larger than gap (scene units), unless the pixel is lit (luma > lit_at)
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, blend_mix, fog_disabled;
+#include "res://ink_color.gdshaderinc"
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
@@ -28,9 +29,7 @@ float view_depth(vec2 uv, mat4 inv_proj) {
 	return -v.z / v.w;
 }
 
-vec3 to_linear(vec3 c) {
-	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
-}
+
 
 void fragment() {
 	vec2 px = 1.0 / VIEWPORT_SIZE;
@@ -45,9 +44,10 @@ void fragment() {
 	if (silhouette_on && zc < 1e5) {
 		float far_gap = max(max(zl, zr), max(zu, zd)) - zc;
 		vec3 here = texture(screen_tex, uv).rgb;
+		here = ink_srgb_space ? here : ink_linear_to_srgb(here);
 		float luma = dot(here, vec3(0.30, 0.55, 0.15));
 		if (far_gap > silhouette_gap && luma < lit_at) {
-			ALBEDO = to_linear(silhouette_color);
+			ALBEDO = ink_out(silhouette_color);
 			ALPHA = 1.0;
 		}
 	}
@@ -58,7 +58,7 @@ void fragment() {
 		float du = clamp((zu - near_d) / span_d, 0.0, 1.0);
 		float dd = clamp((zd - near_d) / span_d, 0.0, 1.0);
 		if (max(2.0 * dc - dl - dr, 2.0 * dc - du - dd) > outline_edge) {
-			ALBEDO = to_linear(outline_color);
+			ALBEDO = ink_out(outline_color);
 			ALPHA = 1.0;
 		}
 	}

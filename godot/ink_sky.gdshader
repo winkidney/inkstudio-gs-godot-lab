@@ -14,7 +14,8 @@ uniform vec3 ground = vec3(0.0);
 
 void sky() {
 	if (has_backdrop && !AT_CUBEMAP_PASS) {
-		COLOR = texture(backdrop, SCREEN_UV).rgb;
+		vec3 b = texture(backdrop, SCREEN_UV).rgb; // decoded to linear by source_color
+		COLOR = ink_srgb_space ? ink_linear_to_srgb(b) : b;
 	} else {
 		vec3 dir = normalize(EYEDIR);
 		vec3 col = bg;
@@ -22,6 +23,6 @@ void sky() {
 			col = dir.y >= 0.0 ? mix(horizon, zenith, pow(dir.y, 0.6)) : mix(horizon, ground, pow(-dir.y, 0.6));
 		}
 		vec4 m = ink_media(POSITION, dir, 200.0, 96.0);
-		COLOR = ink_srgb_to_linear(col * m.a + m.rgb);
+		COLOR = ink_out(col * m.a + m.rgb);
 	}
 }

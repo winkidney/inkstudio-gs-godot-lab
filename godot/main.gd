@@ -280,13 +280,9 @@ func _sprite_mesh(dir: String, info: Dictionary) -> MeshInstance3D:
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_texture = ImageTexture.create_from_image(img)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	mat.alpha_scissor_threshold = 0.5
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://ink_sprite.gdshader")
+	mat.set_shader_parameter("tex", ImageTexture.create_from_image(img))
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = mat
@@ -445,6 +441,7 @@ func _apply_renderer() -> void:
 			lines_mat.set_shader_parameter("silhouette_gap", float(si["gap"]))
 			lines_mat.set_shader_parameter("lit_at", float(si["litAt"]))
 			lines_mat.set_shader_parameter("silhouette_color", Vector3(si["color"][0], si["color"][1], si["color"][2]))
+	RenderingServer.global_shader_parameter_set("ink_srgb_space", native)
 	if splat:
 		splat.visible = not native
 	for node in native_nodes:
