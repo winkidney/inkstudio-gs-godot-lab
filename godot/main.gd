@@ -288,6 +288,14 @@ func _motion_particles(dir: String, info: Dictionary, t0: float) -> MultiMeshIns
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://ink_motion.gdshader")
 	mat.set_shader_parameter("time_offset", t0)
+	var occ = style.get("occluder")
+	if occ is Dictionary:
+		var on := int(occ["n"])
+		var img := Image.create_from_data(on, on, false, Image.FORMAT_RF, FileAccess.get_file_as_bytes(dir + "/occluder.bin"))
+		mat.set_shader_parameter("has_occluder", true)
+		mat.set_shader_parameter("occluder", ImageTexture.create_from_image(img))
+		mat.set_shader_parameter("occ_lo", Vector2(occ["lo"][0], occ["lo"][1]))
+		mat.set_shader_parameter("occ_hi", Vector2(occ["hi"][0], occ["hi"][1]))
 	var lamps = style.get("lamps")
 	if lamps is Dictionary:
 		var lp := PackedVector4Array()

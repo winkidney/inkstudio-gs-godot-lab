@@ -356,6 +356,30 @@ if (boneFrames.length) {
   boneFrames.forEach((b, f) => out.set(b, f * nb * 12));
   fs.writeFileSync(path.join(outDir, 'bones.bin'), Buffer.from(out.buffer));
 } else fs.rmSync(path.join(outDir, 'bones.bin'), { force: true });
+// Precipitation occlusion (Ink hides rain/snow whose fall is blocked by roofs): a top-surface height
+// map over the falling rows' xz footprint from small solid static splats (clouds and other big,
+// soft blobs are ignored). Godot hides a particle once it drops below the map.
+let occluder = null;
+if (motion.length) {
+  const M = 14, N = 96;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, top = -Infinity;
+  for (let k = 0; k < motion.length; k += M) {
+    x0 = Math.min(x0, motion[k]); x1 = Math.max(x1, motion[k]);
+    z0 = Math.min(z0, motion[k + 2]); z1 = Math.max(z1, motion[k + 2]); top = Math.max(top, motion[k + 1]);
+  }
+  const h = new Float32Array(N * N).fill(-1e3);
+  for (let i = 0; i < n; i++) {
+    const o = i * 16, kind = Math.round(d[o + 11]) % 16;
+    if (d[o + 3] < 1 || MOVING.has(kind) || dynSet.has(i)) continue;
+    const sig = Math.sqrt(Math.max(d[o + 4], d[o + 8], d[o + 10], 0));
+    if (sig > 0.3 || d[o + 1] > top - 0.2) continue;
+    const cx = Math.floor((d[o] - x0) / (x1 - x0) * N), cz = Math.floor((d[o + 2] - z0) / (z1 - z0) * N);
+    if (cx < 0 || cz < 0 || cx >= N || cz >= N) continue;
+    h[cz * N + cx] = Math.max(h[cz * N + cx], d[o + 1] + sig);
+  }
+  fs.writeFileSync(path.join(outDir, 'occluder.bin'), Buffer.from(h.buffer));
+  occluder = { lo: [x0, z0], hi: [x1, z1], n: N };
+} else fs.rmSync(path.join(outDir, 'occluder.bin'), { force: true });
 const MOTION_STRIDE = 14; // x y z phase speed range extra kind r g b density sigmaXZ sigmaY
 if (motion.length) fs.writeFileSync(path.join(outDir, 'motion.bin'), Buffer.from(Float32Array.from(motion).buffer));
 else fs.rmSync(path.join(outDir, 'motion.bin'), { force: true });
@@ -400,6 +424,7 @@ const style = {
   lamps: motion.length && world.precipitation && world.lights?.length
     ? { strength: world.precipitation.lightStrength ?? 0.65, lights: world.lights.map(l => ({ p: l.p, radius: l.radius, intensity: l.intensity, color: l.color })) }
     : null,
+  occluder,
   motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
   media: media.map(({ sample, ...m }) => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),
   sky: world.skyEnvironment?.defaults ?? null,

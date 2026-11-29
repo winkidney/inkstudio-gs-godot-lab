@@ -11,6 +11,11 @@ uniform int lamp_n = 0;
 uniform vec4 lamp_p[8]; // xyz, radius
 uniform vec4 lamp_c[8]; // rgb, intensity
 uniform float lamp_strength = 0.0;
+// Top-surface height map over the precipitation footprint: hide particles once they fall below it.
+uniform bool has_occluder = false;
+uniform sampler2D occluder : filter_nearest, repeat_disable;
+uniform vec2 occ_lo;
+uniform vec2 occ_hi;
 varying float v_fade;
 varying vec3 v_light;
 
@@ -38,6 +43,12 @@ void vertex() {
 		p.x += sin(pr * 11.0 + ph * 40.0) * ex;
 		p.z += cos(pr * 7.0 + ph * 23.0) * ex * 0.6;
 		fade = smoothstep(0.0, 0.05, pr) * (1.0 - smoothstep(0.92, 1.0, pr));
+	}
+	if (has_occluder) {
+		vec2 uv = (p.xz - occ_lo) / (occ_hi - occ_lo);
+		if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))) && p.y < textureLod(occluder, uv, 0.0).r) {
+			fade = 0.0;
+		}
 	}
 	vec3 right = normalize(INV_VIEW_MATRIX[0].xyz);
 	// Rain streaks stay vertical in the world; flakes and embers face the camera.
