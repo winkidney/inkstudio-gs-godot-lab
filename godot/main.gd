@@ -37,6 +37,9 @@ var bone_fps := 30.0
 var bone_frame := -1
 var native_nodes: Array[MultiMeshInstance3D] = []
 var skin_nodes: Array[MultiMeshInstance3D] = []
+# Static soft (blended) splat groups re-sorted back-to-front when the camera moves.
+var soft_sorts: Array[Dictionary] = []
+var sorted_from := Transform3D()
 var renderer := "gdgs" # or "native"
 var post_enabled := true
 var user_yaw := 0.0
@@ -195,6 +198,8 @@ func _show(i: int) -> void:
 	dyn_nodes.clear()
 	native_nodes.clear()
 	skin_nodes.clear()
+	soft_sorts.clear()
+	sorted_from = Transform3D()
 	if style.get("skin") is Dictionary:
 		var si: Dictionary = style["skin"]
 		var sb := _splat_meshes(FileAccess.get_file_as_bytes(dir + "/skin.bin").to_float32_array(),
@@ -361,6 +366,13 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int) -
 					b[q + 16] = v[o + 14]; b[q + 17] = v[o + 15]; b[q + 18] = v[o + 16]; b[q + 19] = v[o + 13]
 			bufs.append(b)
 		mm.buffer = bufs[0]
+		if g == 1 and frames == 1:
+			var centers := PackedVector3Array()
+			centers.resize(ids.size())
+			for k in ids.size():
+				var o := ids[k] * stride
+				centers[k] = Vector3(v[o], v[o + 1], v[o + 2])
+			soft_sorts.append({"mm": mm, "buf": bufs[0], "pos": centers})
 		var mat := ShaderMaterial.new()
 		mat.shader = load(shaders[g])
 		# Native rows carry unfogged colours (dyn rows always do): apply the media live per splat.
@@ -561,8 +573,31 @@ func _pingpong(count: int) -> int:
 	var p := int(elapsed * 30.0) % (2 * count - 2)
 	return p if p < count else 2 * count - 2 - p
 
+## Blended splats have no depth writes, so draw order is instance order: sort far-to-near.
+func _sort_soft() -> void:
+	var fwd := -cam.global_transform.basis.z
+	var cp := cam.global_position
+	for entry in soft_sorts:
+		var pos: PackedVector3Array = entry["pos"]
+		var buf: PackedFloat32Array = entry["buf"]
+		var keys: Array[Vector2] = []
+		keys.resize(pos.size())
+		for k in pos.size():
+			keys[k] = Vector2(-(pos[k] - cp).dot(fwd), k)
+		keys.sort()
+		var out := PackedFloat32Array()
+		for key in keys:
+			var k := int(key.y) * 20
+			out.append_array(buf.slice(k, k + 20))
+		(entry["mm"] as MultiMesh).buffer = out
+	sorted_from = cam.global_transform
+
 func _process(delta: float) -> void:
 	elapsed += delta
+	if not soft_sorts.is_empty() and Engine.get_process_frames() % 2 == 0:
+		var t := cam.global_transform
+		if t.origin.distance_to(sorted_from.origin) > 0.05 or t.basis.z.dot(sorted_from.basis.z) < 0.9995:
+			_sort_soft()
 	if not dyn_nodes.is_empty():
 		var count: int = (dyn_frames[0] as Array).size()
 		var f := _pingpong(count)
@@ -689,7 +724,11 @@ func _bench() -> void:
 			await RenderingServer.frame_post_draw
 			gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
 			cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
+		var sort_us := Time.get_ticks_usec()
+		_sort_soft()
+		sort_us = Time.get_ticks_usec() - sort_us
 		report[scenes[i]] = {"name": style.get("name"), "splats": style.get("count"),
+			"soft_sort_ms": snappedf(sort_us / 1000.0, 0.01) if not soft_sorts.is_empty() else 0.0,
 			"moving": (style.get("motion") as Dictionary).get("count", 0) if style.get("motion") is Dictionary else 0,
 			"gpu_ms": snappedf(gpu / frames, 0.001), "cpu_ms": snappedf(cpu / frames, 0.001),
 			"grid": [sub.size.x, sub.size.y], "renderer": renderer}

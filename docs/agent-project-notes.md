@@ -31,6 +31,7 @@
 9. `world.cameraRig`（gear-lantern）导出 8 s 相机轨迹，动画模式下回放，代替通用环绕。
 10. 渲染器二选一（R 键 / `--renderer native`）：默认 GDGS；`native` 用 `ink_splat*.gdshader` 把同一批行画成 MultiMesh——
    顶点阶段做 EWA 协方差投影，实心行 alpha scissor + 深度测试（不需要排序），软行混合；中心在相机后或 1.3 倍视锥外剔除。
+   软行（s01 2,638、s10 7,177 行：玻璃、烟、光柱）在相机移动时每 2 帧按视线深度从远到近重排 MultiMesh buffer（实测 0.7 / 2.3 ms）。
 11. Godot：GDGS `GaussianSplatNode` 渲染到低分辨率 SubViewport（900×620 / px），`pixel_post.gdshader` 做调色板量化 + 4×4 Bayer dither。
 
 ## 关键映射（已验证）
