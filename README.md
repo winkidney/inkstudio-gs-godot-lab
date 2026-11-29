@@ -31,7 +31,7 @@ godot --path godot                          # 打开场景浏览器
 
 ## 结果
 
-与 Ink 自己的 CPU 渲染对比（同一帧、同一机位），10 个场景的 match32 为 0.73–0.96，其中 7 个 ≥ 0.89。
+与 Ink 自己的 CPU 渲染对比（同一帧、同一机位），10 个场景的 match32 为 0.73–0.96，其中 8 个 ≥ 0.89。
 Ink 的实心 splat 是硬边的：补丁后的 GDGS 和不需要排序的 Ink-native MultiMesh 渲染器得到几乎相同的画面，后者在多数场景更快，
 并且雾是逐 splat 实时计算的，换视角也正确。详细映射、数据表与已知差异见 `docs/agent-project-notes.md`。
 
