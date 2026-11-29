@@ -61,18 +61,18 @@ s06 lantern-squall(t=2) · s07 rain-cistern(t=2) · s08 fourth-gate(t=3，齿轮
 match32：`tools/compare.py` 在 Ink 美术网格上统计颜色最大通道差 ≤ 32/255 的格子占比（像素后处理开启）。
 GPU：`--bench` 测得的 splat 视口渲染时间，120 帧均值；GDGS 数值两次运行间波动可达 ±1 ms，仅作量级参考。
 
-| 场景 | 静态 splats | 运动粒子 | match32 GDGS | match32 native | GPU ms GDGS | GPU ms native |
+| 场景 | 静态 splats | 运动粒子 | match32 GDGS | match32 native（默认） | GPU ms GDGS | GPU ms native |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| s01 flooded-shrine | 17,675 | 0 | 0.946 | 0.944 | 0.20 | 0.10 |
-| s02 water-garden | 32,252 | 0 | 0.898 | 0.915 | 0.93 | 0.30 |
-| s03 wet-spillway | 48,865 | 0 | 0.943 | 0.945 | 2.35 | 0.81 |
-| s04 rooms-and-caves | 23,554 | 0 | 0.971 | 0.979 | 1.71 | 0.71 |
-| s05 lighthouse-mist | 100,171 | 0 | 0.918 | 0.924 | 4.08 | 1.06 |
-| s06 lantern-squall | 130,953 | 1,700 | 0.871 | 0.878 | 3.81 | 1.24 |
-| s07 rain-cistern | 93,063 | 850 | 0.899 | 0.909 | 2.17 | 1.68 |
-| s08 fourth-gate | 22,802 (+787 dyn) | 0 | 0.944 | 0.943 | 2.45 | 2.16 |
-| s09 gear-lantern | 20,841 (+44 dyn) | 0 | 0.960 | 0.960 | 2.52 | 0.87 |
-| s10 cabinet | 39,754 (+36,163 skinned, +40 dyn) | 0 | 0.727 | 0.722 | 4.91 | 1.56 |
+| s01 flooded-shrine | 17,675 | 0 | 0.948 | 0.948 | 0.20 | 0.10 |
+| s02 water-garden | 32,252 | 0 | 0.897 | 0.914 | 0.93 | 0.30 |
+| s03 wet-spillway | 48,865 | 0 | 0.946 | 0.964 | 2.35 | 0.81 |
+| s04 rooms-and-caves | 23,554 | 0 | 0.974 | 0.996 | 1.71 | 0.71 |
+| s05 lighthouse-mist | 100,171 | 0 | 0.921 | 0.929 | 4.08 | 1.06 |
+| s06 lantern-squall | 130,953 | 1,700 | 0.870 | 0.883 | 3.81 | 1.24 |
+| s07 rain-cistern | 93,063 | 850 | 0.903 | 0.915 | 2.17 | 1.68 |
+| s08 fourth-gate | 22,802 (+787 dyn) | 0 | 0.945 | 0.945 | 2.45 | 2.16 |
+| s09 gear-lantern | 20,841 (+44 dyn) | 0 | 0.954 | 0.954 | 2.52 | 0.87 |
+| s10 cabinet | 39,754 (+36,163 skinned, +40 dyn) | 0 | 0.710 | 0.740 | 4.91 | 1.56 |
 
 截图模式把动态行、骨骼、精灵顶点冻结在导出时刻；雨雪粒子按实时时钟运动，s06/s07 的分数因此偏低是预期的。
 规模测试 `godot --path godot -- --gallery [--renderer native] [--bench out.json]`：10 个场景的静态 splat 同时摆放（529,930 个，900×620）：
@@ -92,6 +92,16 @@ GDGS 1.4–1.9 ms，Ink-native 约 1.0 ms（两次运行）。RTX 4070 SUPER 上
 
 ## 新视角
 `--capture <dir> --views` 额外拍侧面（90°）、背面（180°）、俯视。10 个场景从新视角看都是完整 3D（背面、侧面都有 splat），不是只为单机位烘的薄壳。
+
+## 逆向对齐（2026-11-29 13:14–13:30，目标 ≥0.95，未全部达成）
+用户要求逆向实现、不做"从 Ink 成品图反烘焙颜色"。本轮落地的 Ink 像素阶段细节：
+- 投影低通方差：Ink `filterVariance` 默认 0.15 px²（美术网格），3DGS/GDGS 是 0.3；GDGS 补丁与 native 着色器都改为 0.15。native s04 0.979→0.996、s03 0.945→0.959。
+- 描边与墨线（native，需要深度）：旧式 `world.outline`（远侧、max(2dc−dl−dr, 2dc−du−dd) > edge/2R、调色板 c 色）和
+  `look.ink` 轮廓（近侧、深度差 > depthGap、轮廓色，亮于 litAt 的像素不画）；`ink_lines.gdshader` 全屏四边形最后绘制。s03 0.959→0.964。
+- 默认渲染器改为 native：它与 Ink 一样是"深度测试、近者覆盖"，10 个场景都不低于 GDGS。
+试过但无效、已撤回：实心 splat 也按深度排序后混合绘制（得分不变）；全分辨率渲染后按不同相位重采样（无一致偏移）。
+达到 0.95：s03、s04、s09；接近：s01 0.948、s08 0.945。差距较大：s02 水面反射、s05 体积雾细节、s06/s07 降水随机相位与雨幕、s10 玻璃/光柱/烟与骨骼姿态。
+墨线只移植了 silhouette，crease/boundary 需要法线与物体 ID，未做。
 
 ## 独立审查（2026-11-29）
 一个独立审查代理复核了导出器、main.gd 与着色器：特征分解/四元数（2 万次随机重建误差 < 1e-12）、MultiMesh 布局、EWA Jacobian、opacity 编解码、骨骼布局与往返播放均无误。
