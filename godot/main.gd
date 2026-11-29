@@ -26,12 +26,21 @@ var moving: MultiMeshInstance3D
 var sky_mat: ShaderMaterial
 var capture_dir := ""
 var pixel_override := 0
+var tour_seconds := 0.0
+var bench_out := ""
 
 func _ready() -> void:
 	var argv := OS.get_cmdline_user_args()
 	var ci := argv.find("--capture")
 	if ci >= 0 and ci + 1 < argv.size():
 		capture_dir = argv[ci + 1]
+		orbit = false
+	var ti := argv.find("--tour")
+	if ti >= 0:
+		tour_seconds = float(argv[ti + 1]) if ti + 1 < argv.size() and argv[ti + 1].is_valid_float() else 6.0
+	var bi := argv.find("--bench")
+	if bi >= 0 and bi + 1 < argv.size():
+		bench_out = argv[bi + 1]
 		orbit = false
 	var pi := argv.find("--pixel")
 	if pi >= 0 and pi + 1 < argv.size():
@@ -47,6 +56,10 @@ func _ready() -> void:
 	_show(0)
 	if capture_dir != "":
 		_capture_all.call_deferred()
+	if tour_seconds > 0.0:
+		_tour.call_deferred()
+	if bench_out != "":
+		_bench.call_deferred()
 
 func _build() -> void:
 	sub = SubViewport.new()
@@ -145,7 +158,7 @@ func _show(i: int) -> void:
 	elapsed = 0.0
 	_place_camera(0.0)
 	label.text = "%d/%d  %s  (%s splats)  [←/→ scene · P pixel · O orbit · ↑/↓ size]" % [
-		index + 1, scenes.size(), style.get("name", scenes[index]), style.get("count", "?")]
+		index + 1, scenes.size(), style.get("name", scenes[index]), int(style.get("count", 0))]
 
 ## Ink sprite surfaces: textured triangles in world space, drawn unshaded with nearest filtering.
 ## They write depth, so GDGS composites the splats against them correctly.
@@ -299,4 +312,37 @@ func _capture_all() -> void:
 			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s-raw.png" % [capture_dir, scenes[i]])
 		post.set_shader_parameter("enabled", true)
+	get_tree().quit()
+
+## --tour [seconds]: orbit through every scene once, then quit (pair with --write-movie).
+func _tour() -> void:
+	for i in scenes.size():
+		_show(i)
+		await get_tree().create_timer(tour_seconds).timeout
+	get_tree().quit()
+
+## --bench <file.json>: GPU/CPU render time of the splat SubViewport per scene (authored camera).
+func _bench() -> void:
+	var rid := sub.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	var report := {}
+	for i in scenes.size():
+		_show(i)
+		for f in 30:
+			await RenderingServer.frame_post_draw
+		var gpu := 0.0
+		var cpu := 0.0
+		var frames := 120
+		for f in frames:
+			await RenderingServer.frame_post_draw
+			gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
+			cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
+		report[scenes[i]] = {"name": style.get("name"), "splats": style.get("count"),
+			"moving": (style.get("motion") as Dictionary).get("count", 0) if style.get("motion") is Dictionary else 0,
+			"gpu_ms": snappedf(gpu / frames, 0.001), "cpu_ms": snappedf(cpu / frames, 0.001),
+			"grid": [sub.size.x, sub.size.y]}
+		print(scenes[i], " ", report[scenes[i]])
+	var f := FileAccess.open(bench_out, FileAccess.WRITE)
+	f.store_string(JSON.stringify(report, "  "))
+	f.close()
 	get_tree().quit()
