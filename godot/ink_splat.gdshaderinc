@@ -9,6 +9,11 @@ uniform bool live_media = false;
 // Ink skinning (kinds 12/13, src/splat-frames.js): position = mix(Ba·p, Bb·p, w), covariance = Ra Σ Raᵀ.
 // INSTANCE_CUSTOM = (bone a, bone b, weight, kind); bone_rows holds 3 rows (R | t) per bone.
 uniform bool skinning = false;
+// Ink legacy depth fog (live): mix toward legacy_color by smoothstep(start, 1, dn)·max (x=start, y=max, z=near, w=span).
+uniform bool legacy_fog = false;
+uniform vec3 legacy_color;
+uniform vec4 legacy_params;
+varying float v_legacy;
 uniform vec4 bone_rows[192];
 uniform float anim_time = 0.0;
 
@@ -24,7 +29,8 @@ varying vec4 v_fog;
 void vertex() {
 	vec3 p = MODEL_MATRIX[3].xyz;
 	mat3 cov = mat3(MODEL_MATRIX[0].xyz, MODEL_MATRIX[1].xyz, MODEL_MATRIX[2].xyz);
-	float kind = INSTANCE_CUSTOM.w;
+	float kind = mod(INSTANCE_CUSTOM.w, 50.0); // +50 marks glowing rows (Ink kind & 32)
+	bool glows = INSTANCE_CUSTOM.w >= 49.5;
 	if (skinning && kind > 11.5 && kind < 13.5) {
 		int ba = int(INSTANCE_CUSTOM.x + 0.5);
 		int bb = int(INSTANCE_CUSTOM.y + 0.5);
@@ -41,6 +47,11 @@ void vertex() {
 	v_q = vec2(0.0);
 	v_density = COLOR.a * 4.0;
 	v_fog = vec4(0.0, 0.0, 0.0, 1.0);
+	v_legacy = 0.0;
+	if (legacy_fog && !glows) {
+		float dn = clamp((-(VIEW_MATRIX * vec4(p, 1.0)).z - legacy_params.z) / legacy_params.w, 0.0, 1.0);
+		v_legacy = smoothstep(legacy_params.x, 1.0, dn) * legacy_params.y;
+	}
 	if (live_media) {
 		vec3 eye = CAMERA_POSITION_WORLD;
 		float dist = length(p - eye);
@@ -83,5 +94,6 @@ float ink_coverage() {
 
 // Ink colours are sRGB (fog is blended there, like the exporter); spatial ALBEDO is linear.
 vec3 ink_albedo(vec3 c) {
+	c = mix(c, legacy_color, v_legacy);
 	return ink_srgb_to_linear(c * v_fog.a + v_fog.rgb);
 }

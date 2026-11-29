@@ -378,6 +378,11 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int) -
 		# Native rows carry unfogged colours (dyn rows always do): apply the media live per splat.
 		_apply_media(mat)
 		mat.set_shader_parameter("live_media", media_params.get("media_n", 0) > 0 or media_params.get("has_field", false))
+		var lf = style.get("legacyFog")
+		if lf is Dictionary:
+			mat.set_shader_parameter("legacy_fog", true)
+			mat.set_shader_parameter("legacy_color", Vector3(lf["color"][0], lf["color"][1], lf["color"][2]))
+			mat.set_shader_parameter("legacy_params", Vector4(lf["start"], lf["max"], lf["near"], lf["span"]))
 		if not bone_frames.is_empty():
 			mat.set_shader_parameter("skinning", true)
 			mat.set_shader_parameter("bone_rows", bone_frames[maxi(bone_frame, 0)])

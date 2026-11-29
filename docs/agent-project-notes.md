@@ -18,6 +18,8 @@
    有体积光的场景（s05）改用实时步进 field 3D 网格 `fieldN.bin` + 灯光，聚光方向按 4 s 轨迹扫动。
    介质计算在 `ink_media.gdshaderinc` 中与导出器 `fogAt()` 一一对应（sRGB 值域，最后转线性），天空与 Ink-native splat 共用。
    GDGS 路径用烘焙色；native 路径存未烘焙色（`native.bin`），逐 splat 实时计算，因此环绕/新视角下雾是正确的（见 `--views` 截图）。
+   旧式深度雾 `world.fog {c,start,max}`（cabinet）：颜色向调色板 c 色混合 smoothstep(start,1,dn)·max，dn 为视深归一化
+   `(depth−(eyeD−R))/2R`，发光行（kind&32）除外；GDGS 烘焙、native 实时（发光标志编码为 kind+50）。
 7. `--dyn-frames N`：从 `--t` 起再模拟 N 帧，被 anim 系统改写 world.data 的行（fourth-gate 的 24-cell 787 行、gear-lantern 轨迹线 44 行、cabinet 40 行）从 PLY 移出，
    逐帧存 `dyn.bin`，Godot 每帧切换 MultiMesh buffer 播放（30 fps，往返播放避免循环跳变）。
    同一段模拟里还记录精灵贴片的顶点（fourth-gate 的光圈由 `updateGate` 每帧改写 `atlas.vertices`）：只存变化的顶点区间
@@ -72,7 +74,8 @@ s06/s07/s08 有动画，截图时刻与 Ink 参考帧不同，分数偏低是预
 ## 已知差异
 - GDGS 路径的雾/体积光按作者机位烘焙：环绕或新视角下出现斑块（s05 侧/背/俯视明显）；native 渲染器实时计算无此问题。背景图屏幕锁定，环绕时不随视角变化。
 - 体积光不含阴影（Ink 的 occluder）和 cookie；s05 的光束在 splat 上冻结在导出时刻，只有背景部分在扫动。
-- cabinet（0.75）：Ink 的逐 splat 像素图案（`pix`/`pats`/`fine`）、玻璃选择性透明和光柱未移植；离线扫描抖动强度确认不是抖动造成的差距。
+- 描边 `world.outline`（wet-spillway edge 0.11）未移植：需要场景深度，而 GDGS 合成不写深度。
+- cabinet（0.73）：Ink 的逐 splat 像素图案（`pix`/`pats`/`fine`）、玻璃选择性透明和光柱未移植；离线扫描抖动强度确认不是抖动造成的差距。
 - cabinet 的玻璃罩、光柱、烟是 Ink 的选择性透明/非实心渲染，Godot 里偏亮偏实。
 - water-garden 池水反射（`world.reflections`/`water`）、轮廓线、Ink 的 ramp-aware dither 未移植；Godot 用通用 Bayer dither。
 - fourth-gate、gear-lantern、cabinet 的动画只导出 3 s（90 帧）往返播放，不是 Ink 的完整周期。

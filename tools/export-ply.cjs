@@ -167,6 +167,18 @@ const camera = { eye, target: Array.from(lens.framed), up: Array.from(lens.pose.
   fov: 2 * Math.atan(lens.tangent) * 180 / Math.PI, ortho: Boolean(lens.ortho), size: 2 * lens.dist * lens.tangent };
 // Media are integrated directly on sRGB values: against Ink's renderer this scored s05 0.81 vs 0.48
 // for linear-light integration (tools/compare.py match32).
+// Ink's legacy depth fog (world.fog {c, start, max}): mix toward palette colour c by
+// smoothstep(start, 1, dn)·max, dn = clamp((view depth - (eyeD - R)) / 2R); glowing rows (kind & 32) are exempt.
+const lfog = world.fog && world.fog.max > 0 && world.fog.start < 1 ? {
+  color: [(world.pal[world.fog.c] >> 16) & 255, (world.pal[world.fog.c] >> 8) & 255, world.pal[world.fog.c] & 255].map(c => c / 255),
+  start: world.fog.start, max: world.fog.max, near: lens.distance - lens.radius, span: 2 * lens.radius, back: Array.from(lens.pose.back)
+} : null;
+function legacyFog(p) {
+  const depth = (eye[0] - p[0]) * lfog.back[0] + (eye[1] - p[1]) * lfog.back[1] + (eye[2] - p[2]) * lfog.back[2];
+  const dn = Math.min(1, Math.max(0, (depth - lfog.near) / lfog.span));
+  const u = Math.min(1, Math.max(0, (dn - lfog.start) / (1 - lfog.start)));
+  return u * u * (3 - 2 * u) * lfog.max;
+}
 const hexRgb = h => [1, 3, 5].map(k => parseInt(String(h).slice(k, k + 2), 16) / 255);
 const media = (world.atmosphere || []).flatMap(v => {
   if (v.type === 'fog') return [{ density: v.density, color: hexRgb(v.color), near: v.near ?? 0, far: v.far ?? Infinity,
@@ -278,6 +290,11 @@ for (let i = 0; i < n; i++) {
     continue;
   }
   const raw = rgb;
+  const glows = (Math.round(rest[o + 11]) & 32) !== 0;
+  if (lfog && !glows) {
+    const f = legacyFog([d[o], d[o + 1], d[o + 2]]);
+    rgb = rgb.map((c, k) => c + (lfog.color[k] - c) * f);
+  }
   if (media.length) {
     const f = fogAt([d[o], d[o + 1], d[o + 2]]);
     if (f.col) rgb = rgb.map((c, k) => c * f.trans + f.col[k]);
@@ -292,11 +309,11 @@ for (let i = 0; i < n; i++) {
   const restKind = Math.round(rest[o + 11]) % 16;
   if (bones && (restKind === 12 || restKind === 13)) {
     skin.push(rest[o], rest[o + 1], rest[o + 2], density, raw[0], raw[1], raw[2],
-      rest[o + 4], rest[o + 5], rest[o + 6], rest[o + 8], rest[o + 9], rest[o + 10], restKind, rest[o + 12], rest[o + 13], rest[o + 14]);
+      rest[o + 4], rest[o + 5], rest[o + 6], rest[o + 8], rest[o + 9], rest[o + 10], restKind + (glows ? 50 : 0), rest[o + 12], rest[o + 13], rest[o + 14]);
     continue;
   }
   native.push(d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
-    d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind, 0, 0, 0);
+    d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind + (glows ? 50 : 0), 0, 0, 0);
   for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], d[o + k]); hi[k] = Math.max(hi[k], d[o + k]); }
   // GDGS recentres every cloud on its float32 mean at import; keep the mean so Godot can undo it.
   for (let k = 0; k < 3; k++) sum[k] += Math.fround(d[o + k]);
@@ -323,7 +340,7 @@ if (dynRows.length) {
     const o = i * 16, packed = cur[o + 7] >>> 0;
     out.set([cur[o], cur[o + 1], cur[o + 2], cur[o + 3], (packed & 255) / 255, ((packed >>> 8) & 255) / 255,
       ((packed >>> 16) & 255) / 255, cur[o + 4], cur[o + 5], cur[o + 6], cur[o + 8], cur[o + 9], cur[o + 10],
-      Math.round(cur[o + 11]) % 16, cur[o + 12], cur[o + 13], cur[o + 14]], k);
+      Math.round(cur[o + 11]) % 16 + ((Math.round(cur[o + 11]) & 32) ? 50 : 0), cur[o + 12], cur[o + 13], cur[o + 14]], k);
     k += DYN_STRIDE;
   }
   fs.writeFileSync(path.join(outDir, 'dyn.bin'), Buffer.from(out.buffer));
@@ -425,6 +442,7 @@ const style = {
     ? { strength: world.precipitation.lightStrength ?? 0.65, lights: world.lights.map(l => ({ p: l.p, radius: l.radius, intensity: l.intensity, color: l.color })) }
     : null,
   occluder,
+  legacyFog: lfog ? { color: lfog.color, start: lfog.start, max: lfog.max, near: lfog.near, span: lfog.span } : null,
   motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
   media: media.map(({ sample, ...m }) => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),
   sky: world.skyEnvironment?.defaults ?? null,
