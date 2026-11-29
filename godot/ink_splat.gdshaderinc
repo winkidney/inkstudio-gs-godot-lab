@@ -9,6 +9,14 @@ uniform bool live_media = false;
 // Ink skinning (kinds 12/13, src/splat-frames.js): position = mix(Ba·p, Bb·p, w), covariance = Ra Σ Raᵀ.
 // INSTANCE_CUSTOM = (bone a, bone b, weight, kind); bone_rows holds 3 rows (R | t) per bone.
 uniform bool skinning = false;
+// Surface reflection layers (Ink src/surface-look.js reflection()): sky/horizon/ground by the reflected
+// ray's height, weighted by Fresnel f0 + (1-f0)(1-n·v)^power and the layer strength.
+uniform int refl_n = 0;
+uniform vec3 refl_sky[4];
+uniform vec3 refl_horizon[4];
+uniform vec3 refl_ground[4];
+uniform vec4 refl_params[4]; // f0, power, strength, scene-sky flag
+varying vec4 v_refl;
 // Ink legacy depth fog (live): mix toward legacy_color by smoothstep(start, 1, dn)·max (x=start, y=max, z=near, w=span).
 uniform bool legacy_fog = false;
 uniform vec3 legacy_color;
@@ -29,8 +37,24 @@ varying vec4 v_fog;
 void vertex() {
 	vec3 p = MODEL_MATRIX[3].xyz;
 	mat3 cov = mat3(MODEL_MATRIX[0].xyz, MODEL_MATRIX[1].xyz, MODEL_MATRIX[2].xyz);
-	float kind = mod(INSTANCE_CUSTOM.w, 50.0); // +50 marks glowing rows (Ink kind & 32)
-	bool glows = INSTANCE_CUSTOM.w >= 49.5;
+	int refl = int(INSTANCE_CUSTOM.w / 100.0 + 0.001) - 1; // +100·(layer+1) marks reflective rows
+	float kslot = mod(INSTANCE_CUSTOM.w, 100.0);
+	float kind = mod(kslot, 50.0); // +50 marks glowing rows (Ink kind & 32)
+	bool glows = kslot >= 49.5;
+	v_refl = vec4(0.0);
+	if (refl >= 0 && refl < refl_n) {
+		vec3 n = normalize(INSTANCE_CUSTOM.xyz);
+		vec3 vv = normalize(CAMERA_POSITION_WORLD - p);
+		float nv = clamp(dot(n, vv), 0.0, 1.0);
+		float up = n.y * 2.0 * nv - vv.y;
+		vec3 tint = up < 0.0 ? refl_ground[refl] : refl_sky[refl];
+		// w = 1: scene sky (Ink sky-environment atmosphere(): sqrt(h) up, clamp(-3h) down); else smooth(0, .8, |up|).
+		float k = refl_params[refl].w > 0.5 ? (up > 0.0 ? sqrt(up) : clamp(-3.0 * up, 0.0, 1.0)) : smoothstep(0.0, 0.8, abs(up));
+		vec3 rc = mix(refl_horizon[refl], tint, k);
+		float f0 = refl_params[refl].x;
+		float fres = f0 + (1.0 - f0) * pow(1.0 - nv, refl_params[refl].y);
+		v_refl = vec4(rc, clamp(fres * refl_params[refl].z, 0.0, 1.0));
+	}
 	if (skinning && kind > 11.5 && kind < 13.5) {
 		int ba = int(INSTANCE_CUSTOM.x + 0.5);
 		int bb = int(INSTANCE_CUSTOM.y + 0.5);
@@ -94,6 +118,7 @@ float ink_coverage() {
 
 // Ink colours are sRGB (fog is blended there, like the exporter); spatial ALBEDO is linear.
 vec3 ink_albedo(vec3 c) {
+	c = mix(c, v_refl.rgb, v_refl.a);
 	c = mix(c, legacy_color, v_legacy);
 	return ink_out(c * v_fog.a + v_fog.rgb);
 }

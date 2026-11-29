@@ -145,6 +145,23 @@ const MOVING = new Set([2, 3, 15]);
 const motion = [];
 // Same rows for the Ink-native MultiMesh renderer in Godot (renderer toggle R): DYN_STRIDE layout.
 const native = [];
+// Surface reflection layers (K.surface.material layers {type:'reflection'}), applied per splat in the
+// native shader: row → layer via surfaceData[i*8] (binding) and the splat normal surfaceData[i*8+1..3].
+const reflLayers = [];
+const reflOf = new Map();
+(world.surfaces || []).forEach((surf, si) => {
+  for (const layer of Object.values(surf?.settings?.layers || {})) {
+    // 'scene'-source reflections also weigh Ink's skyAccess and scene sky sampling; not ported (s05 scored lower).
+    if (layer?.type !== 'reflection' || layer.source === 'scene' || reflLayers.length >= 4) continue;
+    reflOf.set(si + 1, reflLayers.length);
+    // source 'scene' reflects the scene sky (skyEnvironment gradient) instead of the layer's three colours.
+    const skyDef = layer.source === 'scene' ? world.skyEnvironment?.defaults : null;
+    reflLayers.push({ sky: hexRgb0(skyDef?.zenith ?? layer.sky ?? '#ffffff'), horizon: hexRgb0(skyDef?.horizon ?? layer.horizon ?? '#808080'),
+      ground: hexRgb0(skyDef?.ground ?? layer.ground ?? '#202020'), f0: layer.f0 ?? 0.04, power: layer.power ?? 5,
+      strength: layer.strength ?? 1, scene: Boolean(skyDef) });
+  }
+});
+function hexRgb0(h) { return [1, 3, 5].map(k => parseInt(String(h).slice(k, k + 2), 16) / 255); }
 // Skinned rows (kinds 12/13) in rest pose with bone indices: drawn by the Godot splat shader in both
 // renderers so the creatures animate; they are left out of the PLY.
 const skin = [];
@@ -315,7 +332,11 @@ for (let i = 0; i < n; i++) {
       rest[o + 4], rest[o + 5], rest[o + 6], rest[o + 8], rest[o + 9], rest[o + 10], restKind + (glows ? 50 : 0), rest[o + 12], rest[o + 13], rest[o + 14]);
     continue;
   }
-  native.push(d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
+  const sd = world.surfaceData, ri = sd ? reflOf.get(Math.round(sd[i * 8])) : undefined;
+  if (ri !== undefined) // custom xyz = surface normal, kind slot + 100·(layer+1) = reflection layer
+    native.push(d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
+      d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind + (glows ? 50 : 0) + 100 * (ri + 1), sd[i * 8 + 1], sd[i * 8 + 2], sd[i * 8 + 3]);
+  else native.push(d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
     d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind + (glows ? 50 : 0), 0, 0, 0);
   for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], d[o + k]); hi[k] = Math.max(hi[k], d[o + k]); }
   // GDGS recentres every cloud on its float32 mean at import; keep the mean so Godot can undo it.
@@ -465,6 +486,8 @@ const style = {
     }
     return { hz: 10, stride: 4, data: data.map(x => +x.toFixed(4)) };
   })() : null,
+  occluder,
+  reflections: reflLayers.length ? reflLayers : null,
   legacyFog: lfog ? { color: lfog.color, start: lfog.start, max: lfog.max, near: lfog.near, span: lfog.span } : null,
   motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
   media: media.map(({ sample, ...m }) => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),

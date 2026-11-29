@@ -396,6 +396,21 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int) -
 		# Native rows carry unfogged colours (dyn rows always do): apply the media live per splat.
 		_apply_media(mat)
 		mat.set_shader_parameter("live_media", media_params.get("media_n", 0) > 0 or media_params.get("has_field", false))
+		var rl = style.get("reflections")
+		if rl is Array:
+			var rs := PackedVector3Array(); var rh := PackedVector3Array(); var rg := PackedVector3Array(); var rp := PackedVector4Array()
+			for L in rl:
+				rs.append(Vector3(L["sky"][0], L["sky"][1], L["sky"][2]))
+				rh.append(Vector3(L["horizon"][0], L["horizon"][1], L["horizon"][2]))
+				rg.append(Vector3(L["ground"][0], L["ground"][1], L["ground"][2]))
+				rp.append(Vector4(L["f0"], L["power"], L["strength"], 1.0 if L.get("scene", false) else 0.0))
+			var rn := rs.size()
+			rs.resize(4); rh.resize(4); rg.resize(4); rp.resize(4)
+			mat.set_shader_parameter("refl_n", rn)
+			mat.set_shader_parameter("refl_sky", rs)
+			mat.set_shader_parameter("refl_horizon", rh)
+			mat.set_shader_parameter("refl_ground", rg)
+			mat.set_shader_parameter("refl_params", rp)
 		var lf = style.get("legacyFog")
 		if lf is Dictionary:
 			mat.set_shader_parameter("legacy_fog", true)
