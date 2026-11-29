@@ -2,6 +2,7 @@ extends Node
 ## Scene browser for the ten Ink Studio splat scenes.
 ## Keys: Left/Right switch scene, P toggles the pixel pass, O toggles orbit, Up/Down pixel size,
 ## R switches the static splats between GDGS and the Ink-native MultiMesh renderer.
+## Mouse: left-drag orbits, wheel zooms, right/middle-drag pans, F resets the view.
 ## `godot --path godot -- --capture <dir>` saves one PNG per scene and quits.
 
 const ASSET_DIR := "res://assets"
@@ -31,6 +32,11 @@ var dyn_frame := -1
 var native_nodes: Array[MultiMeshInstance3D] = []
 var renderer := "gdgs" # or "native"
 var post_enabled := true
+var user_yaw := 0.0
+var user_pitch := 0.0
+var user_zoom := 1.0
+var user_pan := Vector3.ZERO
+var look_target := Vector3.ZERO
 var spot_tracks: Array = [] # [light index, PackedFloat32Array of xyz per frame]
 var sky_mat: ShaderMaterial
 var capture_dir := ""
@@ -106,6 +112,7 @@ func _build() -> void:
 	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	view.stretch_mode = TextureRect.STRETCH_SCALE
 	view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	post = ShaderMaterial.new()
 	post.shader = load("res://pixel_post.gdshader")
 	view.material = post
@@ -184,8 +191,12 @@ func _show(i: int) -> void:
 	post.set_shader_parameter("pal_n", mini(pal.size() + 1, 64))
 	post.set_shader_parameter("dither", float(style.get("dither", 0.1)))
 	elapsed = 0.0
+	user_yaw = 0.0
+	user_pitch = 0.0
+	user_zoom = 1.0
+	user_pan = Vector3.ZERO
 	_place_camera(0.0)
-	label.text = "%d/%d  %s  (%s splats)  [←/→ scene · P pixel · O orbit · ↑/↓ size · R renderer]" % [
+	label.text = "%d/%d  %s  (%s splats)  [←/→ scene · drag/wheel camera · F reset · P pixel · O anim · ↑/↓ size · R renderer]" % [
 		index + 1, scenes.size(), style.get("name", scenes[index]), int(style.get("count", 0))]
 	label.text += "  ·  " + renderer
 
@@ -454,6 +465,14 @@ func _place_camera(t: float) -> void:
 		fov = float(data[o + 6])
 	elif orbit:
 		eye = target + (eye - target).rotated(Vector3.UP, sin(t * 0.35) * 0.45)
+	# User navigation on top of the authored/animated camera.
+	var off := (eye - target).rotated(Vector3.UP, user_yaw)
+	var right := off.cross(Vector3.UP).normalized()
+	var tilted := off.rotated(right, user_pitch)
+	if absf(tilted.normalized().y) < 0.98:
+		off = tilted
+	target += user_pan
+	eye = target + off * user_zoom
 	cam.fov = fov
 	cam.far = 500.0
 	if c.get("ortho", false):
@@ -466,6 +485,7 @@ func _place_camera(t: float) -> void:
 		cam.fov = rad_to_deg(2.0 * atan(size * 0.5 / (d * k)))
 		cam.far = d * k * 2.0 + 100.0
 	cam.position = eye
+	look_target = target
 	cam.look_at(target, Vector3.UP)
 
 func _process(delta: float) -> void:
@@ -477,9 +497,8 @@ func _process(delta: float) -> void:
 			dyn_frame = f
 			for i in dyn_nodes.size():
 				dyn_nodes[i].multimesh.buffer = dyn_frames[i][f]
-	if orbit:
-		_place_camera(elapsed)
-	if orbit and not spot_tracks.is_empty():
+	_place_camera(elapsed)
+	if not spot_tracks.is_empty() and capture_dir == "":
 		# Sweep spot beams (lighthouse) along the exported 30 fps direction track.
 		var sdir: PackedVector4Array = sky_mat.get_shader_parameter("spot_dir")
 		for tr in spot_tracks:
@@ -489,11 +508,33 @@ func _process(delta: float) -> void:
 		sky_mat.set_shader_parameter("spot_dir", sdir)
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
+			user_zoom = maxf(user_zoom / 1.1, 0.15)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			user_zoom = minf(user_zoom * 1.1, 6.0)
+		return
+	if e is InputEventMouseMotion:
+		if e.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			orbit = false # hand the camera to the user; O resumes the animation
+			user_yaw -= e.relative.x * 0.008
+			user_pitch = clampf(user_pitch - e.relative.y * 0.008, -1.4, 1.4)
+		elif e.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
+			# Pan in the view plane, proportional to the distance to what we look at.
+			var scale := cam.global_position.distance_to(look_target) * 0.0015
+			var b := cam.global_transform.basis
+			user_pan += (-b.x * e.relative.x + b.y * e.relative.y) * scale
+		return
 	if not (e is InputEventKey and e.pressed):
 		return
 	match e.keycode:
 		KEY_RIGHT: _show(index + 1)
 		KEY_LEFT: _show(index - 1)
+		KEY_F:
+			user_yaw = 0.0
+			user_pitch = 0.0
+			user_zoom = 1.0
+			user_pan = Vector3.ZERO
 		KEY_R:
 			renderer = "native" if renderer == "gdgs" else "gdgs"
 			_apply_renderer()
@@ -569,6 +610,34 @@ func _selftest() -> void:
 			Input.parse_input_event(ev)
 			for f in 3:
 				await RenderingServer.frame_post_draw
+		var before := cam.global_position
+		var drag := InputEventMouseMotion.new()
+		drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+		drag.relative = Vector2(60, 20)
+		Input.parse_input_event(drag)
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+		wheel.pressed = true
+		Input.parse_input_event(wheel)
+		var pan := InputEventMouseMotion.new()
+		pan.button_mask = MOUSE_BUTTON_MASK_RIGHT
+		pan.relative = Vector2(15, -10)
+		Input.parse_input_event(pan)
+		for f in 3:
+			await RenderingServer.frame_post_draw
+		assert(cam.global_position.distance_to(before) > 0.01)
+		assert(not orbit)
+		var reset := InputEventKey.new()
+		reset.keycode = KEY_F
+		reset.pressed = true
+		Input.parse_input_event(reset)
+		var resume := InputEventKey.new()
+		resume.keycode = KEY_O
+		resume.pressed = true
+		Input.parse_input_event(resume)
+		for f in 3:
+			await RenderingServer.frame_post_draw
+		assert(user_zoom == 1.0 and user_pan == Vector3.ZERO and orbit)
 		assert(splat.visible == (renderer == "gdgs"))
 		assert(post_enabled)
 		print("selftest ", scenes[i], " ok renderer=", renderer, " pixel=", pixel, " orbit=", orbit)
