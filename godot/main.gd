@@ -23,6 +23,10 @@ var label: Label
 var splat: Node3D
 var sprites: MeshInstance3D
 var moving: MultiMeshInstance3D
+var dyn_nodes: Array[MultiMeshInstance3D] = []
+var dyn_frames: Array = [] # per node: Array[PackedFloat32Array]
+var dyn_fps := 30.0
+var dyn_frame := -1
 var sky_mat: ShaderMaterial
 var capture_dir := ""
 var pixel_override := 0
@@ -140,6 +144,13 @@ func _show(i: int) -> void:
 	if style.get("motion") is Dictionary:
 		moving = _motion_particles(dir, style["motion"], float(style.get("t", 0.0)))
 		sub.add_child(moving)
+	for node in dyn_nodes:
+		node.queue_free()
+	dyn_nodes.clear()
+	dyn_frames.clear()
+	dyn_frame = -1
+	if style.get("dyn") is Dictionary:
+		_dyn_load(dir, style["dyn"])
 	var bg: Array = style.get("bg", [0, 0, 0])
 	_setup_sky(Color8(int(bg[0]), int(bg[1]), int(bg[2])))
 	pixel = pixel_override if pixel_override > 0 else int(style.get("pixel", 3))
@@ -221,6 +232,59 @@ func _motion_particles(dir: String, info: Dictionary, t0: float) -> MultiMeshIns
 	mmi.custom_aabb = AABB(Vector3(-200, -200, -200), Vector3(400, 400, 400))
 	return mmi
 
+## Rows rewritten by Ink anim systems: one MultiMesh per material (solid/soft), buffer swapped per frame.
+func _dyn_load(dir: String, info: Dictionary) -> void:
+	var frames := int(info["frames"])
+	var rows := int(info["rows"])
+	var stride := int(info["stride"])
+	dyn_fps = float(info.get("fps", 30.0))
+	var v := FileAccess.get_file_as_bytes(dir + "/dyn.bin").to_float32_array()
+	# A row is solid if it ever reaches density 1 (Ink's solid rule); otherwise blended.
+	var groups := [PackedInt32Array(), PackedInt32Array()]
+	for r in rows:
+		var solid := false
+		for f in frames:
+			if v[(f * rows + r) * stride + 3] >= 1.0:
+				solid = true
+				break
+		groups[0 if solid else 1].append(r)
+	var shaders := ["res://ink_splat_solid.gdshader", "res://ink_splat_soft.gdshader"]
+	for g in 2:
+		var ids: PackedInt32Array = groups[g]
+		if ids.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE
+		mm.mesh = quad
+		mm.instance_count = ids.size()
+		var bufs: Array[PackedFloat32Array] = []
+		for f in frames:
+			var b := PackedFloat32Array()
+			b.resize(ids.size() * 20)
+			for k in ids.size():
+				var o := (f * rows + ids[k]) * stride
+				var q := k * 20
+				# Transform rows (3x4, row-major): symmetric covariance in the basis, centre in origin.
+				b[q] = v[o + 7]; b[q + 1] = v[o + 8]; b[q + 2] = v[o + 9]; b[q + 3] = v[o]
+				b[q + 4] = v[o + 8]; b[q + 5] = v[o + 10]; b[q + 6] = v[o + 11]; b[q + 7] = v[o + 1]
+				b[q + 8] = v[o + 9]; b[q + 9] = v[o + 11]; b[q + 10] = v[o + 12]; b[q + 11] = v[o + 2]
+				b[q + 12] = v[o + 4]; b[q + 13] = v[o + 5]; b[q + 14] = v[o + 6]; b[q + 15] = minf(v[o + 3] / 4.0, 1.0)
+			bufs.append(b)
+		mm.buffer = bufs[0]
+		var mat := ShaderMaterial.new()
+		mat.shader = load(shaders[g])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.custom_aabb = AABB(Vector3(-200, -200, -200), Vector3(400, 400, 400))
+		sub.add_child(mmi)
+		dyn_nodes.append(mmi)
+		dyn_frames.append(bufs)
+
 func _setup_sky(bg: Color) -> void:
 	sky_mat.set_shader_parameter("bg", _lin(bg))
 	var sky = style.get("sky")
@@ -288,6 +352,13 @@ func _place_camera(t: float) -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if not dyn_nodes.is_empty():
+		var count: int = (dyn_frames[0] as Array).size()
+		var f := int(elapsed * dyn_fps) % count
+		if f != dyn_frame:
+			dyn_frame = f
+			for i in dyn_nodes.size():
+				dyn_nodes[i].multimesh.buffer = dyn_frames[i][f]
 	if orbit:
 		_place_camera(elapsed)
 

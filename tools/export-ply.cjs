@@ -24,6 +24,9 @@ const T = flag('t', 0);
 const SOFT = args.includes('--soft');
 const SCALE_MUL = flag('scale-mul', SOFT ? 0.75 : 1);
 const MIN_SIGMA = flag('min-sigma', 0.004);
+// --dyn-frames N: keep simulating N frames at 30 fps after --t; rows the anim systems rewrite
+// (e.g. the Fourth Gate's rotating 24-cell) leave the PLY and are stored per frame in dyn.bin.
+const DYN_FRAMES = flag('dyn-frames', 0);
 const SH0 = 0.28209479177387814;
 
 const kit = studio.load();
@@ -39,8 +42,32 @@ if (world.anim && T > 0) {
   const steps = Math.round(T * 30);
   for (let f = 1; f <= steps; f++) world.anim.update(1 / 30, f / 30);
 }
-const d = world.anim?.bones && world.rest ? world.data : world.data;
 const n = world.count;
+const d = Float32Array.from(world.data.subarray(0, n * 16)); // frozen frame at --t
+
+// Render the frozen frame with Ink's CPU renderer before simulating further: it decides the art-pixel
+// size and the final palette (scene palette plus look/fog extras), and doubles as the reference image.
+const frame = studio.render(world, { w: 900, h: 620, t: T });
+
+const DYN_STRIDE = 14; // x y z density r g b c00 c01 c02 c11 c12 c22 kind
+const dynRows = [];
+const dynFrames = [];
+if (world.anim && DYN_FRAMES > 0) {
+  const start = Math.round(T * 30);
+  if (start === 0) world.anim.update(0, 0);
+  const changed = new Set();
+  for (let f = 1; f <= DYN_FRAMES; f++) {
+    world.anim.update(1 / 30, (start + f) / 30);
+    const cur = Float32Array.from(world.data.subarray(0, n * 16));
+    for (let i = 0; i < n; i++) {
+      if (changed.has(i)) continue;
+      for (let c = 0; c < 16; c++) if (cur[i * 16 + c] !== d[i * 16 + c]) { changed.add(i); break; }
+    }
+    dynFrames.push(cur);
+  }
+  dynRows.push(...[...changed].sort((a, b) => a - b));
+}
+const dynSet = new Set(dynRows);
 
 // Symmetric 3x3 eigen decomposition (cyclic Jacobi). Returns {vals, vecs(column-major 3x3)}.
 function eigSym(a00, a01, a02, a11, a12, a22) {
@@ -142,6 +169,7 @@ const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity
 let skipped = 0;
 for (let i = 0; i < n; i++) {
   const o = i * 16;
+  if (dynSet.has(i)) continue;
   const density = d[o + 3];
   if (!(density > 0.02) || !Number.isFinite(d[o])) { skipped++; continue; }
   // Ink alpha = density·exp(-½m²) with a hard-ish edge at g≈0.5 for solids; match the radius where
@@ -190,6 +218,18 @@ fs.writeFileSync(path.join(outDir, 'scene.ply'), buf);
 
 // Sprite surfaces are pixel-art cards Ink places in 3D (garden turf, the gate's wheel, labels).
 // They are not splats; write the RGBA atlas and (x,y,z,u,v) triangle list for a Godot ArrayMesh.
+if (dynRows.length) {
+  const out = new Float32Array(dynFrames.length * dynRows.length * DYN_STRIDE);
+  let k = 0;
+  for (const cur of dynFrames) for (const i of dynRows) {
+    const o = i * 16, packed = cur[o + 7] >>> 0;
+    out.set([cur[o], cur[o + 1], cur[o + 2], cur[o + 3], (packed & 255) / 255, ((packed >>> 8) & 255) / 255,
+      ((packed >>> 16) & 255) / 255, cur[o + 4], cur[o + 5], cur[o + 6], cur[o + 8], cur[o + 9], cur[o + 10],
+      Math.round(cur[o + 11])], k);
+    k += DYN_STRIDE;
+  }
+  fs.writeFileSync(path.join(outDir, 'dyn.bin'), Buffer.from(out.buffer));
+} else fs.rmSync(path.join(outDir, 'dyn.bin'), { force: true });
 const MOTION_STRIDE = 14; // x y z phase speed range extra kind r g b density sigmaXZ sigmaY
 if (motion.length) fs.writeFileSync(path.join(outDir, 'motion.bin'), Buffer.from(Float32Array.from(motion).buffer));
 else fs.rmSync(path.join(outDir, 'motion.bin'), { force: true });
@@ -204,9 +244,6 @@ if (ss && ss.vertices && ss.vertices.length) {
   for (const f of ['sprites.rgba', 'sprites.bin']) fs.rmSync(path.join(outDir, f), { force: true });
 }
 const hex = c => '#' + (c >>> 0).toString(16).padStart(6, '0');
-// Render the same frozen frame with Ink's CPU renderer: it decides the art-pixel size and the final
-// palette (scene palette plus look/fog extras), and doubles as the reference image for comparison.
-const frame = studio.render(world, { w: 900, h: 620, t: T });
 const ppm = Buffer.concat([Buffer.from(`P6\n${frame.w} ${frame.h}\n255\n`), Buffer.from(frame.rgb.buffer, frame.rgb.byteOffset, frame.rgb.byteLength)]);
 const refDir = path.join(root, 'records/ink-ref');
 fs.mkdirSync(refDir, { recursive: true });
@@ -219,10 +256,11 @@ const style = {
   dither: world.dither ?? 0, fog: world.fog ?? null, outline: world.outline ?? null,
   detail: world.detail ?? 14, cam: world.cam, camera, bounds: [lo, hi],
   center: sum.map(v => v / Math.max(1, rows.length)), sprites,
+  dyn: dynRows.length ? { frames: dynFrames.length, rows: dynRows.length, fps: 30, stride: DYN_STRIDE } : null,
   motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
   media: media.map(m => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),
   sky: world.skyEnvironment?.defaults ?? null,
   export: { mode: SOFT ? 'soft' : 'ink-alpha', scaleMul: SCALE_MUL, minSigma: MIN_SIGMA }
 };
 fs.writeFileSync(path.join(outDir, 'style.json'), JSON.stringify(style, null, 2));
-console.log(`${scene.id}: ${rows.length} splats, ${motion.length / MOTION_STRIDE} moving, ${media.length} media (${skipped} skipped) → ${outDir}`);
+console.log(`${scene.id}: ${rows.length} splats, ${motion.length / MOTION_STRIDE} moving, ${media.length} media, ${dynRows.length}×${dynFrames.length} dyn (${skipped} skipped) → ${outDir}`);

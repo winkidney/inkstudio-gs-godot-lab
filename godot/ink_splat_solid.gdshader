@@ -1,0 +1,10 @@
+shader_type spatial;
+// Solid Ink rows (density ≥ 1): hard edge, depth-tested, no sorting needed.
+render_mode unshaded, cull_disabled;
+#include "res://ink_splat.gdshaderinc"
+
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ALPHA = ink_coverage();
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+}
