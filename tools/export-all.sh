@@ -14,8 +14,8 @@ SCENES=(
   "s06 $EX/lantern-squall.js 2"
   "s07 $EX/rain-cistern.js 2"
   "s08 $EX/fourth-gate.js 3 --dyn-frames 90"
-  "s09 $EX/gear-lantern.js 0"
-  "s10 cabinet 2"
+  "s09 $EX/gear-lantern.js 0 --dyn-frames 90"
+  "s10 cabinet 2 --dyn-frames 90"
 )
 for row in "${SCENES[@]}"; do
   read -r id src t extra <<<"$row"

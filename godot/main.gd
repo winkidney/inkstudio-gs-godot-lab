@@ -30,6 +30,7 @@ var dyn_fps := 30.0
 var dyn_frame := -1
 var native_nodes: Array[MultiMeshInstance3D] = []
 var renderer := "gdgs" # or "native"
+var post_enabled := true
 var sky_mat: ShaderMaterial
 var capture_dir := ""
 var pixel_override := 0
@@ -70,6 +71,8 @@ func _ready() -> void:
 		_tour.call_deferred()
 	if bench_out != "":
 		_bench.call_deferred()
+	if OS.get_cmdline_user_args().has("--selftest"):
+		_selftest.call_deferred()
 
 func _build() -> void:
 	sub = SubViewport.new()
@@ -365,9 +368,20 @@ func _place_camera(t: float) -> void:
 	var tg: Array = c.get("target", [0, 0, 0])
 	var target := Vector3(tg[0], tg[1], tg[2])
 	var eye := Vector3(e[0], e[1], e[2])
-	if orbit:
+	var fov := float(c.get("fov", 38.0))
+	var track = style.get("cameraTrack")
+	if orbit and track is Dictionary:
+		# Play Ink's authored camera move instead of the generic orbit.
+		var data: Array = track["data"]
+		var stride := int(track["stride"])
+		var n := data.size() / stride
+		var o := (int(t * float(track["fps"])) % n) * stride
+		eye = Vector3(data[o], data[o + 1], data[o + 2])
+		target = Vector3(data[o + 3], data[o + 4], data[o + 5])
+		fov = float(data[o + 6])
+	elif orbit:
 		eye = target + (eye - target).rotated(Vector3.UP, sin(t * 0.35) * 0.45)
-	cam.fov = float(c.get("fov", 38.0))
+	cam.fov = fov
 	cam.far = 500.0
 	if c.get("ortho", false):
 		# GDGS projects splats with a perspective Jacobian only, so an orthographic Camera3D
@@ -402,7 +416,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		KEY_R:
 			renderer = "native" if renderer == "gdgs" else "gdgs"
 			_apply_renderer()
-		KEY_P: post.set_shader_parameter("enabled", not bool(post.get_shader_parameter("enabled")))
+		KEY_P:
+			post_enabled = not post_enabled
+			post.set_shader_parameter("enabled", post_enabled)
 		KEY_O:
 			orbit = not orbit
 			_place_camera(elapsed)
@@ -459,4 +475,27 @@ func _bench() -> void:
 	var f := FileAccess.open(bench_out, FileAccess.WRITE)
 	f.store_string(JSON.stringify(report, "  "))
 	f.close()
+	get_tree().quit()
+
+## --selftest: drive every shortcut through the input pipeline on each scene, then quit.
+func _selftest() -> void:
+	var keys := [KEY_P, KEY_P, KEY_O, KEY_R, KEY_UP, KEY_DOWN, KEY_R, KEY_O]
+	for i in scenes.size():
+		for k in keys:
+			var ev := InputEventKey.new()
+			ev.keycode = k
+			ev.pressed = true
+			Input.parse_input_event(ev)
+			for f in 3:
+				await RenderingServer.frame_post_draw
+		assert(splat.visible == (renderer == "gdgs"))
+		assert(post_enabled)
+		print("selftest ", scenes[i], " ok renderer=", renderer, " pixel=", pixel, " orbit=", orbit)
+		var right := InputEventKey.new()
+		right.keycode = KEY_RIGHT
+		right.pressed = true
+		Input.parse_input_event(right)
+		for f in 3:
+			await RenderingServer.frame_post_draw
+	print("selftest done, back at ", scenes[index])
 	get_tree().quit()

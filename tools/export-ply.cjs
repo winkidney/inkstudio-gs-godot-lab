@@ -138,6 +138,17 @@ const native = [];
 const lens = require(path.join(root, 'vendor/ink-studio/src/camera-lens.js'))
   .frame(world, { w: 900, h: 620, t: T }, 900, 620, {});
 const eye = Array.from(lens.pose.eye);
+// Authored camera moves (world.cameraRig, e.g. gear-lantern): 8 s at 30 fps of eye/target/fov.
+let cameraTrack = null;
+if (world.cameraRig) {
+  const camLens = require(path.join(root, 'vendor/ink-studio/src/camera-lens.js'));
+  const flat = [];
+  for (let f = 0; f < 240; f++) {
+    const c = camLens.frame(world, { w: 900, h: 620, t: T + f / 30 }, 900, 620, {});
+    flat.push(...c.pose.eye, ...c.framed, 2 * Math.atan(c.tangent) * 180 / Math.PI);
+  }
+  cameraTrack = { fps: 30, stride: 7, data: flat.map(v => +v.toFixed(4)) };
+}
 const camera = { eye, target: Array.from(lens.framed), up: Array.from(lens.pose.up),
   fov: 2 * Math.atan(lens.tangent) * 180 / Math.PI, ortho: Boolean(lens.ortho), size: 2 * lens.dist * lens.tangent };
 const hexRgb = h => [1, 3, 5].map(k => parseInt(String(h).slice(k, k + 2), 16) / 255);
@@ -259,7 +270,7 @@ const style = {
   bg: world.bg, pal: finalPal.slice(0, 63).map(hex), palName: world.palName, pixel: frame.px ?? 3,
   grid: [frame.w, frame.h],
   dither: world.dither ?? 0, fog: world.fog ?? null, outline: world.outline ?? null,
-  detail: world.detail ?? 14, cam: world.cam, camera, bounds: [lo, hi],
+  detail: world.detail ?? 14, cam: world.cam, camera, cameraTrack, bounds: [lo, hi],
   center: sum.map(v => v / Math.max(1, rows.length)), sprites,
   native: { rows: native.length / DYN_STRIDE, stride: DYN_STRIDE },
   dyn: dynRows.length ? { frames: dynFrames.length, rows: dynRows.length, fps: 30, stride: DYN_STRIDE } : null,
