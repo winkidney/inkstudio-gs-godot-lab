@@ -20,7 +20,8 @@ void sky() {
 		vec3 dir = normalize(EYEDIR);
 		vec3 col = bg;
 		if (has_gradient) {
-			col = dir.y >= 0.0 ? mix(horizon, zenith, pow(dir.y, 0.6)) : mix(horizon, ground, pow(-dir.y, 0.6));
+			// Ink src/sky-environment.js atmosphere(): sqrt(height) above the horizon, clamp(-3·height) below.
+			col = dir.y > 0.0 ? mix(horizon, zenith, sqrt(dir.y)) : mix(horizon, ground, clamp(-dir.y * 3.0, 0.0, 1.0));
 		}
 		vec4 m = ink_media(POSITION, dir, 200.0, 96.0);
 		COLOR = ink_out(col * m.a + m.rgb);
