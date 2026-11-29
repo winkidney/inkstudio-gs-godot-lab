@@ -786,6 +786,7 @@ func _selftest() -> void:
 			for f in 3:
 				await RenderingServer.frame_post_draw
 		var before := cam.global_position
+		var fov0 := cam.fov
 		var drag := InputEventMouseMotion.new()
 		drag.button_mask = MOUSE_BUTTON_MASK_LEFT
 		drag.relative = Vector2(60, 20)
@@ -801,6 +802,9 @@ func _selftest() -> void:
 		for f in 3:
 			await RenderingServer.frame_post_draw
 		assert(cam.global_position.distance_to(before) > 0.01)
+		if style["camera"].get("ortho", false):
+			# Emulated ortho zooms through the fov (the review caught this cancelling out).
+			assert(absf(cam.fov - fov0) > 1e-3)
 		assert(not orbit)
 		var reset := InputEventKey.new()
 		reset.keycode = KEY_F
