@@ -88,8 +88,9 @@ void fragment() {
 	// Ink colours are sRGB; spatial ALBEDO is linear.
 	vec3 c = clamp(COLOR.rgb + v_light, 0.0, 1.0);
 	ALBEDO = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
-	// Alpha hash: translucent drops dither on the art grid and still write depth, so GDGS (composited
-	// after the transparent pass) cannot paint over them.
+	// Alpha hash: translucent drops dither on the art grid and stay in the opaque pass, writing depth.
+	// GDGS composites before the transparent pass and never writes splat depth, so a blended drop would
+	// be drawn over splats in front of it; an opaque-pass drop is depth-tested by the GDGS composite.
 	ALPHA = a;
 	ALPHA_HASH_SCALE = 1.0;
 }
