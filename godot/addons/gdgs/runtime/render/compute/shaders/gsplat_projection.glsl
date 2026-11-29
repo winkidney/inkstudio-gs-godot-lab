@@ -256,7 +256,8 @@ vec3 project_covariance(in mat3 covariance_3d, in float scale_modifier, in vec3 
 		focal.x * mean.x, focal.y * mean.y, 0);
 	mat3 screen_transform = jacobian * view_linear;
 	mat3 cov_2d = screen_transform * cov_3d * transpose(screen_transform);
-	return vec3(cov_2d[0][0] + 0.3, cov_2d[0][1], cov_2d[1][1] + 0.3);
+	// inkstudio-gs-godot-lab patch: Ink's low-pass is 0.15 px² (cli/render.js filterVariance), not 3DGS' 0.3.
+	return vec3(cov_2d[0][0] + 0.15, cov_2d[0][1], cov_2d[1][1] + 0.15);
 }
 
 uvec4 get_rect(in vec2 image_pos, in float radius, in uvec2 grid_size) {

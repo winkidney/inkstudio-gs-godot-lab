@@ -287,7 +287,8 @@ void vertex() {
 			mat3 screen_transform = jacobian * view_linear;
 			mat3 cov2d_m = screen_transform * world_cov * transpose(screen_transform);
 			float det_raw = cov2d_m[0][0] * cov2d_m[1][1] - cov2d_m[0][1] * cov2d_m[0][1];
-			vec3 cov2d = vec3(cov2d_m[0][0] + 0.3, cov2d_m[0][1], cov2d_m[1][1] + 0.3);
+			// inkstudio-gs-godot-lab patch: Ink's 0.15 px² low-pass (filterVariance).
+			vec3 cov2d = vec3(cov2d_m[0][0] + 0.15, cov2d_m[0][1], cov2d_m[1][1] + 0.15);
 
 			float det = cov2d.x * cov2d.z - cov2d.y * cov2d.y;
 			if (det > 0.0) {

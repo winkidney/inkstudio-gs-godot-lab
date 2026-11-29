@@ -1,7 +1,7 @@
 // Ink-native splat for MultiMesh instances (static rows in the "native" renderer, animated rows always).
 // Instance basis = world covariance (symmetric), origin = centre, COLOR = (sRGB, density / 4).
-// The vertex stage projects the covariance with the perspective Jacobian (EWA, +0.3 px² low-pass like
-// 3DGS) and stretches the quad to ±3σ along the screen-space eigenvectors.
+// The vertex stage projects the covariance with the perspective Jacobian (EWA, +0.15 px² low-pass like
+// Ink's filterVariance) and stretches the quad to ±3σ along the screen-space eigenvectors.
 #include "res://ink_media.gdshaderinc"
 
 // Live media per splat (view-correct fog/mist); off when the colours were baked by the exporter.
@@ -69,9 +69,9 @@ void vertex() {
 		vec2 f = vec2(PROJECTION_MATRIX[0][0], PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE * 0.5;
 		vec3 j0 = vec3(f.x / d, 0.0, f.x * pc.x / (d * d));
 		vec3 j1 = vec3(0.0, f.y / d, f.y * pc.y / (d * d));
-		float a = dot(j0, sc * j0) + 0.3;
+		float a = dot(j0, sc * j0) + 0.15;
 		float b = dot(j0, sc * j1);
-		float c = dot(j1, sc * j1) + 0.3;
+		float c = dot(j1, sc * j1) + 0.15;
 		float mid = 0.5 * (a + c);
 		float rad = sqrt(max(0.25 * (a - c) * (a - c) + b * b, 0.0));
 		float l1 = min(mid + rad, 4.0e6); // σ ≤ 2000 px, like GDGS' footprint clamp

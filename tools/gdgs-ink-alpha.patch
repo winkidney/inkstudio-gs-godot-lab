@@ -1,7 +1,17 @@
-diff --color -ru -x '*.uid' -x '*.import' vendor/gdgs/addons/gdgs/runtime/render/compute/shaders/gsplat_projection.glsl godot/addons/gdgs/runtime/render/compute/shaders/gsplat_projection.glsl
+diff -ru -x '*.uid' -x '*.import' vendor/gdgs/addons/gdgs/runtime/render/compute/shaders/gsplat_projection.glsl godot/addons/gdgs/runtime/render/compute/shaders/gsplat_projection.glsl
 --- vendor/gdgs/addons/gdgs/runtime/render/compute/shaders/gsplat_projection.glsl	2026-11-29 10:22:28.064178014 +0800
-+++ godot/addons/gdgs/runtime/render/compute/shaders/gsplat_projection.glsl	2026-11-29 12:04:53.313821930 +0800
-@@ -296,9 +296,10 @@
++++ godot/addons/gdgs/runtime/render/compute/shaders/gsplat_projection.glsl	2026-11-29 13:15:55.571622086 +0800
+@@ -256,7 +256,8 @@
+ 		focal.x * mean.x, focal.y * mean.y, 0);
+ 	mat3 screen_transform = jacobian * view_linear;
+ 	mat3 cov_2d = screen_transform * cov_3d * transpose(screen_transform);
+-	return vec3(cov_2d[0][0] + 0.3, cov_2d[0][1], cov_2d[1][1] + 0.3);
++	// inkstudio-gs-godot-lab patch: Ink's low-pass is 0.15 px² (cli/render.js filterVariance), not 3DGS' 0.3.
++	return vec3(cov_2d[0][0] + 0.15, cov_2d[0][1], cov_2d[1][1] + 0.15);
+ }
+ 
+ uvec4 get_rect(in vec2 image_pos, in float radius, in uvec2 grid_size) {
+@@ -296,9 +297,10 @@
  	}
  	
  	// --- GAUSSIAN PROJECTION ---
@@ -15,7 +25,7 @@ diff --color -ru -x '*.uid' -x '*.import' vendor/gdgs/addons/gdgs/runtime/render
  
  	float splat_opacity = splat.opacity * time_factor_late*time_factor_late;
  	float splat_scale = mix(2.0, 1.0, time_factor_late);
-@@ -317,7 +318,9 @@
+@@ -317,7 +319,9 @@
  	// We bias the radius (w/ base=2.5x standard deviation) such that low opacity splats cover 
  	// fewer screen tiles. This has the effect of making the image *slightly* brighter while
  	// minimizing perceptible tile artifacts.
@@ -26,7 +36,7 @@ diff --color -ru -x '*.uid' -x '*.import' vendor/gdgs/addons/gdgs/runtime/render
  	uvec4 rect_bounds = get_rect(image_pos, radius, grid_size);
  	uint num_tiles_touched = (rect_bounds.z - rect_bounds.x)*(rect_bounds.w - rect_bounds.y);
  
-diff --color -ru -x '*.uid' -x '*.import' vendor/gdgs/addons/gdgs/runtime/render/compute/shaders/gsplat_render.glsl godot/addons/gdgs/runtime/render/compute/shaders/gsplat_render.glsl
+diff -ru -x '*.uid' -x '*.import' vendor/gdgs/addons/gdgs/runtime/render/compute/shaders/gsplat_render.glsl godot/addons/gdgs/runtime/render/compute/shaders/gsplat_render.glsl
 --- vendor/gdgs/addons/gdgs/runtime/render/compute/shaders/gsplat_render.glsl	2026-11-29 10:22:28.064178014 +0800
 +++ godot/addons/gdgs/runtime/render/compute/shaders/gsplat_render.glsl	2026-11-29 10:34:30.560125893 +0800
 @@ -55,6 +55,17 @@
@@ -57,10 +67,20 @@ diff --color -ru -x '*.uid' -x '*.import' vendor/gdgs/addons/gdgs/runtime/render
              // if (alpha < MIN_ALPHA) continue;
              float next_t = t * (1.0 - alpha);
              if (
-diff --color -ru -x '*.uid' -x '*.import' vendor/gdgs/addons/gdgs/runtime/render/raster/materials/gaussian_raster.gdshader godot/addons/gdgs/runtime/render/raster/materials/gaussian_raster.gdshader
+diff -ru -x '*.uid' -x '*.import' vendor/gdgs/addons/gdgs/runtime/render/raster/materials/gaussian_raster.gdshader godot/addons/gdgs/runtime/render/raster/materials/gaussian_raster.gdshader
 --- vendor/gdgs/addons/gdgs/runtime/render/raster/materials/gaussian_raster.gdshader	2026-11-29 10:22:28.064343043 +0800
-+++ godot/addons/gdgs/runtime/render/raster/materials/gaussian_raster.gdshader	2026-11-29 10:34:30.560279120 +0800
-@@ -373,7 +373,11 @@
++++ godot/addons/gdgs/runtime/render/raster/materials/gaussian_raster.gdshader	2026-11-29 13:15:55.571769252 +0800
+@@ -287,7 +287,8 @@
+ 			mat3 screen_transform = jacobian * view_linear;
+ 			mat3 cov2d_m = screen_transform * world_cov * transpose(screen_transform);
+ 			float det_raw = cov2d_m[0][0] * cov2d_m[1][1] - cov2d_m[0][1] * cov2d_m[0][1];
+-			vec3 cov2d = vec3(cov2d_m[0][0] + 0.3, cov2d_m[0][1], cov2d_m[1][1] + 0.3);
++			// inkstudio-gs-godot-lab patch: Ink's 0.15 px² low-pass (filterVariance).
++			vec3 cov2d = vec3(cov2d_m[0][0] + 0.15, cov2d_m[0][1], cov2d_m[1][1] + 0.15);
+ 
+ 			float det = cov2d.x * cov2d.z - cov2d.y * cov2d.y;
+ 			if (det > 0.0) {
+@@ -373,7 +374,11 @@
  
  void fragment() {
  	float power = -0.5 * dot(v_t, v_t);
