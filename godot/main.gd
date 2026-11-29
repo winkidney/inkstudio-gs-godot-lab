@@ -654,12 +654,14 @@ func _process(delta: float) -> void:
 	_place_camera(elapsed)
 	if moving:
 		# Particles run on scene time (export --t + elapsed), like the weather track and Ink's frames.
-		(moving.material_override as ShaderMaterial).set_shader_parameter("scene_time", float(style.get("t", 0.0)) + elapsed)
+		# Captures stay on the exported frame, like dyn rows and bones.
+		var st := float(style.get("t", 0.0)) + (0.0 if capture_dir != "" else elapsed)
+		(moving.material_override as ShaderMaterial).set_shader_parameter("scene_time", st)
 	if moving and not weather.is_empty():
 		# Interpolate the 10 Hz weather track at scene time (export --t + elapsed), looping.
 		var data: Array = weather["data"]
 		var n := data.size() / 4
-		var x := fmod((float(style.get("t", 0.0)) + elapsed) * float(weather["hz"]), float(n))
+		var x := fmod((float(style.get("t", 0.0)) + (0.0 if capture_dir != "" else elapsed)) * float(weather["hz"]), float(n))
 		var i0 := int(x)
 		var i1 := (i0 + 1) % n
 		var k := x - i0
