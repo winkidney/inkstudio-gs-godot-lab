@@ -98,6 +98,44 @@ const props = ['x', 'y', 'z', 'nx', 'ny', 'nz', 'f_dc_0', 'f_dc_1', 'f_dc_2', 'o
   'scale_0', 'scale_1', 'scale_2', 'rot_0', 'rot_1', 'rot_2', 'rot_3'];
 const rows = [];
 const sum = [0, 0, 0];
+// Motion kinds Ink animates per frame in its renderer (2 falling rain, 3 rising smoke/embers,
+// 15 fluttering flakes/leaves). They go to motion.bin and are replayed by a Godot shader.
+const MOVING = new Set([2, 3, 15]);
+const motion = [];
+
+// Homogeneous media from world.atmosphere, baked into splat colour for the authored camera:
+// T = exp(-density·L), L = ray length inside [near, far] ∩ the volume's slab or box.
+const camInfo = world.cam || { target: [0, 0, 0], dist: 12, yaw: 0, pitch: 0 };
+const cp = Math.cos(camInfo.pitch ?? 0);
+const eye = [0, 1, 2].map(k => (camInfo.target?.[k] ?? 0) + (camInfo.dist ?? 12) *
+  [cp * Math.sin(camInfo.yaw ?? 0), Math.sin(camInfo.pitch ?? 0), cp * Math.cos(camInfo.yaw ?? 0)][k]);
+const hexRgb = h => [1, 3, 5].map(k => parseInt(String(h).slice(k, k + 2), 16) / 255);
+const media = (world.atmosphere || []).flatMap(v => {
+  if (v.type === 'fog') return [{ density: v.density, color: hexRgb(v.color), near: v.near ?? 0, far: v.far ?? Infinity,
+    lo: [-Infinity, v.bottom ?? -Infinity, -Infinity], hi: [Infinity, v.top ?? Infinity, Infinity] }];
+  // Noise-driven, lit 'field' volumes (lighthouse-mist) are skipped: a uniform box washes the scene out.
+  return [];
+});
+function fogAt(p) {
+  const dir = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]];
+  const len = Math.hypot(...dir);
+  let col = null, trans = 1;
+  for (const m of media) {
+    let a = Math.max(0, m.near), b = Math.min(len, m.far);
+    for (let k = 0; k < 3 && b > a; k++) {
+      const dk = dir[k] / len;
+      if (Math.abs(dk) < 1e-9) { if (eye[k] < m.lo[k] || eye[k] > m.hi[k]) b = a; continue; }
+      let t0 = (m.lo[k] - eye[k]) / dk, t1 = (m.hi[k] - eye[k]) / dk;
+      if (t0 > t1) [t0, t1] = [t1, t0];
+      a = Math.max(a, t0); b = Math.min(b, t1);
+    }
+    if (b <= a) continue;
+    const t = Math.exp(-m.density * (b - a));
+    col = col ? col.map((c, k) => c * t + m.color[k] * (1 - t)) : m.color.map(c => c * (1 - t));
+    trans *= t;
+  }
+  return { trans, col };
+}
 const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
 let skipped = 0;
 for (let i = 0; i < n; i++) {
@@ -116,7 +154,18 @@ for (let i = 0; i < n; i++) {
   const q = quatFromMatrix(V);
   const sig = vals.map(v => Math.max(MIN_SIGMA, Math.sqrt(Math.max(v, 0)) * widen));
   const packed = d[o + 7] >>> 0;
-  const rgb = [packed & 255, (packed >>> 8) & 255, (packed >>> 16) & 255].map(c => c / 255);
+  let rgb = [packed & 255, (packed >>> 8) & 255, (packed >>> 16) & 255].map(c => c / 255);
+  const kind = Math.round(d[o + 11]) % 16;
+  if (MOVING.has(kind)) {
+    motion.push(d[o], d[o + 1], d[o + 2], d[o + 12], d[o + 13], d[o + 14], d[o + 15], kind,
+      rgb[0], rgb[1], rgb[2], density, Math.max(Math.sqrt(Math.max(d[o + 4], d[o + 10], 0)), MIN_SIGMA),
+      Math.max(Math.sqrt(Math.max(d[o + 8], 0)), MIN_SIGMA));
+    continue;
+  }
+  if (media.length) {
+    const f = fogAt([d[o], d[o + 1], d[o + 2]]);
+    if (f.col) rgb = rgb.map((c, k) => c * f.trans + f.col[k]);
+  }
   const alpha = SOFT ? Math.min(0.995, Math.max(0.01, density))
     : density >= 1 ? 0.5 + Math.min(density, 3.96) / 8 : Math.max(0.002, Math.min(density, 0.99) * 0.5);
   const row = [d[o], d[o + 1], d[o + 2], 0, 0, 0,
@@ -139,6 +188,9 @@ fs.writeFileSync(path.join(outDir, 'scene.ply'), buf);
 
 // Sprite surfaces are pixel-art cards Ink places in 3D (garden turf, the gate's wheel, labels).
 // They are not splats; write the RGBA atlas and (x,y,z,u,v) triangle list for a Godot ArrayMesh.
+const MOTION_STRIDE = 14; // x y z phase speed range extra kind r g b density sigmaXZ sigmaY
+if (motion.length) fs.writeFileSync(path.join(outDir, 'motion.bin'), Buffer.from(Float32Array.from(motion).buffer));
+else fs.rmSync(path.join(outDir, 'motion.bin'), { force: true });
 let sprites = null;
 const ss = world.spriteSurfaces;
 if (ss && ss.vertices && ss.vertices.length) {
@@ -165,7 +217,10 @@ const style = {
   dither: world.dither ?? 0, fog: world.fog ?? null, outline: world.outline ?? null,
   detail: world.detail ?? 14, cam: world.cam, fov: 38, bounds: [lo, hi],
   center: sum.map(v => v / Math.max(1, rows.length)), sprites,
+  motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
+  media: media.map(m => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),
+  sky: world.skyEnvironment?.defaults ?? null,
   export: { mode: SOFT ? 'soft' : 'ink-alpha', scaleMul: SCALE_MUL, minSigma: MIN_SIGMA }
 };
 fs.writeFileSync(path.join(outDir, 'style.json'), JSON.stringify(style, null, 2));
-console.log(`${scene.id}: ${rows.length} splats (${skipped} skipped) → ${outDir}`);
+console.log(`${scene.id}: ${rows.length} splats, ${motion.length / MOTION_STRIDE} moving, ${media.length} media (${skipped} skipped) → ${outDir}`);

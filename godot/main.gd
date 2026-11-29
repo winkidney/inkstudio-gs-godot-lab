@@ -22,6 +22,8 @@ var post: ShaderMaterial
 var label: Label
 var splat: Node3D
 var sprites: MeshInstance3D
+var moving: MultiMeshInstance3D
+var sky_mat: ShaderMaterial
 var capture_dir := ""
 var pixel_override := 0
 
@@ -57,7 +59,13 @@ func _build() -> void:
 	sub.add_child(cam)
 	var we := WorldEnvironment.new()
 	env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
+	env.background_mode = Environment.BG_SKY
+	sky_mat = ShaderMaterial.new()
+	sky_mat.shader = load("res://ink_sky.gdshader")
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	sky.process_mode = Sky.PROCESS_MODE_REALTIME
+	env.sky = sky
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	we.environment = env
 	var comp := Compositor.new()
@@ -113,8 +121,14 @@ func _show(i: int) -> void:
 	if style.get("sprites") is Dictionary:
 		sprites = _sprite_mesh(dir, style["sprites"])
 		sub.add_child(sprites)
+	if moving:
+		moving.queue_free()
+		moving = null
+	if style.get("motion") is Dictionary:
+		moving = _motion_particles(dir, style["motion"], float(style.get("t", 0.0)))
+		sub.add_child(moving)
 	var bg: Array = style.get("bg", [0, 0, 0])
-	env.background_color = Color8(int(bg[0]), int(bg[1]), int(bg[2]))
+	_setup_sky(Color8(int(bg[0]), int(bg[1]), int(bg[2])))
 	pixel = pixel_override if pixel_override > 0 else int(style.get("pixel", 3))
 	_apply_pixel()
 	var pal: Array = style.get("pal", [])
@@ -165,6 +179,71 @@ func _sprite_mesh(dir: String, info: Dictionary) -> MeshInstance3D:
 	mi.mesh = mesh
 	mi.material_override = mat
 	return mi
+
+## Rain, snow and embers: Ink motion kinds 2/3/15 replayed by ink_motion.gdshader.
+func _motion_particles(dir: String, info: Dictionary, t0: float) -> MultiMeshInstance3D:
+	var stride := int(info["stride"])
+	var v := FileAccess.get_file_as_bytes(dir + "/motion.bin").to_float32_array()
+	var n := v.size() / stride
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	mm.mesh = quad
+	mm.instance_count = n
+	for i in n:
+		var o := i * stride
+		var basis := Basis.from_scale(Vector3(v[o + 12], v[o + 13], v[o + 7]))
+		mm.set_instance_transform(i, Transform3D(basis, Vector3(v[o], v[o + 1], v[o + 2])))
+		mm.set_instance_custom_data(i, Color(v[o + 3], v[o + 4], v[o + 5], v[o + 6]))
+		mm.set_instance_color(i, Color(v[o + 8], v[o + 9], v[o + 10], minf(v[o + 11] / 4.0, 1.0)))
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://ink_motion.gdshader")
+	mat.set_shader_parameter("time_offset", t0)
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	mmi.custom_aabb = AABB(Vector3(-200, -200, -200), Vector3(400, 400, 400))
+	return mmi
+
+func _setup_sky(bg: Color) -> void:
+	sky_mat.set_shader_parameter("bg", _lin(bg))
+	var sky = style.get("sky")
+	sky_mat.set_shader_parameter("has_gradient", sky is Dictionary)
+	if sky is Dictionary:
+		sky_mat.set_shader_parameter("zenith", _lin(Color.html(sky["zenith"])))
+		sky_mat.set_shader_parameter("horizon", _lin(Color.html(sky["horizon"])))
+		sky_mat.set_shader_parameter("ground", _lin(Color.html(sky["ground"])))
+	var media: Array = style.get("media", [])
+	var a := PackedVector4Array()
+	var c := PackedVector3Array()
+	var lo := PackedVector3Array()
+	var hi := PackedVector3Array()
+	for i in 4:
+		if i < media.size():
+			var m: Dictionary = media[i]
+			a.append(Vector4(m["density"], m["near"], m["far"], 0.0))
+			var mc: Array = m["color"]
+			c.append(_lin(Color(mc[0], mc[1], mc[2])))
+			lo.append(Vector3(m["lo"][0], m["lo"][1], m["lo"][2]))
+			hi.append(Vector3(m["hi"][0], m["hi"][1], m["hi"][2]))
+		else:
+			a.append(Vector4.ZERO)
+			c.append(Vector3.ZERO)
+			lo.append(Vector3.ZERO)
+			hi.append(Vector3.ZERO)
+	sky_mat.set_shader_parameter("media_n", mini(media.size(), 4))
+	sky_mat.set_shader_parameter("media_a", a)
+	sky_mat.set_shader_parameter("media_color", c)
+	sky_mat.set_shader_parameter("media_lo", lo)
+	sky_mat.set_shader_parameter("media_hi", hi)
+
+## Sky shaders work in linear light; Ink colours are sRGB.
+func _lin(c: Color) -> Vector3:
+	var l := c.srgb_to_linear()
+	return Vector3(l.r, l.g, l.b)
 
 func _apply_pixel() -> void:
 	var size := Vector2i(maxi(1, WIN.x / pixel), maxi(1, WIN.y / pixel))
