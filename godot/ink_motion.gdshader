@@ -6,7 +6,13 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 
 uniform float time_offset = 0.0;
+// Lamps lighting the precipitation (Ink cli/precipitation.js): added to the sRGB colour.
+uniform int lamp_n = 0;
+uniform vec4 lamp_p[8]; // xyz, radius
+uniform vec4 lamp_c[8]; // rgb, intensity
+uniform float lamp_strength = 0.0;
 varying float v_fade;
+varying vec3 v_light;
 
 void vertex() {
 	vec3 p = MODEL_MATRIX[3].xyz;
@@ -39,6 +45,16 @@ void vertex() {
 	vec3 wp = p + (right * VERTEX.x * sx + up * VERTEX.y * sy) * sc * 6.0; // quad spans ±3σ
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(wp, 1.0);
 	v_fade = fade;
+	v_light = vec3(0.0);
+	for (int i = 0; i < 8; i++) {
+		if (i >= lamp_n) break;
+		float r = length(p - lamp_p[i].xyz);
+		if (r < lamp_p[i].w) {
+			float k = 1.0 - r / lamp_p[i].w;
+			v_light += lamp_c[i].rgb * lamp_c[i].w * k * k;
+		}
+	}
+	v_light *= lamp_strength;
 }
 
 void fragment() {
@@ -47,7 +63,7 @@ void fragment() {
 	float g = density * exp(-0.5 * dot(q, q)) * v_fade;
 	float a = density >= 1.0 ? 0.99 * smoothstep(0.38, 0.62, g) : min(0.99, g);
 	// Ink colours are sRGB; spatial ALBEDO is linear.
-	vec3 c = COLOR.rgb;
+	vec3 c = clamp(COLOR.rgb + v_light, 0.0, 1.0);
 	ALBEDO = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
 	ALPHA = a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;

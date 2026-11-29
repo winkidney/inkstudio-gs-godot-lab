@@ -396,6 +396,10 @@ const style = {
   skin: skin.length ? { rows: skin.length / DYN_STRIDE, stride: DYN_STRIDE } : null,
   bones: boneFrames.length ? { count: boneFrames[0].length / 12, frames: boneFrames.length, fps: 30 } : null,
   dyn: dynRows.length ? { frames: dynFrames.length, rows: dynRows.length, fps: 30, stride: DYN_STRIDE } : null,
+  // Lamps that light falling rain/snow (cli/precipitation.js lighting): colour += Σ c·I·(1-d/r)²·strength.
+  lamps: motion.length && world.precipitation && world.lights?.length
+    ? { strength: world.precipitation.lightStrength ?? 0.65, lights: world.lights.map(l => ({ p: l.p, radius: l.radius, intensity: l.intensity, color: l.color })) }
+    : null,
   motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
   media: media.map(({ sample, ...m }) => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),
   sky: world.skyEnvironment?.defaults ?? null,

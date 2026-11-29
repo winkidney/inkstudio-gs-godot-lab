@@ -288,6 +288,20 @@ func _motion_particles(dir: String, info: Dictionary, t0: float) -> MultiMeshIns
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://ink_motion.gdshader")
 	mat.set_shader_parameter("time_offset", t0)
+	var lamps = style.get("lamps")
+	if lamps is Dictionary:
+		var lp := PackedVector4Array()
+		var lc := PackedVector4Array()
+		for l in lamps["lights"]:
+			lp.append(Vector4(l["p"][0], l["p"][1], l["p"][2], l["radius"]))
+			lc.append(Vector4(l["color"][0], l["color"][1], l["color"][2], l["intensity"]))
+		var lamp_count := mini(lp.size(), 8)
+		lp.resize(8)
+		lc.resize(8)
+		mat.set_shader_parameter("lamp_n", lamp_count)
+		mat.set_shader_parameter("lamp_p", lp)
+		mat.set_shader_parameter("lamp_c", lc)
+		mat.set_shader_parameter("lamp_strength", float(lamps["strength"]))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = mat

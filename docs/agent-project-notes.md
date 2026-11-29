@@ -9,6 +9,7 @@
 4. `world.spriteSurfaces`（草地、齿轮盘面、铭牌等 3D 像素贴片）另存 `sprites.rgba` + `sprites.bin`（x,y,z,u,v 三角形列表），Godot 里建 ArrayMesh（unshaded、nearest、alpha scissor）。
 5. 运动类型 2（雨丝下落）/3（烟、火星上升）/15（雪、叶飘落）的行不进 PLY，写入 `motion.bin`，
    Godot 用 MultiMesh + `ink_motion.gdshader` 逐字复现 `cli/render.js` 中的公式，实时动画（时间偏移 = 导出时刻）。
+   降水按 `world.lights` 被灯照亮（`cli/precipitation.js`：颜色 += Σ c·I·(1−d/r)²·lightStrength），在顶点阶段按粒子实时位置计算。
 6. `world.atmosphere`：`fog` 型均匀介质按 `T = exp(-density·L)`、`field` 型密度场按 Ink 的 step 沿视线步进，
    受光介质按 Ink `volumeLighting` 计算 ambient + 点光/聚光（smoothstep 锥角、(1−r/R)²、HG 相位，无阴影），都按 Ink 机位在 sRGB 值上烘焙进 splat 颜色
    （线性空间积分对 Ink 的匹配更差：s05 0.48 vs 0.81）。
@@ -73,7 +74,7 @@ s06/s07/s08 有动画，截图时刻与 Ink 参考帧不同，分数偏低是预
 - cabinet 的玻璃罩、光柱、烟是 Ink 的选择性透明/非实心渲染，Godot 里偏亮偏实。
 - water-garden 池水反射（`world.reflections`/`water`）、轮廓线、Ink 的 ramp-aware dither 未移植；Godot 用通用 Bayer dither。
 - fourth-gate、gear-lantern、cabinet 的动画只导出 3 s（90 帧）往返播放，不是 Ink 的完整周期。
-- s06/s07 的降水在 Ink 中还受风场 `precipitation.pose` 影响；Godot 用基础 kind 2/15 公式，无风偏。
+- s06/s07 的降水在 Ink 中还受风场与遮挡（`precipitation.pose`、occluder）影响；Godot 用基础 kind 2/15 公式，无风偏、不被屋顶挡住。
 
 ## 新视角
 `--capture <dir> --views` 额外拍侧面（90°）、背面（180°）、俯视。10 个场景从新视角看都是完整 3D（背面、侧面都有 splat），不是只为单机位烘的薄壳。
