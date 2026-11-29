@@ -49,6 +49,10 @@ const rest = Float32Array.from(world.data.subarray(0, n * 16));
 const bones = world.anim?.bones;
 const d = bones ? Float32Array.from(kit.KIT.bones.posed({ ...world, posedBuf: undefined }).subarray(0, n * 16)) : rest;
 const boneFrames = bones ? [Float32Array.from(bones)] : [];
+// Sprite surfaces can be animated too (fourth-gate's diaphragm rewrites atlas.vertices each frame):
+// snapshot them at --t and record per-frame positions below.
+const spriteVerts = world.spriteSurfaces?.vertices ? Float32Array.from(world.spriteSurfaces.vertices) : null;
+const spriteFrames = [];
 
 // Render the frozen frame with Ink's CPU renderer before simulating further: it decides the art-pixel
 // size and the final palette (scene palette plus look/fog extras), and doubles as the reference image.
@@ -70,6 +74,7 @@ if (world.anim && DYN_FRAMES > 0) {
     }
     dynFrames.push(cur);
     if (bones) boneFrames.push(Float32Array.from(world.anim.bones));
+    if (spriteVerts) spriteFrames.push(Float32Array.from(world.spriteSurfaces.vertices));
   }
   dynRows.push(...[...changed].sort((a, b) => a - b));
 }
@@ -356,13 +361,23 @@ if (motion.length) fs.writeFileSync(path.join(outDir, 'motion.bin'), Buffer.from
 else fs.rmSync(path.join(outDir, 'motion.bin'), { force: true });
 let sprites = null;
 const ss = world.spriteSurfaces;
-if (ss && ss.vertices && ss.vertices.length) {
-  const vb = Buffer.from(Float32Array.from(ss.vertices).buffer);
+if (ss && spriteVerts && spriteVerts.length) {
+  const vb = Buffer.from(spriteVerts.buffer);
   fs.writeFileSync(path.join(outDir, 'sprites.rgba'), Buffer.from(ss.pixels.buffer, ss.pixels.byteOffset, ss.pixels.byteLength));
   fs.writeFileSync(path.join(outDir, 'sprites.bin'), vb);
-  sprites = { width: ss.width, height: ss.height, vertices: ss.vertices.length / 5 };
+  sprites = { width: ss.width, height: ss.height, vertices: spriteVerts.length / 5 };
+  // Animated vertices: keep only the vertex range that ever moves, positions only.
+  let vlo = Infinity, vhi = -1;
+  for (const f of spriteFrames) for (let v = 0; v < spriteVerts.length / 5; v++)
+    for (let c = 0; c < 3; c++) if (f[v * 5 + c] !== spriteVerts[v * 5 + c]) { vlo = Math.min(vlo, v); vhi = Math.max(vhi, v + 1); break; }
+  if (vhi > 0) {
+    const span = vhi - vlo, out = new Float32Array(spriteFrames.length * span * 3);
+    spriteFrames.forEach((f, k) => { for (let v = 0; v < span; v++) for (let c = 0; c < 3; c++) out[(k * span + v) * 3 + c] = f[(vlo + v) * 5 + c]; });
+    fs.writeFileSync(path.join(outDir, 'sprites_dyn.bin'), Buffer.from(out.buffer));
+    sprites.dyn = { first: vlo, count: span, frames: spriteFrames.length, fps: 30 };
+  } else fs.rmSync(path.join(outDir, 'sprites_dyn.bin'), { force: true });
 } else {
-  for (const f of ['sprites.rgba', 'sprites.bin']) fs.rmSync(path.join(outDir, f), { force: true });
+  for (const f of ['sprites.rgba', 'sprites.bin', 'sprites_dyn.bin']) fs.rmSync(path.join(outDir, f), { force: true });
 }
 const hex = c => '#' + (c >>> 0).toString(16).padStart(6, '0');
 const ppm = Buffer.concat([Buffer.from(`P6\n${frame.w} ${frame.h}\n255\n`), Buffer.from(frame.rgb.buffer, frame.rgb.byteOffset, frame.rgb.byteLength)]);

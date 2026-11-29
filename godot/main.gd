@@ -24,6 +24,9 @@ var post: ShaderMaterial
 var label: Label
 var splat: Node3D
 var sprites: MeshInstance3D
+var sprite_frames: Array[PackedByteArray] = []
+var sprite_first := 0
+var sprite_frame := -1
 var moving: MultiMeshInstance3D
 var dyn_nodes: Array[MultiMeshInstance3D] = []
 var dyn_frames: Array = [] # per node: Array[PackedFloat32Array]
@@ -150,9 +153,19 @@ func _show(i: int) -> void:
 	if sprites:
 		sprites.queue_free()
 		sprites = null
+	sprite_frames.clear()
+	sprite_frame = -1
 	if style.get("sprites") is Dictionary:
 		sprites = _sprite_mesh(dir, style["sprites"])
 		sub.add_child(sprites)
+		var sd = style["sprites"].get("dyn")
+		if sd is Dictionary:
+			# Animated sprite vertices (fourth-gate diaphragm): per-frame position blocks for one range.
+			sprite_first = int(sd["first"])
+			var span := int(sd["count"]) * 12
+			var all := FileAccess.get_file_as_bytes(dir + "/sprites_dyn.bin")
+			for f in int(sd["frames"]):
+				sprite_frames.append(all.slice(f * span, (f + 1) * span))
 	# Sky/media first: splat materials built below copy these parameters.
 	var bg: Array = style.get("bg", [0, 0, 0])
 	_setup_sky(Color8(int(bg[0]), int(bg[1]), int(bg[2])))
@@ -519,19 +532,32 @@ func _place_camera(t: float) -> void:
 	look_target = target
 	cam.look_at(target, Vector3.UP)
 
+## Exported animation clips are finite (--dyn-frames); play them back and forth so the loop never pops.
+func _pingpong(count: int) -> int:
+	if count <= 1:
+		return 0
+	var p := int(elapsed * 30.0) % (2 * count - 2)
+	return p if p < count else 2 * count - 2 - p
+
 func _process(delta: float) -> void:
 	elapsed += delta
 	if not dyn_nodes.is_empty():
 		var count: int = (dyn_frames[0] as Array).size()
-		var f := int(elapsed * dyn_fps) % count
+		var f := _pingpong(count)
 		if f != dyn_frame:
 			dyn_frame = f
 			for i in dyn_nodes.size():
 				dyn_nodes[i].multimesh.buffer = dyn_frames[i][f]
 	_place_camera(elapsed)
+	if not sprite_frames.is_empty() and capture_dir == "":
+		var sf := _pingpong(sprite_frames.size())
+		if sf != sprite_frame:
+			sprite_frame = sf
+			# Positions live in their own vertex stream (12 bytes per vertex, no normals).
+			(sprites.mesh as ArrayMesh).surface_update_vertex_region(0, sprite_first * 12, sprite_frames[sf])
 	if not bone_frames.is_empty() and capture_dir == "":
 		# Frame 0 is the exported --t pose; the rest follow the dyn frames at 30 fps.
-		var bf := 1 + int(elapsed * bone_fps) % (bone_frames.size() - 1) if bone_frames.size() > 1 else 0
+		var bf := 1 + _pingpong(bone_frames.size() - 1) if bone_frames.size() > 1 else 0
 		if bf != bone_frame:
 			bone_frame = bf
 			for mat in media_mats:

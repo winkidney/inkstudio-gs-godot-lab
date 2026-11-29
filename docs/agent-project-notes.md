@@ -17,7 +17,9 @@
    介质计算在 `ink_media.gdshaderinc` 中与导出器 `fogAt()` 一一对应（sRGB 值域，最后转线性），天空与 Ink-native splat 共用。
    GDGS 路径用烘焙色；native 路径存未烘焙色（`native.bin`），逐 splat 实时计算，因此环绕/新视角下雾是正确的（见 `--views` 截图）。
 7. `--dyn-frames N`：从 `--t` 起再模拟 N 帧，被 anim 系统改写 world.data 的行（fourth-gate 的 24-cell 787 行、gear-lantern 轨迹线 44 行、cabinet 40 行）从 PLY 移出，
-   逐帧存 `dyn.bin`，Godot 每帧切换 MultiMesh buffer 播放（30 fps 循环）。
+   逐帧存 `dyn.bin`，Godot 每帧切换 MultiMesh buffer 播放（30 fps，往返播放避免循环跳变）。
+   同一段模拟里还记录精灵贴片的顶点（fourth-gate 的光圈由 `updateGate` 每帧改写 `atlas.vertices`）：只存变化的顶点区间
+   `sprites_dyn.bin`，Godot 用 `surface_update_vertex_region` 更新。精灵数据取 `--t` 时刻快照（之前在模拟后读取，导致光圈形状错了时刻）。
 8. 骨骼蒙皮（kind 12/13，cabinet 的小兽和史莱姆，3.6 万行）：Ink 在渲染期按 `world.anim.bones` 摆姿态
    （位置 = mix(Ba·p, Bb·p, w)，协方差 = Ra Σ Raᵀ，kind 13 另加小幅摆动，见 `src/splat-frames.js`）。蒙皮行不进 PLY，
    以静止数据 + (骨骼a, 骨骼b, 权重) 写入 `skin.bin`，并导出逐帧骨骼矩阵 `bones.bin`（23 根 × 91 帧）；两种渲染器都用 splat 着色器 GPU 蒙皮，小兽会转头。
@@ -70,7 +72,7 @@ s06/s07/s08 有动画，截图时刻与 Ink 参考帧不同，分数偏低是预
 - cabinet（0.75）：Ink 的逐 splat 像素图案（`pix`/`pats`/`fine`）、玻璃选择性透明和光柱未移植；离线扫描抖动强度确认不是抖动造成的差距。
 - cabinet 的玻璃罩、光柱、烟是 Ink 的选择性透明/非实心渲染，Godot 里偏亮偏实。
 - water-garden 池水反射（`world.reflections`/`water`）、轮廓线、Ink 的 ramp-aware dither 未移植；Godot 用通用 Bayer dither。
-- fourth-gate 齿轮盘面的同心环不是 splat（Ink 曲线渲染），未移植。动态帧为 3 s 循环，循环点可能跳变。
+- fourth-gate、gear-lantern、cabinet 的动画只导出 3 s（90 帧）往返播放，不是 Ink 的完整周期。
 - s06/s07 的降水在 Ink 中还受风场 `precipitation.pose` 影响；Godot 用基础 kind 2/15 公式，无风偏。
 
 ## 新视角
