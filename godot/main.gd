@@ -416,8 +416,10 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int) -
 			mat.set_shader_parameter("legacy_fog", true)
 			mat.set_shader_parameter("legacy_color", Vector3(lf["color"][0], lf["color"][1], lf["color"][2]))
 			mat.set_shader_parameter("legacy_params", Vector4(lf["start"], lf["max"], lf["near"], lf["span"]))
+		# Ink's CPU renderer (the reference) draws skinned rows in rest pose unless pose correctives exist
+		# (cli/render.js); captures follow it, playback skins like Ink's live view.
 		if not bone_frames.is_empty():
-			mat.set_shader_parameter("skinning", true)
+			mat.set_shader_parameter("skinning", capture_dir == "")
 			mat.set_shader_parameter("bone_rows", bone_frames[maxi(bone_frame, 0)])
 		media_mats.append(mat)
 		var mmi := MultiMeshInstance3D.new()

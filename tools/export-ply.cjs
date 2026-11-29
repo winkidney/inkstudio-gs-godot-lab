@@ -304,7 +304,9 @@ for (let i = 0; i < n; i++) {
   let rgb = [packed & 255, (packed >>> 8) & 255, (packed >>> 16) & 255].map(c => c / 255);
   const kind = Math.round(d[o + 11]) % 16;
   if (MOVING.has(kind)) {
-    motion.push(d[o], d[o + 1], d[o + 2], d[o + 12], d[o + 13], d[o + 14], d[o + 15], kind,
+    // Precipitation rows follow cli/precipitation.js pose(): kind + 20 marks them for the shader.
+    const precip = (world.precipitationRanges || []).some(r => i >= r.first && i < r.end);
+    motion.push(d[o], d[o + 1], d[o + 2], d[o + 12], d[o + 13], d[o + 14], d[o + 15], kind + (precip ? 20 : 0),
       rgb[0], rgb[1], rgb[2], density, Math.max(Math.sqrt(Math.max(d[o + 4], d[o + 10], 0)), MIN_SIGMA),
       Math.max(Math.sqrt(Math.max(d[o + 8], 0)), MIN_SIGMA));
     continue;

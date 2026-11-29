@@ -29,7 +29,9 @@ void vertex() {
 	vec3 p = MODEL_MATRIX[3].xyz;
 	float sx = length(MODEL_MATRIX[0].xyz);
 	float sy = length(MODEL_MATRIX[1].xyz);
-	float kind = length(MODEL_MATRIX[2].xyz);
+	float kind_raw = length(MODEL_MATRIX[2].xyz);
+	bool precip = kind_raw > 19.5; // precipitation rows (cli/precipitation.js pose)
+	float kind = precip ? kind_raw - 20.0 : kind_raw;
 	float ph = INSTANCE_CUSTOM.x, sp = INSTANCE_CUSTOM.y, rg = INSTANCE_CUSTOM.z, ex = INSTANCE_CUSTOM.w;
 	float t = scene_time;
 	// Ink leaves rows with range 0 in place (no fall, no fade).
@@ -52,8 +54,9 @@ void vertex() {
 		sc = 0.6 + pr * ex;
 	} else {
 		p.y -= pr * rg;
-		p.x += sin(pr * 11.0 + ph * 40.0) * ex;
-		p.z += cos(pr * 7.0 + ph * 23.0) * ex * 0.6;
+		// Precipitation sway starts from zero (pose(): sin(flown·11+φ·40) − sin(φ·40)); leaves do not.
+		p.x += (sin(pr * 11.0 + ph * 40.0) - (precip ? sin(ph * 40.0) : 0.0)) * ex;
+		p.z += (cos(pr * 7.0 + ph * 23.0) - (precip ? cos(ph * 23.0) : 0.0)) * ex * 0.6;
 		fade = smoothstep(0.0, 0.05, pr) * (1.0 - smoothstep(0.92, 1.0, pr)) * (weather_on ? snow_gain : 1.0);
 	}
 	if (has_occluder) {
