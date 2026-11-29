@@ -5,7 +5,8 @@
 - `tools/bootstrap.sh`：按 `tools/vendor.lock` 克隆 Ink Studio 与 GDGS 到 `vendor/`。
 - `tools/export-all.sh`：10 个场景 → `godot/assets/sNN/`（PLY、style.json、sprite 图集）+ `records/ink-ref/sNN.ppm`。
 - `godot --headless --path godot --import`：导入 PLY（导出后必须执行）。
-- `godot --path godot`：场景浏览器（←/→ 切换，P 像素后处理，O 环绕，↑/↓ 像素尺寸）。
+- `godot --path godot`：场景浏览器（←/→ 切换，P 像素后处理，O 动画/环绕，↑/↓ 像素尺寸，R 切换 GDGS / Ink-native 渲染器）。
+- `godot --path godot -- --selftest`：模拟全部快捷键的冒烟测试；`--renderer native` 可加到任一模式。
 - `godot --path godot -- --capture "$PWD/records/godot"`：逐场景截图后退出（需要显示环境）。
 - `python3 -I tools/compare.py`：生成 `records/compare/` 对比图（Ink CPU | Godot 像素 | Godot raw）与 `scores.json`。
 - `godot --path godot -- --bench "$PWD/records/bench.json"`：逐场景测 splat 视口渲染时间。
