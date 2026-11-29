@@ -31,6 +31,7 @@ var dyn_frame := -1
 var native_nodes: Array[MultiMeshInstance3D] = []
 var renderer := "gdgs" # or "native"
 var post_enabled := true
+var spot_tracks: Array = [] # [light index, PackedFloat32Array of xyz per frame]
 var sky_mat: ShaderMaterial
 var capture_dir := ""
 var pixel_override := 0
@@ -329,6 +330,7 @@ func _setup_sky(bg: Color) -> void:
 		sky_mat.set_shader_parameter("ground", _lin(Color.html(sky["ground"])))
 	var media: Array = []
 	sky_mat.set_shader_parameter("has_field", false)
+	spot_tracks.clear()
 	var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
 	for m in style.get("media", []):
 		if m.get("type", "") == "field":
@@ -377,6 +379,41 @@ func _setup_field(dir: String, m: Dictionary) -> void:
 	sky_mat.set_shader_parameter("field_density", float(m["density"]))
 	sky_mat.set_shader_parameter("field_step", float(m.get("step", 0.3)))
 	sky_mat.set_shader_parameter("field_color", _lin(Color(mc[0], mc[1], mc[2])))
+	var vl = style.get("volumeLights")
+	sky_mat.set_shader_parameter("field_lit", vl is Dictionary and m.get("lit", false))
+	sky_mat.set_shader_parameter("field_aniso", float(m.get("anisotropy", 0.0)))
+	spot_tracks.clear()
+	if vl is Dictionary:
+		sky_mat.set_shader_parameter("field_ambient", float(vl["ambient"]))
+		var pos := PackedVector4Array()
+		var col := PackedVector4Array()
+		var sdir := PackedVector4Array()
+		var scos := PackedVector2Array()
+		var lights: Array = vl["lights"]
+		for i in 4:
+			if i < lights.size():
+				var L: Dictionary = lights[i]
+				var c := Color(L["rgb"][0], L["rgb"][1], L["rgb"][2]).srgb_to_linear()
+				pos.append(Vector4(L["at"][0], L["at"][1], L["at"][2], L["radius"]))
+				col.append(Vector4(c.r, c.g, c.b, L["intensity"]))
+				if L.has("dir"):
+					sdir.append(Vector4(L["dir"][0], L["dir"][1], L["dir"][2], 1.0))
+					scos.append(Vector2(L["innerCos"], L["outerCos"]))
+					if L.get("dirTrack") is Array:
+						spot_tracks.append([i, PackedFloat32Array(L["dirTrack"])])
+				else:
+					sdir.append(Vector4.ZERO)
+					scos.append(Vector2.ZERO)
+			else:
+				pos.append(Vector4.ZERO)
+				col.append(Vector4.ZERO)
+				sdir.append(Vector4.ZERO)
+				scos.append(Vector2.ZERO)
+		sky_mat.set_shader_parameter("light_n", mini(lights.size(), 4))
+		sky_mat.set_shader_parameter("light_pos", pos)
+		sky_mat.set_shader_parameter("light_col", col)
+		sky_mat.set_shader_parameter("spot_dir", sdir)
+		sky_mat.set_shader_parameter("spot_cos", scos)
 
 ## Sky shaders work in linear light; Ink colours are sRGB.
 func _lin(c: Color) -> Vector3:
@@ -433,6 +470,14 @@ func _process(delta: float) -> void:
 				dyn_nodes[i].multimesh.buffer = dyn_frames[i][f]
 	if orbit:
 		_place_camera(elapsed)
+	if orbit and not spot_tracks.is_empty():
+		# Sweep spot beams (lighthouse) along the exported 30 fps direction track.
+		var sdir: PackedVector4Array = sky_mat.get_shader_parameter("spot_dir")
+		for tr in spot_tracks:
+			var d: PackedFloat32Array = tr[1]
+			var o := (int(elapsed * 30.0) % (d.size() / 3)) * 3
+			sdir[tr[0]] = Vector4(d[o], d[o + 1], d[o + 2], 1.0)
+		sky_mat.set_shader_parameter("spot_dir", sdir)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed):

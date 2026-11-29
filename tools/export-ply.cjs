@@ -151,6 +151,8 @@ if (world.cameraRig) {
 }
 const camera = { eye, target: Array.from(lens.framed), up: Array.from(lens.pose.up),
   fov: 2 * Math.atan(lens.tangent) * 180 / Math.PI, ortho: Boolean(lens.ortho), size: 2 * lens.dist * lens.tangent };
+// Media are integrated directly on sRGB values: against Ink's renderer this scored s05 0.81 vs 0.48
+// for linear-light integration (tools/compare.py match32).
 const hexRgb = h => [1, 3, 5].map(k => parseInt(String(h).slice(k, k + 2), 16) / 255);
 const media = (world.atmosphere || []).flatMap(v => {
   if (v.type === 'fog') return [{ density: v.density, color: hexRgb(v.color), near: v.near ?? 0, far: v.far ?? Infinity,
@@ -158,12 +160,45 @@ const media = (world.atmosphere || []).flatMap(v => {
   // Density fields (lighthouse-mist): ray-marched with Ink's step through field.sample at --t.
   // Lit fields only see ambient light here (lamp/spot in-scattering is not ported).
   if (v.type === 'field' && v.field?.sample && v.min && v.max) {
-    const lit = v.lit ? (world.volumeLighting?.ambient ?? 0.25) : 1;
-    return [{ type: 'field', density: v.density, color: hexRgb(v.color).map(c => c * lit), near: v.near ?? 0,
-      far: v.far ?? Infinity, lo: v.min, hi: v.max, step: v.step ?? 0.3, sample: v.field.sample }];
+    return [{ type: 'field', density: v.density, color: hexRgb(v.color), near: v.near ?? 0,
+      far: v.far ?? Infinity, lo: v.min, hi: v.max, step: v.step ?? 0.3, sample: v.field.sample,
+      anisotropy: v.anisotropy ?? 0, lit: v.lit !== false && !!world.volumeLighting }];
   }
   return [];
 });
+// Light reaching a lit medium (src/volume-light.js illuminate, without shadows or cookies):
+// ambient + Σ intensity · spot cone smoothstep · (1 - r/radius)² · Henyey-Greenstein phase · colour.
+const vl = world.volumeLighting;
+const atT = v => typeof v === 'function' ? v(T) : v;
+const unit = v => { const l = Math.hypot(...v) || 1; return v.map(c => c / l); };
+const volLights = vl ? [
+  ...(vl.points || []).map(l => ({ at: atT(l.at), rgb: hexRgb(l.color ?? '#ffd095'), intensity: atT(l.intensity ?? 1), radius: l.radius ?? 3 })),
+  ...(vl.spots || []).map(l => {
+    const outer = l.outerAngle ?? 24, inner = l.innerAngle ?? outer * 0.65;
+    return { at: atT(l.at), rgb: hexRgb(l.color ?? '#ffd095'), intensity: atT(l.intensity ?? 1), radius: l.radius ?? 3,
+      dir: unit(atT(l.direction)), dirFn: l.direction, innerCos: Math.cos(inner * Math.PI / 180), outerCos: Math.cos(outer * Math.PI / 180) };
+  })] : [];
+const hg = (g, c) => (1 - g * g) / Math.pow(1 + g * g - 2 * g * c, 1.5);
+function illum(m, q, rayDir) {
+  if (!m.lit) return [1, 1, 1];
+  const out = [vl.ambient ?? 0, vl.ambient ?? 0, vl.ambient ?? 0];
+  for (const L of volLights) {
+    const dx = L.at[0] - q[0], dy = L.at[1] - q[1], dz = L.at[2] - q[2], r = Math.hypot(dx, dy, dz);
+    if (r >= L.radius || r <= 1e-6) continue;
+    const to = [dx / r, dy / r, dz / r];
+    let w = 1;
+    if (L.dir) {
+      const c = -(to[0] * L.dir[0] + to[1] * L.dir[1] + to[2] * L.dir[2]);
+      if (c < L.outerCos) continue;
+      const u = c < L.innerCos ? (c - L.outerCos) / (L.innerCos - L.outerCos) : 1;
+      w = u * u * (3 - 2 * u);
+    }
+    const ph = m.anisotropy ? hg(m.anisotropy, rayDir[0] * to[0] + rayDir[1] * to[1] + rayDir[2] * to[2]) : 1;
+    const a = L.intensity * w * (1 - r / L.radius) ** 2 * ph;
+    for (let k = 0; k < 3; k++) out[k] += L.rgb[k] * a;
+  }
+  return out;
+}
 function fogAt(p) {
   const dir = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]];
   const len = Math.hypot(...dir);
@@ -184,7 +219,9 @@ function fogAt(p) {
       for (let s = a + m.step * 0.5; s < b; s += m.step) {
         const q = [eye[0] + dir[0] / len * s, eye[1] + dir[1] / len * s, eye[2] + dir[2] / len * s];
         const tau = Math.exp(-m.density * m.sample(q[0], q[1], q[2], T) * m.step);
-        acc = acc.map((c, k) => c + tr * (1 - tau) * m.color[k]);
+        if (tau > 0.99999) continue;
+        const li = illum(m, q, [dir[0] / len, dir[1] / len, dir[2] / len]);
+        acc = acc.map((c, k) => c + tr * (1 - tau) * m.color[k] * li[k]);
         tr *= tau;
       }
       col = col ? col.map((c, k) => c * tr + acc[k]) : acc;
@@ -309,6 +346,9 @@ const style = {
   motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
   media: media.map(({ sample, ...m }) => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),
   sky: world.skyEnvironment?.defaults ?? null,
+  volumeLights: volLights.length ? { ambient: vl.ambient ?? 0, lights: volLights.map(({ dirFn, ...L }) => ({ ...L,
+    // 4 s of spot direction at 30 fps so Godot can sweep the beam (lighthouse).
+    dirTrack: typeof dirFn === 'function' ? Array.from({ length: 120 }, (_, f) => unit(dirFn(T + f / 30))).flat().map(v => +v.toFixed(4)) : undefined })) } : null,
   export: { mode: SOFT ? 'soft' : 'ink-alpha', scaleMul: SCALE_MUL, minSigma: MIN_SIGMA }
 };
 fs.writeFileSync(path.join(outDir, 'style.json'), JSON.stringify(style, null, 2));

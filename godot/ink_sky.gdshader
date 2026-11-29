@@ -20,6 +20,39 @@ uniform vec3 field_hi;
 uniform float field_density = 0.0;
 uniform float field_step = 0.3;
 uniform vec3 field_color;
+// Lights in the medium (Ink volumeLighting): ambient + up to 4 point/spot lights.
+uniform bool field_lit = false;
+uniform float field_ambient = 0.25;
+uniform float field_aniso = 0.0;
+uniform int light_n = 0;
+uniform vec4 light_pos[4];   // xyz, radius
+uniform vec4 light_col[4];   // linear rgb, intensity
+uniform vec4 spot_dir[4];    // xyz, 1 if spot
+uniform vec2 spot_cos[4];    // inner, outer
+
+vec3 medium_light(vec3 q, vec3 ray) {
+	if (!field_lit) return vec3(1.0);
+	vec3 o = vec3(field_ambient);
+	for (int i = 0; i < 4; i++) {
+		if (i >= light_n) break;
+		vec3 dl = light_pos[i].xyz - q;
+		float r = length(dl);
+		if (r >= light_pos[i].w || r <= 1e-6) continue;
+		vec3 to = dl / r;
+		float w = 1.0;
+		if (spot_dir[i].w > 0.5) {
+			float c = -dot(to, spot_dir[i].xyz);
+			if (c < spot_cos[i].y) continue;
+			float u = c < spot_cos[i].x ? (c - spot_cos[i].y) / (spot_cos[i].x - spot_cos[i].y) : 1.0;
+			w = u * u * (3.0 - 2.0 * u);
+		}
+		float g = field_aniso;
+		float ph = g == 0.0 ? 1.0 : (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * dot(ray, to), 1.5);
+		float rr = 1.0 - r / light_pos[i].w;
+		o += light_col[i].rgb * light_col[i].w * w * rr * rr * ph;
+	}
+	return o;
+}
 
 void sky() {
 	vec3 dir = normalize(EYEDIR);
@@ -64,7 +97,7 @@ void sky() {
 			for (float t = a + step_len * 0.5; t < b; t += step_len) {
 				vec3 uvw = (POSITION + dir * t - field_lo) / (field_hi - field_lo);
 				float tau = exp(-field_density * texture(field_tex, uvw).r * step_len);
-				acc += tr * (1.0 - tau) * field_color;
+				acc += tr * (1.0 - tau) * field_color * medium_light(POSITION + dir * t, dir);
 				tr *= tau;
 			}
 			col = col * tr + acc;
