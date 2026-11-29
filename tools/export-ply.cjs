@@ -137,6 +137,9 @@ const MOVING = new Set([2, 3, 15]);
 const motion = [];
 // Same rows for the Ink-native MultiMesh renderer in Godot (renderer toggle R): DYN_STRIDE layout.
 const native = [];
+// Skinned rows (kinds 12/13) in rest pose with bone indices: drawn by the Godot splat shader in both
+// renderers so the creatures animate; they are left out of the PLY.
+const skin = [];
 
 // Homogeneous media from world.atmosphere, baked into splat colour for the authored camera:
 // T = exp(-density·L), L = ray length inside [near, far] ∩ the volume's slab or box.
@@ -282,10 +285,12 @@ for (let i = 0; i < n; i++) {
     Math.log(sig[0]), Math.log(sig[1]), Math.log(sig[2]), q[0], q[1], q[2], q[3]];
   // Native rows keep the unfogged colour: the Godot splat shader applies the media live (view-correct).
   const restKind = Math.round(rest[o + 11]) % 16;
-  if (bones && (restKind === 12 || restKind === 13))
-    native.push(rest[o], rest[o + 1], rest[o + 2], density, raw[0], raw[1], raw[2],
+  if (bones && (restKind === 12 || restKind === 13)) {
+    skin.push(rest[o], rest[o + 1], rest[o + 2], density, raw[0], raw[1], raw[2],
       rest[o + 4], rest[o + 5], rest[o + 6], rest[o + 8], rest[o + 9], rest[o + 10], restKind, rest[o + 12], rest[o + 13], rest[o + 14]);
-  else native.push(d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
+    continue;
+  }
+  native.push(d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
     d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind, 0, 0, 0);
   for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], d[o + k]); hi[k] = Math.max(hi[k], d[o + k]); }
   // GDGS recentres every cloud on its float32 mean at import; keep the mean so Godot can undo it.
@@ -304,6 +309,8 @@ fs.writeFileSync(path.join(outDir, 'scene.ply'), buf);
 // Sprite surfaces are pixel-art cards Ink places in 3D (garden turf, the gate's wheel, labels).
 // They are not splats; write the RGBA atlas and (x,y,z,u,v) triangle list for a Godot ArrayMesh.
 fs.writeFileSync(path.join(outDir, 'native.bin'), Buffer.from(Float32Array.from(native).buffer));
+if (skin.length) fs.writeFileSync(path.join(outDir, 'skin.bin'), Buffer.from(Float32Array.from(skin).buffer));
+else fs.rmSync(path.join(outDir, 'skin.bin'), { force: true });
 if (dynRows.length) {
   const out = new Float32Array(dynFrames.length * dynRows.length * DYN_STRIDE);
   let k = 0;
@@ -371,6 +378,7 @@ const style = {
   detail: world.detail ?? 14, cam: world.cam, camera, cameraTrack, bounds: [lo, hi],
   center: sum.map(v => v / Math.max(1, rows.length)), sprites,
   native: { rows: native.length / DYN_STRIDE, stride: DYN_STRIDE },
+  skin: skin.length ? { rows: skin.length / DYN_STRIDE, stride: DYN_STRIDE } : null,
   bones: boneFrames.length ? { count: boneFrames[0].length / 12, frames: boneFrames.length, fps: 30 } : null,
   dyn: dynRows.length ? { frames: dynFrames.length, rows: dynRows.length, fps: 30, stride: DYN_STRIDE } : null,
   motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
@@ -383,4 +391,4 @@ const style = {
   export: { mode: SOFT ? 'soft' : 'ink-alpha', scaleMul: SCALE_MUL, minSigma: MIN_SIGMA }
 };
 fs.writeFileSync(path.join(outDir, 'style.json'), JSON.stringify(style, null, 2));
-console.log(`${scene.id}: ${rows.length} splats, ${motion.length / MOTION_STRIDE} moving, ${media.length} media, ${dynRows.length}×${dynFrames.length} dyn (${skipped} skipped) → ${outDir}`);
+console.log(`${scene.id}: ${rows.length} splats, ${motion.length / MOTION_STRIDE} moving, ${media.length} media, ${dynRows.length}×${dynFrames.length} dyn, ${skin.length / DYN_STRIDE} skinned (${skipped} skipped) → ${outDir}`);

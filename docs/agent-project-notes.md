@@ -9,18 +9,19 @@
 4. `world.spriteSurfaces`（草地、齿轮盘面、铭牌等 3D 像素贴片）另存 `sprites.rgba` + `sprites.bin`（x,y,z,u,v 三角形列表），Godot 里建 ArrayMesh（unshaded、nearest、alpha scissor）。
 5. 运动类型 2（雨丝下落）/3（烟、火星上升）/15（雪、叶飘落）的行不进 PLY，写入 `motion.bin`，
    Godot 用 MultiMesh + `ink_motion.gdshader` 逐字复现 `cli/render.js` 中的公式，实时动画（时间偏移 = 导出时刻）。
-6. `world.atmosphere`：`fog` 型均匀介质按 `T = exp(-density·L)`、`field` 型密度场按 Ink 的 step 沿视线步进（受光场只计 `volumeLighting.ambient`），
+6. `world.atmosphere`：`fog` 型均匀介质按 `T = exp(-density·L)`、`field` 型密度场按 Ink 的 step 沿视线步进，
    受光介质按 Ink `volumeLighting` 计算 ambient + 点光/聚光（smoothstep 锥角、(1−r/R)²、HG 相位，无阴影），都按 Ink 机位在 sRGB 值上烘焙进 splat 颜色
    （线性空间积分对 Ink 的匹配更差：s05 0.48 vs 0.81）。
    背景：默认用 Ink 渲染"空 world"（count=0）得到的天空/雨幕/雾带图 `backdrop.rgb`，天空着色器按 SCREEN_UV 贴（屏幕锁定）；
    有体积光的场景（s05）改用实时步进 field 3D 网格 `fieldN.bin` + 灯光，聚光方向按 4 s 轨迹扫动。
    介质计算在 `ink_media.gdshaderinc` 中与导出器 `fogAt()` 一一对应（sRGB 值域，最后转线性），天空与 Ink-native splat 共用。
    GDGS 路径用烘焙色；native 路径存未烘焙色（`native.bin`），逐 splat 实时计算，因此环绕/新视角下雾是正确的（见 `--views` 截图）。
-7. `--dyn-frames N`：从 `--t` 起再模拟 N 帧，被 anim 系统改写的行（fourth-gate 的 24-cell、gear-lantern 轨迹线、cabinet 小兽）从 PLY 移出，
+7. `--dyn-frames N`：从 `--t` 起再模拟 N 帧，被 anim 系统改写 world.data 的行（fourth-gate 的 24-cell 787 行、gear-lantern 轨迹线 44 行、cabinet 40 行）从 PLY 移出，
    逐帧存 `dyn.bin`，Godot 每帧切换 MultiMesh buffer 播放（30 fps 循环）。
 8. 骨骼蒙皮（kind 12/13，cabinet 的小兽和史莱姆，3.6 万行）：Ink 在渲染期按 `world.anim.bones` 摆姿态
-   （位置 = mix(Ba·p, Bb·p, w)，协方差 = Ra Σ Raᵀ，kind 13 另加小幅摆动，见 `src/splat-frames.js`）。PLY 写入 `KIT.bones.posed()` 的 T 时刻姿态；
-   native 行保留静止数据 + (骨骼a, 骨骼b, 权重)，导出逐帧骨骼矩阵 `bones.bin`（23 根 × 91 帧），着色器 GPU 蒙皮，所以 native 下小兽会转头。
+   （位置 = mix(Ba·p, Bb·p, w)，协方差 = Ra Σ Raᵀ，kind 13 另加小幅摆动，见 `src/splat-frames.js`）。蒙皮行不进 PLY，
+   以静止数据 + (骨骼a, 骨骼b, 权重) 写入 `skin.bin`，并导出逐帧骨骼矩阵 `bones.bin`（23 根 × 91 帧）；两种渲染器都用 splat 着色器 GPU 蒙皮，小兽会转头。
+   其余静态行取 `KIT.bones.posed()` 的 T 时刻数据。
 9. `world.cameraRig`（gear-lantern）导出 8 s 相机轨迹，动画模式下回放，代替通用环绕。
 10. 渲染器二选一（R 键 / `--renderer native`）：默认 GDGS；`native` 用 `ink_splat*.gdshader` 把同一批行画成 MultiMesh——
    顶点阶段做 EWA 协方差投影，实心行 alpha scissor + 深度测试（不需要排序），软行混合；中心在相机后或 1.3 倍视锥外剔除。

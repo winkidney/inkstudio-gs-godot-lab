@@ -33,6 +33,7 @@ var bone_frames: Array[PackedVector4Array] = []
 var bone_fps := 30.0
 var bone_frame := -1
 var native_nodes: Array[MultiMeshInstance3D] = []
+var skin_nodes: Array[MultiMeshInstance3D] = []
 var renderer := "gdgs" # or "native"
 var post_enabled := true
 var user_yaw := 0.0
@@ -186,10 +187,16 @@ func _show(i: int) -> void:
 				for axis in 3:
 					rows[b * 3 + axis] = Vector4(bv[o + axis * 3], bv[o + axis * 3 + 1], bv[o + axis * 3 + 2], bv[o + 9 + axis])
 			bone_frames.append(rows)
-	for node in dyn_nodes + native_nodes:
+	for node in dyn_nodes + native_nodes + skin_nodes:
 		node.queue_free()
 	dyn_nodes.clear()
 	native_nodes.clear()
+	skin_nodes.clear()
+	if style.get("skin") is Dictionary:
+		var si: Dictionary = style["skin"]
+		var sb := _splat_meshes(FileAccess.get_file_as_bytes(dir + "/skin.bin").to_float32_array(),
+			int(si["rows"]), 1, int(si["stride"]))
+		skin_nodes.assign(sb[0])
 	dyn_frames.clear()
 	dyn_frame = -1
 	if style.get("dyn") is Dictionary:
