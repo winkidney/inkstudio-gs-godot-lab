@@ -3,7 +3,7 @@ shader_type spatial;
 //   2 falling (rain), 3 rising (smoke, embers), 15 flutter (snow, leaves).
 // Per instance: origin = rest position, basis scale = (sigma_xz, sigma_y, kind),
 // INSTANCE_CUSTOM = (phase, speed, range, extra), COLOR = (rgb, density / 4).
-render_mode unshaded, cull_disabled;
+render_mode unshaded, cull_disabled, blend_mix, depth_draw_never;
 
 uniform float scene_time = 0.0; // export --t + seconds since the scene was shown
 // Weather (Ink skyEnvironment + weatherBinding): rain/snow visibility and a uniform wind drift.
@@ -89,9 +89,8 @@ void fragment() {
 	// Ink colours are sRGB; spatial ALBEDO is linear.
 	vec3 c = clamp(COLOR.rgb + v_light, 0.0, 1.0);
 	ALBEDO = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
-	// Alpha hash: translucent drops dither on the art grid and stay in the opaque pass, writing depth.
-	// GDGS composites before the transparent pass and never writes splat depth, so a blended drop would
-	// be drawn over splats in front of it; an opaque-pass drop is depth-tested by the GDGS composite.
+	// Blended like Ink's soft drops. GDGS composites before the transparent pass without writing splat
+	// depth, so in GDGS mode a drop behind a splat object can show through it; thin rain makes that
+	// hard to see, while alpha hash (opaque pass) turned translucent rain into sparse dots.
 	ALPHA = a;
-	ALPHA_HASH_SCALE = 1.0;
 }

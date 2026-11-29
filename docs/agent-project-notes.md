@@ -11,7 +11,8 @@
    Godot 用 MultiMesh + `ink_motion.gdshader` 逐字复现 `cli/render.js` 中的公式，按场景时间（导出时刻 + 显示后秒数）播放，与天气轨迹、Ink 逐帧渲染同步。
    降水按 `world.lights` 被灯照亮（`cli/precipitation.js`：颜色 += Σ c·I·(1−d/r)²·lightStrength），在顶点阶段按粒子实时位置计算。
    天气：`skyEnvironment.sample(t)` 的 rain/snowfall/windX/windZ 导出为 12 s、10 Hz 轨迹（按 weatherBinding 归一化成增益），
-   Godot 逐帧插值：雨/雪的增益像 Ink 一样先乘进 density 再判实心（变稀的雨丝成半透明，用 alpha hash 抖动并写深度），
+   Godot 逐帧插值：雨/雪的增益像 Ink 一样先乘进 density 再判实心（变稀的雨丝成半透明并混合绘制；alpha hash 会把它变成稀疏点，
+   代价是 GDGS 模式下被前景 splat 挡住的雨丝会透出——GDGS 不写 splat 深度——细雨丝上几乎看不出），
    粒子按"已下落秒数 × 当前风速"漂移——lantern-squall 的 雪花→雨夹雪→雨 循环与风向反转因此会在 Godot 里重现。
    遮挡：导出降水 xz 范围内的顶面高度图（96²，取小尺寸实心静态 splat 的 y+σ，忽略云等大 splat），粒子落到其下即隐藏——屋顶下不再下雨。
 6. `world.atmosphere`：`fog` 型均匀介质按 `T = exp(-density·L)`、`field` 型密度场按 Ink 的 step 沿视线步进，
@@ -62,16 +63,16 @@ GPU：`--bench` 测得的 splat 视口渲染时间，120 帧均值；GDGS 数值
 
 | 场景 | 静态 splats | 运动粒子 | match32 GDGS | match32 native | GPU ms GDGS | GPU ms native |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| s01 flooded-shrine | 17,675 | 0 | 0.947 | 0.944 | 0.19 | 0.10 |
-| s02 water-garden | 32,252 | 0 | 0.897 | 0.915 | 1.15 | 0.37 |
-| s03 wet-spillway | 48,865 | 0 | 0.943 | 0.945 | 2.40 | 0.91 |
-| s04 rooms-and-caves | 23,554 | 0 | 0.971 | 0.979 | 1.61 | 0.71 |
-| s05 lighthouse-mist | 100,171 | 0 | 0.918 | 0.924 | 0.92 | 1.06 |
-| s06 lantern-squall | 130,953 | 1,700 | 0.883 | 0.889 | 2.18 | 1.19 |
-| s07 rain-cistern | 93,063 | 850 | 0.891 | 0.900 | 2.47 | 1.54 |
-| s08 fourth-gate | 22,802 (+787 dyn) | 0 | 0.944 | 0.943 | 2.28 | 2.08 |
-| s09 gear-lantern | 20,841 (+44 dyn) | 0 | 0.957 | 0.959 | 2.33 | 0.87 |
-| s10 cabinet | 39,754 (+36,163 skinned, +40 dyn) | 0 | 0.732 | 0.726 | 4.71 | 1.50 |
+| s01 flooded-shrine | 17,675 | 0 | 0.946 | 0.944 | 0.20 | 0.10 |
+| s02 water-garden | 32,252 | 0 | 0.898 | 0.915 | 0.93 | 0.30 |
+| s03 wet-spillway | 48,865 | 0 | 0.943 | 0.945 | 2.35 | 0.81 |
+| s04 rooms-and-caves | 23,554 | 0 | 0.971 | 0.979 | 1.71 | 0.71 |
+| s05 lighthouse-mist | 100,171 | 0 | 0.918 | 0.924 | 4.08 | 1.06 |
+| s06 lantern-squall | 130,953 | 1,700 | 0.871 | 0.878 | 3.81 | 1.24 |
+| s07 rain-cistern | 93,063 | 850 | 0.899 | 0.909 | 2.17 | 1.68 |
+| s08 fourth-gate | 22,802 (+787 dyn) | 0 | 0.944 | 0.943 | 2.45 | 2.16 |
+| s09 gear-lantern | 20,841 (+44 dyn) | 0 | 0.960 | 0.960 | 2.52 | 0.87 |
+| s10 cabinet | 39,754 (+36,163 skinned, +40 dyn) | 0 | 0.727 | 0.722 | 4.91 | 1.56 |
 
 截图模式把动态行、骨骼、精灵顶点冻结在导出时刻；雨雪粒子按实时时钟运动，s06/s07 的分数因此偏低是预期的。
 规模测试 `godot --path godot -- --gallery [--renderer native] [--bench out.json]`：10 个场景的静态 splat 同时摆放（529,930 个，900×620）：
