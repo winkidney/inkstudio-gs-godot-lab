@@ -6,12 +6,37 @@
 
 // Live media per splat (view-correct fog/mist); off when the colours were baked by the exporter.
 uniform bool live_media = false;
+// Ink skinning (kinds 12/13, src/splat-frames.js): position = mix(Ba·p, Bb·p, w), covariance = Ra Σ Raᵀ.
+// INSTANCE_CUSTOM = (bone a, bone b, weight, kind); bone_rows holds 3 rows (R | t) per bone.
+uniform bool skinning = false;
+uniform vec4 bone_rows[192];
+uniform float anim_time = 0.0;
+
+vec3 ink_bone(int b, vec3 p) {
+	return vec3(dot(bone_rows[b * 3].xyz, p) + bone_rows[b * 3].w,
+		dot(bone_rows[b * 3 + 1].xyz, p) + bone_rows[b * 3 + 1].w,
+		dot(bone_rows[b * 3 + 2].xyz, p) + bone_rows[b * 3 + 2].w);
+}
 varying vec2 v_q;
 varying float v_density;
 varying vec4 v_fog;
 
 void vertex() {
 	vec3 p = MODEL_MATRIX[3].xyz;
+	mat3 cov = mat3(MODEL_MATRIX[0].xyz, MODEL_MATRIX[1].xyz, MODEL_MATRIX[2].xyz);
+	float kind = INSTANCE_CUSTOM.w;
+	if (skinning && kind > 11.5 && kind < 13.5) {
+		int ba = int(INSTANCE_CUSTOM.x + 0.5);
+		int bb = int(INSTANCE_CUSTOM.y + 0.5);
+		float w = INSTANCE_CUSTOM.z;
+		p = mix(ink_bone(ba, p), ink_bone(bb, p), w);
+		if (kind > 12.5) {
+			p.x += 0.022 * sin(anim_time * 1.9 + p.y * 1.3 + p.z * 0.9 + 1.0);
+			p.y += 0.0132 * sin(anim_time * 2.47 + p.x * 1.1 + 1.0);
+		}
+		mat3 r = transpose(mat3(bone_rows[ba * 3].xyz, bone_rows[ba * 3 + 1].xyz, bone_rows[ba * 3 + 2].xyz));
+		cov = r * cov * transpose(r);
+	}
 	vec4 pc = VIEW_MATRIX * vec4(p, 1.0);
 	v_q = vec2(0.0);
 	v_density = COLOR.a * 4.0;
@@ -27,7 +52,6 @@ void vertex() {
 	if (-pc.z < 0.05 || any(greaterThan(abs(centre.xy), vec2(1.3 * centre.w)))) {
 		POSITION = vec4(2.0, 2.0, 2.0, 1.0);
 	} else {
-		mat3 cov = mat3(MODEL_MATRIX[0].xyz, MODEL_MATRIX[1].xyz, MODEL_MATRIX[2].xyz);
 		mat3 w = mat3(VIEW_MATRIX);
 		mat3 sc = w * cov * transpose(w);
 		float d = -pc.z;

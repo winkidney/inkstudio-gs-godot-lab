@@ -43,13 +43,18 @@ if (world.anim && T > 0) {
   for (let f = 1; f <= steps; f++) world.anim.update(1 / 30, f / 30);
 }
 const n = world.count;
-const d = Float32Array.from(world.data.subarray(0, n * 16)); // frozen frame at --t
+// Skinned rows (kinds 12/13) are posed by world.anim.bones at render time; the PLY gets the posed
+// frame, the native rows keep rest data + bone indices so Godot can skin them on the GPU.
+const rest = Float32Array.from(world.data.subarray(0, n * 16));
+const bones = world.anim?.bones;
+const d = bones ? Float32Array.from(kit.KIT.bones.posed({ ...world, posedBuf: undefined }).subarray(0, n * 16)) : rest;
+const boneFrames = bones ? [Float32Array.from(bones)] : [];
 
 // Render the frozen frame with Ink's CPU renderer before simulating further: it decides the art-pixel
 // size and the final palette (scene palette plus look/fog extras), and doubles as the reference image.
 const frame = studio.render(world, { w: 900, h: 620, t: T });
 
-const DYN_STRIDE = 14; // x y z density r g b c00 c01 c02 c11 c12 c22 kind
+const DYN_STRIDE = 17; // x y z density r g b c00 c01 c02 c11 c12 c22 kind phase speed range
 const dynRows = [];
 const dynFrames = [];
 if (world.anim && DYN_FRAMES > 0) {
@@ -61,9 +66,10 @@ if (world.anim && DYN_FRAMES > 0) {
     const cur = Float32Array.from(world.data.subarray(0, n * 16));
     for (let i = 0; i < n; i++) {
       if (changed.has(i)) continue;
-      for (let c = 0; c < 16; c++) if (cur[i * 16 + c] !== d[i * 16 + c]) { changed.add(i); break; }
+      for (let c = 0; c < 16; c++) if (cur[i * 16 + c] !== rest[i * 16 + c]) { changed.add(i); break; }
     }
     dynFrames.push(cur);
+    if (bones) boneFrames.push(Float32Array.from(world.anim.bones));
   }
   dynRows.push(...[...changed].sort((a, b) => a - b));
 }
@@ -275,8 +281,12 @@ for (let i = 0; i < n; i++) {
     Math.log(alpha / (1 - alpha)),
     Math.log(sig[0]), Math.log(sig[1]), Math.log(sig[2]), q[0], q[1], q[2], q[3]];
   // Native rows keep the unfogged colour: the Godot splat shader applies the media live (view-correct).
-  native.push(d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
-    d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind);
+  const restKind = Math.round(rest[o + 11]) % 16;
+  if (bones && (restKind === 12 || restKind === 13))
+    native.push(rest[o], rest[o + 1], rest[o + 2], density, raw[0], raw[1], raw[2],
+      rest[o + 4], rest[o + 5], rest[o + 6], rest[o + 8], rest[o + 9], rest[o + 10], restKind, rest[o + 12], rest[o + 13], rest[o + 14]);
+  else native.push(d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
+    d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind, 0, 0, 0);
   for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], d[o + k]); hi[k] = Math.max(hi[k], d[o + k]); }
   // GDGS recentres every cloud on its float32 mean at import; keep the mean so Godot can undo it.
   for (let k = 0; k < 3; k++) sum[k] += Math.fround(d[o + k]);
@@ -301,7 +311,7 @@ if (dynRows.length) {
     const o = i * 16, packed = cur[o + 7] >>> 0;
     out.set([cur[o], cur[o + 1], cur[o + 2], cur[o + 3], (packed & 255) / 255, ((packed >>> 8) & 255) / 255,
       ((packed >>> 16) & 255) / 255, cur[o + 4], cur[o + 5], cur[o + 6], cur[o + 8], cur[o + 9], cur[o + 10],
-      Math.round(cur[o + 11])], k);
+      Math.round(cur[o + 11]) % 16, cur[o + 12], cur[o + 13], cur[o + 14]], k);
     k += DYN_STRIDE;
   }
   fs.writeFileSync(path.join(outDir, 'dyn.bin'), Buffer.from(out.buffer));
@@ -328,6 +338,12 @@ if (!volLights.length) {
   fs.writeFileSync(path.join(outDir, 'backdrop.rgb'), Buffer.from(empty.rgb.buffer, empty.rgb.byteOffset, empty.rgb.byteLength));
   backdrop = { w: empty.w, h: empty.h };
 } else fs.rmSync(path.join(outDir, 'backdrop.rgb'), { force: true });
+if (boneFrames.length) {
+  const nb = boneFrames[0].length / 12;
+  const out = new Float32Array(boneFrames.length * nb * 12);
+  boneFrames.forEach((b, f) => out.set(b, f * nb * 12));
+  fs.writeFileSync(path.join(outDir, 'bones.bin'), Buffer.from(out.buffer));
+} else fs.rmSync(path.join(outDir, 'bones.bin'), { force: true });
 const MOTION_STRIDE = 14; // x y z phase speed range extra kind r g b density sigmaXZ sigmaY
 if (motion.length) fs.writeFileSync(path.join(outDir, 'motion.bin'), Buffer.from(Float32Array.from(motion).buffer));
 else fs.rmSync(path.join(outDir, 'motion.bin'), { force: true });
@@ -355,6 +371,7 @@ const style = {
   detail: world.detail ?? 14, cam: world.cam, camera, cameraTrack, bounds: [lo, hi],
   center: sum.map(v => v / Math.max(1, rows.length)), sprites,
   native: { rows: native.length / DYN_STRIDE, stride: DYN_STRIDE },
+  bones: boneFrames.length ? { count: boneFrames[0].length / 12, frames: boneFrames.length, fps: 30 } : null,
   dyn: dynRows.length ? { frames: dynFrames.length, rows: dynRows.length, fps: 30, stride: DYN_STRIDE } : null,
   motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
   media: media.map(({ sample, ...m }) => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),

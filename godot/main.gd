@@ -29,6 +29,9 @@ var dyn_nodes: Array[MultiMeshInstance3D] = []
 var dyn_frames: Array = [] # per node: Array[PackedFloat32Array]
 var dyn_fps := 30.0
 var dyn_frame := -1
+var bone_frames: Array[PackedVector4Array] = []
+var bone_fps := 30.0
+var bone_frame := -1
 var native_nodes: Array[MultiMeshInstance3D] = []
 var renderer := "gdgs" # or "native"
 var post_enabled := true
@@ -67,6 +70,10 @@ func _ready() -> void:
 		if FileAccess.file_exists("%s/%s/style.json" % [ASSET_DIR, d]):
 			scenes.append(d)
 	scenes.sort()
+	var oi := argv.find("--only")
+	if oi >= 0 and oi + 1 < argv.size():
+		var keep := argv[oi + 1].split(",")
+		scenes = scenes.filter(func(x): return keep.has(x))
 	_build()
 	if scenes.is_empty():
 		push_error("no scenes under %s" % ASSET_DIR)
@@ -164,6 +171,21 @@ func _show(i: int) -> void:
 	if style.get("motion") is Dictionary:
 		moving = _motion_particles(dir, style["motion"], float(style.get("t", 0.0)))
 		sub.add_child(moving)
+	bone_frames.clear()
+	bone_frame = -1
+	if style.get("bones") is Dictionary:
+		var bi: Dictionary = style["bones"]
+		bone_fps = float(bi.get("fps", 30.0))
+		var nb := int(bi["count"])
+		var bv := FileAccess.get_file_as_bytes(dir + "/bones.bin").to_float32_array()
+		for f in int(bi["frames"]):
+			var rows := PackedVector4Array()
+			rows.resize(192)
+			for b in mini(nb, 64):
+				var o := (f * nb + b) * 12
+				for axis in 3:
+					rows[b * 3 + axis] = Vector4(bv[o + axis * 3], bv[o + axis * 3 + 1], bv[o + axis * 3 + 2], bv[o + 9 + axis])
+			bone_frames.append(rows)
 	for node in dyn_nodes + native_nodes:
 		node.queue_free()
 	dyn_nodes.clear()
@@ -302,6 +324,9 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int) -
 				b[q + 4] = v[o + 8]; b[q + 5] = v[o + 10]; b[q + 6] = v[o + 11]; b[q + 7] = v[o + 1]
 				b[q + 8] = v[o + 9]; b[q + 9] = v[o + 11]; b[q + 10] = v[o + 12]; b[q + 11] = v[o + 2]
 				b[q + 12] = v[o + 4]; b[q + 13] = v[o + 5]; b[q + 14] = v[o + 6]; b[q + 15] = minf(v[o + 3] / 4.0, 1.0)
+				# Custom: bone a, bone b, blend weight, kind (Ink skinning for kinds 12/13).
+				if stride >= 17:
+					b[q + 16] = v[o + 14]; b[q + 17] = v[o + 15]; b[q + 18] = v[o + 16]; b[q + 19] = v[o + 13]
 			bufs.append(b)
 		mm.buffer = bufs[0]
 		var mat := ShaderMaterial.new()
@@ -309,6 +334,9 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int) -
 		# Native rows carry unfogged colours (dyn rows always do): apply the media live per splat.
 		_apply_media(mat)
 		mat.set_shader_parameter("live_media", media_params.get("media_n", 0) > 0 or media_params.get("has_field", false))
+		if not bone_frames.is_empty():
+			mat.set_shader_parameter("skinning", true)
+			mat.set_shader_parameter("bone_rows", bone_frames[maxi(bone_frame, 0)])
 		media_mats.append(mat)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
@@ -509,6 +537,15 @@ func _process(delta: float) -> void:
 			for i in dyn_nodes.size():
 				dyn_nodes[i].multimesh.buffer = dyn_frames[i][f]
 	_place_camera(elapsed)
+	if not bone_frames.is_empty() and capture_dir == "":
+		# Frame 0 is the exported --t pose; the rest follow the dyn frames at 30 fps.
+		var bf := 1 + int(elapsed * bone_fps) % (bone_frames.size() - 1) if bone_frames.size() > 1 else 0
+		if bf != bone_frame:
+			bone_frame = bf
+			for mat in media_mats:
+				if mat != sky_mat:
+					mat.set_shader_parameter("bone_rows", bone_frames[bf])
+					mat.set_shader_parameter("anim_time", float(style.get("t", 0.0)) + elapsed)
 	if not spot_tracks.is_empty() and capture_dir == "":
 		# Sweep spot beams (lighthouse) along the exported 30 fps direction track.
 		var sdir: PackedVector4Array = media_params["spot_dir"]

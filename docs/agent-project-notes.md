@@ -18,10 +18,13 @@
    GDGS 路径用烘焙色；native 路径存未烘焙色（`native.bin`），逐 splat 实时计算，因此环绕/新视角下雾是正确的（见 `--views` 截图）。
 7. `--dyn-frames N`：从 `--t` 起再模拟 N 帧，被 anim 系统改写的行（fourth-gate 的 24-cell、gear-lantern 轨迹线、cabinet 小兽）从 PLY 移出，
    逐帧存 `dyn.bin`，Godot 每帧切换 MultiMesh buffer 播放（30 fps 循环）。
-8. `world.cameraRig`（gear-lantern）导出 8 s 相机轨迹，动画模式下回放，代替通用环绕。
-9. 渲染器二选一（R 键 / `--renderer native`）：默认 GDGS；`native` 用 `ink_splat*.gdshader` 把同一批行画成 MultiMesh——
+8. 骨骼蒙皮（kind 12/13，cabinet 的小兽和史莱姆，3.6 万行）：Ink 在渲染期按 `world.anim.bones` 摆姿态
+   （位置 = mix(Ba·p, Bb·p, w)，协方差 = Ra Σ Raᵀ，kind 13 另加小幅摆动，见 `src/splat-frames.js`）。PLY 写入 `KIT.bones.posed()` 的 T 时刻姿态；
+   native 行保留静止数据 + (骨骼a, 骨骼b, 权重)，导出逐帧骨骼矩阵 `bones.bin`（23 根 × 91 帧），着色器 GPU 蒙皮，所以 native 下小兽会转头。
+9. `world.cameraRig`（gear-lantern）导出 8 s 相机轨迹，动画模式下回放，代替通用环绕。
+10. 渲染器二选一（R 键 / `--renderer native`）：默认 GDGS；`native` 用 `ink_splat*.gdshader` 把同一批行画成 MultiMesh——
    顶点阶段做 EWA 协方差投影，实心行 alpha scissor + 深度测试（不需要排序），软行混合；中心在相机后或 1.3 倍视锥外剔除。
-10. Godot：GDGS `GaussianSplatNode` 渲染到低分辨率 SubViewport（900×620 / px），`pixel_post.gdshader` 做调色板量化 + 4×4 Bayer dither。
+11. Godot：GDGS `GaussianSplatNode` 渲染到低分辨率 SubViewport（900×620 / px），`pixel_post.gdshader` 做调色板量化 + 4×4 Bayer dither。
 
 ## 关键映射（已验证）
 - Ink 不透明度不是标准高斯：`g = density·exp(-½m²)`；`density ≥ 1` 为 solid，alpha = `.99·smoothstep(.38,.62,g)`（硬边）；否则 `min(.99,g)`；`m² > 9` 截断。来源 `src/contribution-rules.js`、`cli/render.js`。
