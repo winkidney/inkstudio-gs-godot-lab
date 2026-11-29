@@ -155,7 +155,13 @@ const hexRgb = h => [1, 3, 5].map(k => parseInt(String(h).slice(k, k + 2), 16) /
 const media = (world.atmosphere || []).flatMap(v => {
   if (v.type === 'fog') return [{ density: v.density, color: hexRgb(v.color), near: v.near ?? 0, far: v.far ?? Infinity,
     lo: [-Infinity, v.bottom ?? -Infinity, -Infinity], hi: [Infinity, v.top ?? Infinity, Infinity] }];
-  // Noise-driven, lit 'field' volumes (lighthouse-mist) are skipped: a uniform box washes the scene out.
+  // Density fields (lighthouse-mist): ray-marched with Ink's step through field.sample at --t.
+  // Lit fields only see ambient light here (lamp/spot in-scattering is not ported).
+  if (v.type === 'field' && v.field?.sample && v.min && v.max) {
+    const lit = v.lit ? (world.volumeLighting?.ambient ?? 0.25) : 1;
+    return [{ type: 'field', density: v.density, color: hexRgb(v.color).map(c => c * lit), near: v.near ?? 0,
+      far: v.far ?? Infinity, lo: v.min, hi: v.max, step: v.step ?? 0.3, sample: v.field.sample }];
+  }
   return [];
 });
 function fogAt(p) {
@@ -172,6 +178,19 @@ function fogAt(p) {
       a = Math.max(a, t0); b = Math.min(b, t1);
     }
     if (b <= a) continue;
+    if (m.sample) {
+      // Front-to-back march: colour seen = Σ T·(1-τ)·c, then the splat is attenuated by T.
+      let tr = 1, acc = [0, 0, 0];
+      for (let s = a + m.step * 0.5; s < b; s += m.step) {
+        const q = [eye[0] + dir[0] / len * s, eye[1] + dir[1] / len * s, eye[2] + dir[2] / len * s];
+        const tau = Math.exp(-m.density * m.sample(q[0], q[1], q[2], T) * m.step);
+        acc = acc.map((c, k) => c + tr * (1 - tau) * m.color[k]);
+        tr *= tau;
+      }
+      col = col ? col.map((c, k) => c * tr + acc[k]) : acc;
+      trans *= tr;
+      continue;
+    }
     const t = Math.exp(-m.density * (b - a));
     col = col ? col.map((c, k) => c * t + m.color[k] * (1 - t)) : m.color.map(c => c * (1 - t));
     trans *= t;
@@ -246,6 +265,19 @@ if (dynRows.length) {
   }
   fs.writeFileSync(path.join(outDir, 'dyn.bin'), Buffer.from(out.buffer));
 } else fs.rmSync(path.join(outDir, 'dyn.bin'), { force: true });
+// Sample each density field on a grid for the Godot sky shader (background rays).
+media.forEach((m, mi) => {
+  if (!m.sample) return;
+  const dims = [0, 1, 2].map(k => Math.min(64, Math.max(4, Math.ceil((m.hi[k] - m.lo[k]) / 0.5))));
+  const g = new Float32Array(dims[0] * dims[1] * dims[2]);
+  for (let z = 0; z < dims[2]; z++) for (let y = 0; y < dims[1]; y++) for (let x = 0; x < dims[0]; x++) {
+    const p = [x, y, z].map((c, k) => m.lo[k] + (c + 0.5) / dims[k] * (m.hi[k] - m.lo[k]));
+    g[(z * dims[1] + y) * dims[0] + x] = m.sample(p[0], p[1], p[2], T);
+  }
+  fs.writeFileSync(path.join(outDir, `field${mi}.bin`), Buffer.from(g.buffer));
+  m.dims = dims;
+  m.file = `field${mi}.bin`;
+});
 const MOTION_STRIDE = 14; // x y z phase speed range extra kind r g b density sigmaXZ sigmaY
 if (motion.length) fs.writeFileSync(path.join(outDir, 'motion.bin'), Buffer.from(Float32Array.from(motion).buffer));
 else fs.rmSync(path.join(outDir, 'motion.bin'), { force: true });
@@ -275,7 +307,7 @@ const style = {
   native: { rows: native.length / DYN_STRIDE, stride: DYN_STRIDE },
   dyn: dynRows.length ? { frames: dynFrames.length, rows: dynRows.length, fps: 30, stride: DYN_STRIDE } : null,
   motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
-  media: media.map(m => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),
+  media: media.map(({ sample, ...m }) => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),
   sky: world.skyEnvironment?.defaults ?? null,
   export: { mode: SOFT ? 'soft' : 'ink-alpha', scaleMul: SCALE_MUL, minSigma: MIN_SIGMA }
 };

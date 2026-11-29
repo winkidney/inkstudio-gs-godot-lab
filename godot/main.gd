@@ -327,7 +327,14 @@ func _setup_sky(bg: Color) -> void:
 		sky_mat.set_shader_parameter("zenith", _lin(Color.html(sky["zenith"])))
 		sky_mat.set_shader_parameter("horizon", _lin(Color.html(sky["horizon"])))
 		sky_mat.set_shader_parameter("ground", _lin(Color.html(sky["ground"])))
-	var media: Array = style.get("media", [])
+	var media: Array = []
+	sky_mat.set_shader_parameter("has_field", false)
+	var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
+	for m in style.get("media", []):
+		if m.get("type", "") == "field":
+			_setup_field(dir, m)
+		else:
+			media.append(m)
 	var a := PackedVector4Array()
 	var c := PackedVector3Array()
 	var lo := PackedVector3Array()
@@ -350,6 +357,26 @@ func _setup_sky(bg: Color) -> void:
 	sky_mat.set_shader_parameter("media_color", c)
 	sky_mat.set_shader_parameter("media_lo", lo)
 	sky_mat.set_shader_parameter("media_hi", hi)
+
+func _setup_field(dir: String, m: Dictionary) -> void:
+	var dims: Array = m["dims"]
+	var nx := int(dims[0])
+	var ny := int(dims[1])
+	var nz := int(dims[2])
+	var bytes := FileAccess.get_file_as_bytes(dir + "/" + str(m["file"]))
+	var slices: Array[Image] = []
+	for z in nz:
+		slices.append(Image.create_from_data(nx, ny, false, Image.FORMAT_RF, bytes.slice(z * nx * ny * 4, (z + 1) * nx * ny * 4)))
+	var tex := ImageTexture3D.new()
+	tex.create(Image.FORMAT_RF, nx, ny, nz, false, slices)
+	var mc: Array = m["color"]
+	sky_mat.set_shader_parameter("has_field", true)
+	sky_mat.set_shader_parameter("field_tex", tex)
+	sky_mat.set_shader_parameter("field_lo", Vector3(m["lo"][0], m["lo"][1], m["lo"][2]))
+	sky_mat.set_shader_parameter("field_hi", Vector3(m["hi"][0], m["hi"][1], m["hi"][2]))
+	sky_mat.set_shader_parameter("field_density", float(m["density"]))
+	sky_mat.set_shader_parameter("field_step", float(m.get("step", 0.3)))
+	sky_mat.set_shader_parameter("field_color", _lin(Color(mc[0], mc[1], mc[2])))
 
 ## Sky shaders work in linear light; Ink colours are sRGB.
 func _lin(c: Color) -> Vector3:
