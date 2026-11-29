@@ -606,7 +606,8 @@ func _process(delta: float) -> void:
 		var t := cam.global_transform
 		if t.origin.distance_to(sorted_from.origin) > 0.05 or t.basis.z.dot(sorted_from.basis.z) < 0.9995:
 			_sort_soft()
-	if not dyn_nodes.is_empty():
+	# Captures stay on the exported --t frame (what Ink's reference shows); everything else animates.
+	if not dyn_nodes.is_empty() and capture_dir == "":
 		var count: int = (dyn_frames[0] as Array).size()
 		var f := _pingpong(count)
 		if f != dyn_frame:
