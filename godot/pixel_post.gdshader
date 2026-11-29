@@ -34,15 +34,25 @@ void fragment() {
 	if (!enabled || pal_n == 0) {
 		COLOR = src;
 	} else {
+		// Ordered dither between the two nearest palette colours: exact palette colours never move, and
+		// only colours inside a band of width `dither` around the midpoint are dithered (a pair dither, like
+		// Ink's steps between neighbouring ramp colours). Plain offset dithering flipped flat areas.
 		vec2 cell = floor(UV * grid);
-		vec3 c = src.rgb + bayer4(cell) * dither * 0.5;
+		vec3 c = src.rgb;
 		float best = 1e9;
-		vec3 pick = c;
+		float second = 1e9;
+		vec3 a = c;
+		vec3 b = c;
 		for (int i = 0; i < 64; i++) {
 			if (i >= pal_n) break;
 			float e = dist2(c, pal[i]);
-			if (e < best) { best = e; pick = pal[i]; }
+			if (e < best) { second = best; b = a; best = e; a = pal[i]; }
+			else if (e < second) { second = e; b = pal[i]; }
 		}
+		vec3 ab = b - a;
+		float t = clamp(dot(c - a, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0);
+		float p = clamp((t - 0.5) / max(dither, 1e-3) + 0.5, 0.0, 1.0);
+		vec3 pick = p > bayer4(cell) + 0.5 ? b : a;
 		COLOR = vec4(pick, 1.0);
 	}
 }
