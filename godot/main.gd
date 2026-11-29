@@ -1,6 +1,7 @@
 extends Node
 ## Scene browser for the ten Ink Studio splat scenes.
-## Keys: Left/Right switch scene, P toggles the pixel pass, O toggles orbit, Up/Down pixel size.
+## Keys: Left/Right switch scene, P toggles the pixel pass, O toggles orbit, Up/Down pixel size,
+## R switches the static splats between GDGS and the Ink-native MultiMesh renderer.
 ## `godot --path godot -- --capture <dir>` saves one PNG per scene and quits.
 
 const ASSET_DIR := "res://assets"
@@ -27,6 +28,8 @@ var dyn_nodes: Array[MultiMeshInstance3D] = []
 var dyn_frames: Array = [] # per node: Array[PackedFloat32Array]
 var dyn_fps := 30.0
 var dyn_frame := -1
+var native_nodes: Array[MultiMeshInstance3D] = []
+var renderer := "gdgs" # or "native"
 var sky_mat: ShaderMaterial
 var capture_dir := ""
 var pixel_override := 0
@@ -46,6 +49,9 @@ func _ready() -> void:
 	if bi >= 0 and bi + 1 < argv.size():
 		bench_out = argv[bi + 1]
 		orbit = false
+	var ri := argv.find("--renderer")
+	if ri >= 0 and ri + 1 < argv.size():
+		renderer = argv[ri + 1]
 	var pi := argv.find("--pixel")
 	if pi >= 0 and pi + 1 < argv.size():
 		pixel_override = int(argv[pi + 1])
@@ -144,13 +150,20 @@ func _show(i: int) -> void:
 	if style.get("motion") is Dictionary:
 		moving = _motion_particles(dir, style["motion"], float(style.get("t", 0.0)))
 		sub.add_child(moving)
-	for node in dyn_nodes:
+	for node in dyn_nodes + native_nodes:
 		node.queue_free()
 	dyn_nodes.clear()
+	native_nodes.clear()
 	dyn_frames.clear()
 	dyn_frame = -1
 	if style.get("dyn") is Dictionary:
-		_dyn_load(dir, style["dyn"])
+		var info: Dictionary = style["dyn"]
+		dyn_fps = float(info.get("fps", 30.0))
+		var built := _splat_meshes(FileAccess.get_file_as_bytes(dir + "/dyn.bin").to_float32_array(),
+			int(info["rows"]), int(info["frames"]), int(info["stride"]))
+		dyn_nodes.assign(built[0])
+		dyn_frames = built[1]
+	_apply_renderer()
 	var bg: Array = style.get("bg", [0, 0, 0])
 	_setup_sky(Color8(int(bg[0]), int(bg[1]), int(bg[2])))
 	pixel = pixel_override if pixel_override > 0 else int(style.get("pixel", 3))
@@ -168,8 +181,9 @@ func _show(i: int) -> void:
 	post.set_shader_parameter("dither", float(style.get("dither", 0.1)))
 	elapsed = 0.0
 	_place_camera(0.0)
-	label.text = "%d/%d  %s  (%s splats)  [←/→ scene · P pixel · O orbit · ↑/↓ size]" % [
+	label.text = "%d/%d  %s  (%s splats)  [←/→ scene · P pixel · O orbit · ↑/↓ size · R renderer]" % [
 		index + 1, scenes.size(), style.get("name", scenes[index]), int(style.get("count", 0))]
+	label.text += "  ·  " + renderer
 
 ## Ink sprite surfaces: textured triangles in world space, drawn unshaded with nearest filtering.
 ## They write depth, so GDGS composites the splats against them correctly.
@@ -232,14 +246,11 @@ func _motion_particles(dir: String, info: Dictionary, t0: float) -> MultiMeshIns
 	mmi.custom_aabb = AABB(Vector3(-200, -200, -200), Vector3(400, 400, 400))
 	return mmi
 
-## Rows rewritten by Ink anim systems: one MultiMesh per material (solid/soft), buffer swapped per frame.
-func _dyn_load(dir: String, info: Dictionary) -> void:
-	var frames := int(info["frames"])
-	var rows := int(info["rows"])
-	var stride := int(info["stride"])
-	dyn_fps = float(info.get("fps", 30.0))
-	var v := FileAccess.get_file_as_bytes(dir + "/dyn.bin").to_float32_array()
-	# A row is solid if it ever reaches density 1 (Ink's solid rule); otherwise blended.
+## Ink-native splats as MultiMesh instances (Ink's hard-edged coverage, see ink_splat.gdshaderinc).
+## v holds `frames` × `rows` records of `stride` floats (x y z density r g b c00 c01 c02 c11 c12 c22 kind).
+## Returns [nodes, per-node Array[PackedFloat32Array] of instance buffers, one per frame].
+## Rows that ever reach density 1 are solid (alpha scissor); the rest are blended.
+func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int) -> Array:
 	var groups := [PackedInt32Array(), PackedInt32Array()]
 	for r in rows:
 		var solid := false
@@ -249,6 +260,8 @@ func _dyn_load(dir: String, info: Dictionary) -> void:
 				break
 		groups[0 if solid else 1].append(r)
 	var shaders := ["res://ink_splat_solid.gdshader", "res://ink_splat_soft.gdshader"]
+	var nodes: Array[MultiMeshInstance3D] = []
+	var all_bufs: Array = []
 	for g in 2:
 		var ids: PackedInt32Array = groups[g]
 		if ids.is_empty():
@@ -282,8 +295,26 @@ func _dyn_load(dir: String, info: Dictionary) -> void:
 		mmi.material_override = mat
 		mmi.custom_aabb = AABB(Vector3(-200, -200, -200), Vector3(400, 400, 400))
 		sub.add_child(mmi)
-		dyn_nodes.append(mmi)
-		dyn_frames.append(bufs)
+		nodes.append(mmi)
+		all_bufs.append(bufs)
+	return [nodes, all_bufs]
+
+## GDGS draws the static splats by default; "native" hides it and draws the same rows with
+## _splat_meshes (built lazily, freed with the scene).
+func _apply_renderer() -> void:
+	var native := renderer == "native"
+	if native and native_nodes.is_empty() and style.get("native") is Dictionary:
+		var info: Dictionary = style["native"]
+		var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
+		var built := _splat_meshes(FileAccess.get_file_as_bytes(dir + "/native.bin").to_float32_array(),
+			int(info["rows"]), 1, int(info["stride"]))
+		native_nodes.assign(built[0])
+	if splat:
+		splat.visible = not native
+	for node in native_nodes:
+		node.visible = native
+	if label:
+		label.text = label.text.get_slice("  ·  ", 0) + "  ·  " + renderer
 
 func _setup_sky(bg: Color) -> void:
 	sky_mat.set_shader_parameter("bg", _lin(bg))
@@ -368,6 +399,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	match e.keycode:
 		KEY_RIGHT: _show(index + 1)
 		KEY_LEFT: _show(index - 1)
+		KEY_R:
+			renderer = "native" if renderer == "gdgs" else "gdgs"
+			_apply_renderer()
 		KEY_P: post.set_shader_parameter("enabled", not bool(post.get_shader_parameter("enabled")))
 		KEY_O:
 			orbit = not orbit
@@ -420,7 +454,7 @@ func _bench() -> void:
 		report[scenes[i]] = {"name": style.get("name"), "splats": style.get("count"),
 			"moving": (style.get("motion") as Dictionary).get("count", 0) if style.get("motion") is Dictionary else 0,
 			"gpu_ms": snappedf(gpu / frames, 0.001), "cpu_ms": snappedf(cpu / frames, 0.001),
-			"grid": [sub.size.x, sub.size.y]}
+			"grid": [sub.size.x, sub.size.y], "renderer": renderer}
 		print(scenes[i], " ", report[scenes[i]])
 	var f := FileAccess.open(bench_out, FileAccess.WRITE)
 	f.store_string(JSON.stringify(report, "  "))

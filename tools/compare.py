@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw
 
 root = Path(__file__).resolve().parent.parent
 gd = root / (sys.argv[1] if len(sys.argv) > 1 else "records/godot")
-out = root / "records/compare"
+out = root / (sys.argv[2] if len(sys.argv) > 2 else "records/compare")
 out.mkdir(parents=True, exist_ok=True)
 W, H = 450, 310
 rows = []

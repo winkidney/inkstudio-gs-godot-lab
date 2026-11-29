@@ -46,7 +46,9 @@ void fragment() {
 	float density = COLOR.a * 4.0;
 	float g = density * exp(-0.5 * dot(q, q)) * v_fade;
 	float a = density >= 1.0 ? 0.99 * smoothstep(0.38, 0.62, g) : min(0.99, g);
-	ALBEDO = COLOR.rgb;
+	// Ink colours are sRGB; spatial ALBEDO is linear.
+	vec3 c = COLOR.rgb;
+	ALBEDO = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
 	ALPHA = a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }

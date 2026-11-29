@@ -129,6 +129,8 @@ const sum = [0, 0, 0];
 // 15 fluttering flakes/leaves). They go to motion.bin and are replayed by a Godot shader.
 const MOVING = new Set([2, 3, 15]);
 const motion = [];
+// Same rows for the Ink-native MultiMesh renderer in Godot (renderer toggle R): DYN_STRIDE layout.
+const native = [];
 
 // Homogeneous media from world.atmosphere, baked into splat colour for the authored camera:
 // T = exp(-density·L), L = ray length inside [near, far] ∩ the volume's slab or box.
@@ -202,6 +204,8 @@ for (let i = 0; i < n; i++) {
     (rgb[0] - 0.5) / SH0, (rgb[1] - 0.5) / SH0, (rgb[2] - 0.5) / SH0,
     Math.log(alpha / (1 - alpha)),
     Math.log(sig[0]), Math.log(sig[1]), Math.log(sig[2]), q[0], q[1], q[2], q[3]];
+  native.push(d[o], d[o + 1], d[o + 2], density, rgb[0], rgb[1], rgb[2],
+    d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind);
   for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], d[o + k]); hi[k] = Math.max(hi[k], d[o + k]); }
   // GDGS recentres every cloud on its float32 mean at import; keep the mean so Godot can undo it.
   for (let k = 0; k < 3; k++) sum[k] += Math.fround(d[o + k]);
@@ -218,6 +222,7 @@ fs.writeFileSync(path.join(outDir, 'scene.ply'), buf);
 
 // Sprite surfaces are pixel-art cards Ink places in 3D (garden turf, the gate's wheel, labels).
 // They are not splats; write the RGBA atlas and (x,y,z,u,v) triangle list for a Godot ArrayMesh.
+fs.writeFileSync(path.join(outDir, 'native.bin'), Buffer.from(Float32Array.from(native).buffer));
 if (dynRows.length) {
   const out = new Float32Array(dynFrames.length * dynRows.length * DYN_STRIDE);
   let k = 0;
@@ -256,6 +261,7 @@ const style = {
   dither: world.dither ?? 0, fog: world.fog ?? null, outline: world.outline ?? null,
   detail: world.detail ?? 14, cam: world.cam, camera, bounds: [lo, hi],
   center: sum.map(v => v / Math.max(1, rows.length)), sprites,
+  native: { rows: native.length / DYN_STRIDE, stride: DYN_STRIDE },
   dyn: dynRows.length ? { frames: dynFrames.length, rows: dynRows.length, fps: 30, stride: DYN_STRIDE } : null,
   motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
   media: media.map(m => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),

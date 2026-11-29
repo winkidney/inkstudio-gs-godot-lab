@@ -4,7 +4,7 @@ render_mode unshaded, cull_disabled;
 #include "res://ink_splat.gdshaderinc"
 
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	ALBEDO = ink_albedo(COLOR.rgb);
 	ALPHA = ink_coverage();
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }
