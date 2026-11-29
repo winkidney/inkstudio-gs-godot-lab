@@ -495,6 +495,8 @@ const style = {
     }
     return { hz: 10, stride: 4, data: data.map(x => +x.toFixed(4)), cumT0: -12, cum: cum.map(x => +x.toFixed(4)) };
   })() : null,
+  // Screen-space ambient occlusion of Ink's final pass (world.ao {k, range}), on normalised depth.
+  ao: world.ao ? { k: world.ao.k ?? 0.5, range: (world.ao.range || 0.6) / (2 * lens.radius) } : null,
   occluder,
   reflections: reflLayers.length ? reflLayers : null,
   legacyFog: lfog ? { color: lfog.color, start: lfog.start, max: lfog.max, near: lfog.near, span: lfog.span } : null,

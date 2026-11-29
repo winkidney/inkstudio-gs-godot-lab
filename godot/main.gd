@@ -52,6 +52,8 @@ var spot_tracks: Array = [] # [light index, PackedFloat32Array of xyz per frame]
 var sky_mat: ShaderMaterial
 var lines_mat: ShaderMaterial
 var lines_quad: MeshInstance3D
+var ao_mat: ShaderMaterial
+var ao_quad: MeshInstance3D
 var capture_dir := ""
 var pixel_override := 0
 var tour_seconds := 0.0
@@ -141,6 +143,17 @@ func _build() -> void:
 	lines_quad.extra_cull_margin = 16384.0
 	lines_quad.visible = false
 	cam.add_child(lines_quad)
+	ao_mat = ShaderMaterial.new()
+	ao_mat.shader = load("res://ink_ao.gdshader")
+	ao_mat.render_priority = 126
+	ao_quad = MeshInstance3D.new()
+	var aq := QuadMesh.new()
+	aq.size = Vector2(2, 2)
+	ao_quad.mesh = aq
+	ao_quad.material_override = ao_mat
+	ao_quad.extra_cull_margin = 16384.0
+	ao_quad.visible = false
+	cam.add_child(ao_quad)
 
 	view = TextureRect.new()
 	view.texture = sub.get_texture()
@@ -448,6 +461,13 @@ func _apply_renderer() -> void:
 		var built := _splat_meshes(FileAccess.get_file_as_bytes(dir + "/native.bin").to_float32_array(),
 			int(info["rows"]), 1, int(info["stride"]))
 		native_nodes.assign(built[0])
+	var ao = style.get("ao")
+	ao_quad.visible = native and ao is Dictionary
+	if ao is Dictionary:
+		ao_mat.set_shader_parameter("ao_k", float(ao["k"]))
+		ao_mat.set_shader_parameter("ao_range", float(ao["range"]))
+		ao_mat.set_shader_parameter("near_d", float(style["lines"]["near"]))
+		ao_mat.set_shader_parameter("span_d", float(style["lines"]["span"]))
 	var lines = style.get("lines")
 	var has_lines: bool = lines is Dictionary and (lines.get("outline") is Dictionary or lines.get("silhouette") is Dictionary)
 	lines_quad.visible = native and has_lines
