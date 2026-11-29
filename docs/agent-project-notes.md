@@ -37,7 +37,7 @@
 10. 渲染器二选一（R 键 / `--renderer native`）：默认 GDGS；`native` 用 `ink_splat*.gdshader` 把同一批行画成 MultiMesh——
    顶点阶段做 EWA 协方差投影，实心行 alpha scissor + 深度测试（不需要排序），软行混合；中心在相机后或 1.3 倍视锥外剔除。
    软行（s01 2,638、s10 7,177 行：玻璃、烟、光柱）在相机移动时每 2 帧按视线深度从远到近重排 MultiMesh buffer（实测 0.7 / 2.3 ms）。
-11. Godot：GDGS `GaussianSplatNode` 渲染到低分辨率 SubViewport（900×620 / px），`pixel_post.gdshader` 做调色板量化 + 4×4 Bayer dither。
+11. Godot：GDGS `GaussianSplatNode` 渲染到低分辨率 SubViewport（与 Ink 相同的 ceil(900/px)×ceil(620/px) 网格），`pixel_post.gdshader` 做调色板量化 + 4×4 Bayer dither。
 
 ## 关键映射（已验证）
 - Ink 不透明度不是标准高斯：`g = density·exp(-½m²)`；`density ≥ 1` 为 solid，alpha = `.99·smoothstep(.38,.62,g)`（硬边）；否则 `min(.99,g)`；`m² > 9` 截断。来源 `src/contribution-rules.js`、`cli/render.js`。
@@ -80,6 +80,7 @@ GDGS 1.4–1.9 ms，Ink-native 约 1.0 ms（两次运行）。RTX 4070 SUPER 上
 - GDGS 路径的雾/体积光按作者机位烘焙：环绕或新视角下出现斑块（s05 侧/背/俯视明显）；native 渲染器实时计算无此问题。背景图屏幕锁定，环绕时不随视角变化。
 - 体积光不含阴影（Ink 的 occluder）和 cookie；s05 的光束在 splat 上冻结在导出时刻，只有背景部分在扫动。
 - 描边 `world.outline`（wet-spillway edge 0.11）未移植：需要场景深度，而 GDGS 合成不写深度。
+- 抖动：Ink 的 cabinet 用 look.stable（世界锚定抖动），Godot 是屏幕 4×4 Bayer，图案相位对不上；离线比较"最近两色有序抖动"与现方案得分相同。
 - cabinet（0.73）：Ink 的逐 splat 像素图案（`pix`/`pats`/`fine`）、玻璃选择性透明和光柱未移植；离线扫描抖动强度确认不是抖动造成的差距。
 - cabinet 的玻璃罩、光柱、烟是 Ink 的选择性透明/非实心渲染，Godot 里偏亮偏实。
 - water-garden 池水反射（`world.reflections`/`water`）、轮廓线、Ink 的 ramp-aware dither 未移植；Godot 用通用 Bayer dither。

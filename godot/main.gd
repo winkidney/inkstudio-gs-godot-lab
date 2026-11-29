@@ -530,7 +530,9 @@ func _field_params(p: Dictionary, dir: String, m: Dictionary) -> void:
 	p["spot_cos"] = scos
 
 func _apply_pixel() -> void:
-	var size := Vector2i(maxi(1, WIN.x / pixel), maxi(1, WIN.y / pixel))
+	# Same art grid as Ink (cli/render.js: W = ceil(w / px), H = ceil(h / px)); floor drops a row at
+	# px 3 and 6 and shifts every dither pattern against Ink's backdrop.
+	var size := Vector2i(maxi(1, ceili(float(WIN.x) / pixel)), maxi(1, ceili(float(WIN.y) / pixel)))
 	sub.size = size
 	post.set_shader_parameter("grid", Vector2(size))
 
