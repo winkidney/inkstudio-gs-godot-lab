@@ -442,6 +442,17 @@ const style = {
     ? { strength: world.precipitation.lightStrength ?? 0.65, lights: world.lights.map(l => ({ p: l.p, radius: l.radius, intensity: l.intensity, color: l.color })) }
     : null,
   occluder,
+  // Weather track (skyEnvironment profiles, e.g. the squall's flakes → sleet → rain cycle): 12 s at 10 Hz of
+  // [rain gain, snow gain, windX, windZ]; gains are normalised by weatherBinding like Ink's rainGain/snowGain.
+  weather: motion.length && world.skyEnvironment?.sample ? (() => {
+    const wb = world.weatherBinding || {}, data = [];
+    for (let f = 0; f < 120; f++) {
+      const v = world.skyEnvironment.sample(f / 10);
+      data.push(Math.min(1, (v.rain ?? 0) / (wb.rainFull ?? 1)), Math.min(1, (v.snowfall ?? 0) / (wb.snowFull ?? 1)),
+        v.windX ?? 0, v.windZ ?? 0);
+    }
+    return { hz: 10, stride: 4, data: data.map(x => +x.toFixed(4)) };
+  })() : null,
   legacyFog: lfog ? { color: lfog.color, start: lfog.start, max: lfog.max, near: lfog.near, span: lfog.span } : null,
   motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
   media: media.map(({ sample, ...m }) => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),

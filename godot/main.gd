@@ -47,6 +47,7 @@ var user_pitch := 0.0
 var user_zoom := 1.0
 var user_pan := Vector3.ZERO
 var look_target := Vector3.ZERO
+var weather: Dictionary = {}
 var spot_tracks: Array = [] # [light index, PackedFloat32Array of xyz per frame]
 var sky_mat: ShaderMaterial
 var capture_dir := ""
@@ -296,6 +297,8 @@ func _motion_particles(dir: String, info: Dictionary, t0: float) -> MultiMeshIns
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://ink_motion.gdshader")
 	mat.set_shader_parameter("time_offset", t0)
+	weather = style.get("weather") if style.get("weather") is Dictionary else {}
+	mat.set_shader_parameter("weather_on", not weather.is_empty())
 	var occ = style.get("occluder")
 	if occ is Dictionary:
 		var on := int(occ["n"])
@@ -615,6 +618,21 @@ func _process(delta: float) -> void:
 			for i in dyn_nodes.size():
 				dyn_nodes[i].multimesh.buffer = dyn_frames[i][f]
 	_place_camera(elapsed)
+	if moving and not weather.is_empty():
+		# Interpolate the 10 Hz weather track at scene time (export --t + elapsed), looping.
+		var data: Array = weather["data"]
+		var n := data.size() / 4
+		var x := fmod((float(style.get("t", 0.0)) + elapsed) * float(weather["hz"]), float(n))
+		var i0 := int(x)
+		var i1 := (i0 + 1) % n
+		var k := x - i0
+		var w := []
+		for c in 4:
+			w.append(lerpf(data[i0 * 4 + c], data[i1 * 4 + c], k))
+		var mm: ShaderMaterial = moving.material_override
+		mm.set_shader_parameter("rain_gain", w[0])
+		mm.set_shader_parameter("snow_gain", w[1])
+		mm.set_shader_parameter("wind", Vector2(w[2], w[3]))
 	if not sprite_frames.is_empty() and capture_dir == "":
 		var sf := _pingpong(sprite_frames.size())
 		if sf != sprite_frame:

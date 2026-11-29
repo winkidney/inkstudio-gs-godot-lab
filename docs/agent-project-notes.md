@@ -10,6 +10,9 @@
 5. 运动类型 2（雨丝下落）/3（烟、火星上升）/15（雪、叶飘落）的行不进 PLY，写入 `motion.bin`，
    Godot 用 MultiMesh + `ink_motion.gdshader` 逐字复现 `cli/render.js` 中的公式，实时动画（时间偏移 = 导出时刻）。
    降水按 `world.lights` 被灯照亮（`cli/precipitation.js`：颜色 += Σ c·I·(1−d/r)²·lightStrength），在顶点阶段按粒子实时位置计算。
+   天气：`skyEnvironment.sample(t)` 的 rain/snowfall/windX/windZ 导出为 12 s、10 Hz 轨迹（按 weatherBinding 归一化成增益），
+   Godot 逐帧插值：雨/雪的增益像 Ink 一样先乘进 density 再判实心（变稀的雨丝成半透明，用 alpha hash 抖动并写深度），
+   粒子按"已下落秒数 × 当前风速"漂移——lantern-squall 的 雪花→雨夹雪→雨 循环与风向反转因此会在 Godot 里重现。
    遮挡：导出降水 xz 范围内的顶面高度图（96²，取小尺寸实心静态 splat 的 y+σ，忽略云等大 splat），粒子落到其下即隐藏——屋顶下不再下雨。
 6. `world.atmosphere`：`fog` 型均匀介质按 `T = exp(-density·L)`、`field` 型密度场按 Ink 的 step 沿视线步进，
    受光介质按 Ink `volumeLighting` 计算 ambient + 点光/聚光（smoothstep 锥角、(1−r/R)²、HG 相位，无阴影），都按 Ink 机位在 sRGB 值上烘焙进 splat 颜色
@@ -81,7 +84,7 @@ GDGS 1.4–1.9 ms，Ink-native 约 1.0 ms（两次运行）。RTX 4070 SUPER 上
 - cabinet 的玻璃罩、光柱、烟是 Ink 的选择性透明/非实心渲染，Godot 里偏亮偏实。
 - water-garden 池水反射（`world.reflections`/`water`）、轮廓线、Ink 的 ramp-aware dither 未移植；Godot 用通用 Bayer dither。
 - fourth-gate、gear-lantern、cabinet 的动画只导出 3 s（90 帧）往返播放，不是 Ink 的完整周期。
-- s06/s07 的降水在 Ink 中还受风场（`precipitation.pose`）影响；Godot 用基础 kind 2/15 公式，无风偏；遮挡用高度图近似，不是 Ink 的逐路径遮挡测试。
+- 降水：风是全场均匀风（Ink 有局部风场与逐段漂移积分），遮挡用高度图近似（Ink 是逐路径遮挡测试）。
 
 ## 新视角
 `--capture <dir> --views` 额外拍侧面（90°）、背面（180°）、俯视。10 个场景从新视角看都是完整 3D（背面、侧面都有 splat），不是只为单机位烘的薄壳。
