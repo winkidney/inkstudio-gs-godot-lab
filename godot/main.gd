@@ -155,6 +155,9 @@ func _show(i: int) -> void:
 	if style.get("sprites") is Dictionary:
 		sprites = _sprite_mesh(dir, style["sprites"])
 		sub.add_child(sprites)
+	# Sky/media first: splat materials built below copy these parameters.
+	var bg: Array = style.get("bg", [0, 0, 0])
+	_setup_sky(Color8(int(bg[0]), int(bg[1]), int(bg[2])))
 	if moving:
 		moving.queue_free()
 		moving = null
@@ -175,8 +178,6 @@ func _show(i: int) -> void:
 		dyn_nodes.assign(built[0])
 		dyn_frames = built[1]
 	_apply_renderer()
-	var bg: Array = style.get("bg", [0, 0, 0])
-	_setup_sky(Color8(int(bg[0]), int(bg[1]), int(bg[2])))
 	pixel = pixel_override if pixel_override > 0 else int(style.get("pixel", 3))
 	_apply_pixel()
 	var pal: Array = style.get("pal", [])
@@ -305,6 +306,10 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int) -
 		mm.buffer = bufs[0]
 		var mat := ShaderMaterial.new()
 		mat.shader = load(shaders[g])
+		# Native rows carry unfogged colours (dyn rows always do): apply the media live per splat.
+		_apply_media(mat)
+		mat.set_shader_parameter("live_media", media_params.get("media_n", 0) > 0 or media_params.get("has_field", false))
+		media_mats.append(mat)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = mat
@@ -331,54 +336,63 @@ func _apply_renderer() -> void:
 	if label:
 		label.text = label.text.get_slice("  ·  ", 0) + "  ·  " + renderer
 
+## Sky + media parameters for the current scene, in sRGB values like the exporter's fog bake.
+## Applied to the sky and to every Ink-native splat material (see ink_media.gdshaderinc).
+var media_params: Dictionary = {}
+var media_mats: Array[ShaderMaterial] = []
+
 func _setup_sky(bg: Color) -> void:
-	sky_mat.set_shader_parameter("bg", _lin(bg))
+	var p := {}
+	p["bg"] = Vector3(bg.r, bg.g, bg.b)
 	var bd = style.get("backdrop")
-	sky_mat.set_shader_parameter("has_backdrop", bd is Dictionary)
+	p["has_backdrop"] = bd is Dictionary
+	var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
 	if bd is Dictionary:
-		var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
 		var img := Image.create_from_data(int(bd["w"]), int(bd["h"]), false, Image.FORMAT_RGB8,
 			FileAccess.get_file_as_bytes(dir + "/backdrop.rgb"))
-		sky_mat.set_shader_parameter("backdrop", ImageTexture.create_from_image(img))
+		p["backdrop"] = ImageTexture.create_from_image(img)
 	var sky = style.get("sky")
-	sky_mat.set_shader_parameter("has_gradient", sky is Dictionary)
+	p["has_gradient"] = sky is Dictionary
 	if sky is Dictionary:
-		sky_mat.set_shader_parameter("zenith", _lin(Color.html(sky["zenith"])))
-		sky_mat.set_shader_parameter("horizon", _lin(Color.html(sky["horizon"])))
-		sky_mat.set_shader_parameter("ground", _lin(Color.html(sky["ground"])))
-	var media: Array = []
-	sky_mat.set_shader_parameter("has_field", false)
-	spot_tracks.clear()
-	var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
-	for m in style.get("media", []):
-		if m.get("type", "") == "field":
-			_setup_field(dir, m)
-		else:
-			media.append(m)
+		for k in ["zenith", "horizon", "ground"]:
+			var c := Color.html(sky[k])
+			p[k] = Vector3(c.r, c.g, c.b)
 	var a := PackedVector4Array()
-	var c := PackedVector3Array()
+	var col := PackedVector3Array()
 	var lo := PackedVector3Array()
 	var hi := PackedVector3Array()
-	for i in 4:
-		if i < media.size():
-			var m: Dictionary = media[i]
+	var slabs := 0
+	p["has_field"] = false
+	p["light_n"] = 0
+	spot_tracks.clear()
+	for m in style.get("media", []):
+		if m.get("type", "") == "field":
+			_field_params(p, dir, m)
+		elif slabs < 4:
+			slabs += 1
 			a.append(Vector4(m["density"], m["near"], m["far"], 0.0))
-			var mc: Array = m["color"]
-			c.append(_lin(Color(mc[0], mc[1], mc[2])))
+			col.append(Vector3(m["color"][0], m["color"][1], m["color"][2]))
 			lo.append(Vector3(m["lo"][0], m["lo"][1], m["lo"][2]))
 			hi.append(Vector3(m["hi"][0], m["hi"][1], m["hi"][2]))
-		else:
-			a.append(Vector4.ZERO)
-			c.append(Vector3.ZERO)
-			lo.append(Vector3.ZERO)
-			hi.append(Vector3.ZERO)
-	sky_mat.set_shader_parameter("media_n", mini(media.size(), 4))
-	sky_mat.set_shader_parameter("media_a", a)
-	sky_mat.set_shader_parameter("media_color", c)
-	sky_mat.set_shader_parameter("media_lo", lo)
-	sky_mat.set_shader_parameter("media_hi", hi)
+	while a.size() < 4:
+		a.append(Vector4.ZERO)
+		col.append(Vector3.ZERO)
+		lo.append(Vector3.ZERO)
+		hi.append(Vector3.ZERO)
+	p["media_n"] = slabs
+	p["media_a"] = a
+	p["media_color"] = col
+	p["media_lo"] = lo
+	p["media_hi"] = hi
+	media_params = p
+	media_mats = [sky_mat]
+	_apply_media(sky_mat)
 
-func _setup_field(dir: String, m: Dictionary) -> void:
+func _apply_media(mat: ShaderMaterial) -> void:
+	for k in media_params:
+		mat.set_shader_parameter(k, media_params[k])
+
+func _field_params(p: Dictionary, dir: String, m: Dictionary) -> void:
 	var dims: Array = m["dims"]
 	var nx := int(dims[0])
 	var ny := int(dims[1])
@@ -389,51 +403,48 @@ func _setup_field(dir: String, m: Dictionary) -> void:
 		slices.append(Image.create_from_data(nx, ny, false, Image.FORMAT_RF, bytes.slice(z * nx * ny * 4, (z + 1) * nx * ny * 4)))
 	var tex := ImageTexture3D.new()
 	tex.create(Image.FORMAT_RF, nx, ny, nz, false, slices)
-	var mc: Array = m["color"]
-	sky_mat.set_shader_parameter("has_field", true)
-	sky_mat.set_shader_parameter("field_tex", tex)
-	sky_mat.set_shader_parameter("field_lo", Vector3(m["lo"][0], m["lo"][1], m["lo"][2]))
-	sky_mat.set_shader_parameter("field_hi", Vector3(m["hi"][0], m["hi"][1], m["hi"][2]))
-	sky_mat.set_shader_parameter("field_density", float(m["density"]))
-	sky_mat.set_shader_parameter("field_step", float(m.get("step", 0.3)))
-	sky_mat.set_shader_parameter("field_color", _lin(Color(mc[0], mc[1], mc[2])))
+	p["has_field"] = true
+	p["field_tex"] = tex
+	p["field_lo"] = Vector3(m["lo"][0], m["lo"][1], m["lo"][2])
+	p["field_hi"] = Vector3(m["hi"][0], m["hi"][1], m["hi"][2])
+	p["field_density"] = float(m["density"])
+	p["field_step"] = float(m.get("step", 0.3))
+	p["field_color"] = Vector3(m["color"][0], m["color"][1], m["color"][2])
+	p["field_lit"] = m.get("lit", false)
+	p["field_aniso"] = float(m.get("anisotropy", 0.0))
+	p["field_ambient"] = 0.25
 	var vl = style.get("volumeLights")
-	sky_mat.set_shader_parameter("field_lit", m.get("lit", false))
-	sky_mat.set_shader_parameter("field_ambient", 0.25)
-	sky_mat.set_shader_parameter("light_n", 0)
-	sky_mat.set_shader_parameter("field_aniso", float(m.get("anisotropy", 0.0)))
-	spot_tracks.clear()
-	if vl is Dictionary:
-		sky_mat.set_shader_parameter("field_ambient", float(vl["ambient"]))
-		var pos := PackedVector4Array()
-		var col := PackedVector4Array()
-		var sdir := PackedVector4Array()
-		var scos := PackedVector2Array()
-		var lights: Array = vl["lights"]
-		for i in 4:
-			if i < lights.size():
-				var L: Dictionary = lights[i]
-				var c := Color(L["rgb"][0], L["rgb"][1], L["rgb"][2]).srgb_to_linear()
-				pos.append(Vector4(L["at"][0], L["at"][1], L["at"][2], L["radius"]))
-				col.append(Vector4(c.r, c.g, c.b, L["intensity"]))
-				if L.has("dir"):
-					sdir.append(Vector4(L["dir"][0], L["dir"][1], L["dir"][2], 1.0))
-					scos.append(Vector2(L["innerCos"], L["outerCos"]))
-					if L.get("dirTrack") is Array:
-						spot_tracks.append([i, PackedFloat32Array(L["dirTrack"])])
-				else:
-					sdir.append(Vector4.ZERO)
-					scos.append(Vector2.ZERO)
+	if not vl is Dictionary:
+		return
+	p["field_ambient"] = float(vl["ambient"])
+	var pos := PackedVector4Array()
+	var col := PackedVector4Array()
+	var sdir := PackedVector4Array()
+	var scos := PackedVector2Array()
+	var lights: Array = vl["lights"]
+	for i in 4:
+		if i < lights.size():
+			var L: Dictionary = lights[i]
+			pos.append(Vector4(L["at"][0], L["at"][1], L["at"][2], L["radius"]))
+			col.append(Vector4(L["rgb"][0], L["rgb"][1], L["rgb"][2], L["intensity"]))
+			if L.has("dir"):
+				sdir.append(Vector4(L["dir"][0], L["dir"][1], L["dir"][2], 1.0))
+				scos.append(Vector2(L["innerCos"], L["outerCos"]))
+				if L.get("dirTrack") is Array:
+					spot_tracks.append([i, PackedFloat32Array(L["dirTrack"])])
 			else:
-				pos.append(Vector4.ZERO)
-				col.append(Vector4.ZERO)
 				sdir.append(Vector4.ZERO)
 				scos.append(Vector2.ZERO)
-		sky_mat.set_shader_parameter("light_n", mini(lights.size(), 4))
-		sky_mat.set_shader_parameter("light_pos", pos)
-		sky_mat.set_shader_parameter("light_col", col)
-		sky_mat.set_shader_parameter("spot_dir", sdir)
-		sky_mat.set_shader_parameter("spot_cos", scos)
+		else:
+			pos.append(Vector4.ZERO)
+			col.append(Vector4.ZERO)
+			sdir.append(Vector4.ZERO)
+			scos.append(Vector2.ZERO)
+	p["light_n"] = mini(lights.size(), 4)
+	p["light_pos"] = pos
+	p["light_col"] = col
+	p["spot_dir"] = sdir
+	p["spot_cos"] = scos
 
 ## Sky shaders work in linear light; Ink colours are sRGB.
 func _lin(c: Color) -> Vector3:
@@ -500,12 +511,14 @@ func _process(delta: float) -> void:
 	_place_camera(elapsed)
 	if not spot_tracks.is_empty() and capture_dir == "":
 		# Sweep spot beams (lighthouse) along the exported 30 fps direction track.
-		var sdir: PackedVector4Array = sky_mat.get_shader_parameter("spot_dir")
+		var sdir: PackedVector4Array = media_params["spot_dir"]
 		for tr in spot_tracks:
 			var d: PackedFloat32Array = tr[1]
 			var o := (int(elapsed * 30.0) % (d.size() / 3)) * 3
 			sdir[tr[0]] = Vector4(d[o], d[o + 1], d[o + 2], 1.0)
-		sky_mat.set_shader_parameter("spot_dir", sdir)
+		media_params["spot_dir"] = sdir
+		for mat in media_mats:
+			mat.set_shader_parameter("spot_dir", sdir)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:
@@ -564,6 +577,16 @@ func _capture_all() -> void:
 			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s-raw.png" % [capture_dir, scenes[i]])
 		post.set_shader_parameter("enabled", true)
+		if OS.get_cmdline_user_args().has("--views"):
+			# Novel views: how the authored-for-one-camera scene holds up from the side, back and above.
+			for v in [[PI * 0.5, 0.0, "side"], [PI, 0.0, "back"], [0.0, 0.9, "top"]]:
+				user_yaw = v[0]
+				user_pitch = v[1]
+				for f in 6:
+					await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s/%s-%s.png" % [capture_dir, scenes[i], v[2]])
+			user_yaw = 0.0
+			user_pitch = 0.0
 	get_tree().quit()
 
 ## --tour [seconds]: orbit through every scene once, then quit (pair with --write-movie).

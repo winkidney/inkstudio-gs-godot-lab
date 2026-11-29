@@ -13,7 +13,9 @@
    受光介质按 Ink `volumeLighting` 计算 ambient + 点光/聚光（smoothstep 锥角、(1−r/R)²、HG 相位，无阴影），都按 Ink 机位在 sRGB 值上烘焙进 splat 颜色
    （线性空间积分对 Ink 的匹配更差：s05 0.48 vs 0.81）。
    背景：默认用 Ink 渲染"空 world"（count=0）得到的天空/雨幕/雾带图 `backdrop.rgb`，天空着色器按 SCREEN_UV 贴（屏幕锁定）；
-   有体积光的场景（s05）改用 `ink_sky.gdshader` 实时步进 field 3D 网格 `fieldN.bin` + 灯光，聚光方向按 4 s 轨迹扫动。
+   有体积光的场景（s05）改用实时步进 field 3D 网格 `fieldN.bin` + 灯光，聚光方向按 4 s 轨迹扫动。
+   介质计算在 `ink_media.gdshaderinc` 中与导出器 `fogAt()` 一一对应（sRGB 值域，最后转线性），天空与 Ink-native splat 共用。
+   GDGS 路径用烘焙色；native 路径存未烘焙色（`native.bin`），逐 splat 实时计算，因此环绕/新视角下雾是正确的（见 `--views` 截图）。
 7. `--dyn-frames N`：从 `--t` 起再模拟 N 帧，被 anim 系统改写的行（fourth-gate 的 24-cell、gear-lantern 轨迹线、cabinet 小兽）从 PLY 移出，
    逐帧存 `dyn.bin`，Godot 每帧切换 MultiMesh buffer 播放（30 fps 循环）。
 8. `world.cameraRig`（gear-lantern）导出 8 s 相机轨迹，动画模式下回放，代替通用环绕。
@@ -57,13 +59,16 @@ s06/s07/s08 有动画，截图时刻与 Ink 参考帧不同，分数偏低是预
 结论：Ink 的实心 splat 是硬边的，用深度测试 + alpha scissor 的 MultiMesh 就能得到与排序式 3DGS（GDGS）同等的画面，且多数场景更快；GDGS 的优势在软/半透明内容和标准 3DGS 生态。
 
 ## 已知差异
-- 雾/体积光对 splat 是按作者机位烘焙的：环绕或运镜时略不匹配；背景图屏幕锁定，环绕时不随视角变化。
+- GDGS 路径的雾/体积光按作者机位烘焙：环绕或新视角下出现斑块（s05 侧/背/俯视明显）；native 渲染器实时计算无此问题。背景图屏幕锁定，环绕时不随视角变化。
 - 体积光不含阴影（Ink 的 occluder）和 cookie；s05 的光束在 splat 上冻结在导出时刻，只有背景部分在扫动。
 - cabinet（0.75）：Ink 的逐 splat 像素图案（`pix`/`pats`/`fine`）、玻璃选择性透明和光柱未移植；离线扫描抖动强度确认不是抖动造成的差距。
 - cabinet 的玻璃罩、光柱、烟是 Ink 的选择性透明/非实心渲染，Godot 里偏亮偏实。
 - water-garden 池水反射（`world.reflections`/`water`）、轮廓线、Ink 的 ramp-aware dither 未移植；Godot 用通用 Bayer dither。
 - fourth-gate 齿轮盘面的同心环不是 splat（Ink 曲线渲染），未移植。动态帧为 3 s 循环，循环点可能跳变。
 - s06/s07 的降水在 Ink 中还受风场 `precipitation.pose` 影响；Godot 用基础 kind 2/15 公式，无风偏。
+
+## 新视角
+`--capture <dir> --views` 额外拍侧面（90°）、背面（180°）、俯视。10 个场景从新视角看都是完整 3D（背面、侧面都有 splat），不是只为单机位烘的薄壳。
 
 ## 验证方式
 - `godot --path godot -- --selftest`：逐场景模拟全部快捷键（P/O/R/↑/↓/→），断言渲染器可见性与后处理状态。

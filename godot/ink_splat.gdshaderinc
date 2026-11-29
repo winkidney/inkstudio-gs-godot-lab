@@ -2,14 +2,25 @@
 // Instance basis = world covariance (symmetric), origin = centre, COLOR = (sRGB, density / 4).
 // The vertex stage projects the covariance with the perspective Jacobian (EWA, +0.3 px² low-pass like
 // 3DGS) and stretches the quad to ±3σ along the screen-space eigenvectors.
+#include "res://ink_media.gdshaderinc"
+
+// Live media per splat (view-correct fog/mist); off when the colours were baked by the exporter.
+uniform bool live_media = false;
 varying vec2 v_q;
 varying float v_density;
+varying vec4 v_fog;
 
 void vertex() {
 	vec3 p = MODEL_MATRIX[3].xyz;
 	vec4 pc = VIEW_MATRIX * vec4(p, 1.0);
 	v_q = vec2(0.0);
 	v_density = COLOR.a * 4.0;
+	v_fog = vec4(0.0, 0.0, 0.0, 1.0);
+	if (live_media) {
+		vec3 eye = CAMERA_POSITION_WORLD;
+		float dist = length(p - eye);
+		v_fog = ink_media(eye, (p - eye) / max(dist, 1e-4), dist, 48.0);
+	}
 	vec4 centre = PROJECTION_MATRIX * pc;
 	// Cull like 3DGS: centre behind the camera or outside 1.3x the frustum. Without this, huge
 	// near-camera rows (lighthouse-mist's water) cover the screen.
@@ -46,7 +57,7 @@ float ink_coverage() {
 	return v_density >= 1.0 ? 0.99 * smoothstep(0.38, 0.62, g) : min(0.99, g);
 }
 
-// Ink colours are sRGB; spatial ALBEDO is linear.
+// Ink colours are sRGB (fog is blended there, like the exporter); spatial ALBEDO is linear.
 vec3 ink_albedo(vec3 c) {
-	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+	return ink_srgb_to_linear(c * v_fog.a + v_fog.rgb);
 }

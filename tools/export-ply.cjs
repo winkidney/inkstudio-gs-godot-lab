@@ -263,6 +263,7 @@ for (let i = 0; i < n; i++) {
       Math.max(Math.sqrt(Math.max(d[o + 8], 0)), MIN_SIGMA));
     continue;
   }
+  const raw = rgb;
   if (media.length) {
     const f = fogAt([d[o], d[o + 1], d[o + 2]]);
     if (f.col) rgb = rgb.map((c, k) => c * f.trans + f.col[k]);
@@ -273,7 +274,8 @@ for (let i = 0; i < n; i++) {
     (rgb[0] - 0.5) / SH0, (rgb[1] - 0.5) / SH0, (rgb[2] - 0.5) / SH0,
     Math.log(alpha / (1 - alpha)),
     Math.log(sig[0]), Math.log(sig[1]), Math.log(sig[2]), q[0], q[1], q[2], q[3]];
-  native.push(d[o], d[o + 1], d[o + 2], density, rgb[0], rgb[1], rgb[2],
+  // Native rows keep the unfogged colour: the Godot splat shader applies the media live (view-correct).
+  native.push(d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
     d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind);
   for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], d[o + k]); hi[k] = Math.max(hi[k], d[o + k]); }
   // GDGS recentres every cloud on its float32 mean at import; keep the mean so Godot can undo it.
