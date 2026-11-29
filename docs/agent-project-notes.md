@@ -10,7 +10,10 @@
 5. 运动类型 2（雨丝下落）/3（烟、火星上升）/15（雪、叶飘落）的行不进 PLY，写入 `motion.bin`，
    Godot 用 MultiMesh + `ink_motion.gdshader` 逐字复现 `cli/render.js` 中的公式，实时动画（时间偏移 = 导出时刻）。
 6. `world.atmosphere`：`fog` 型均匀介质按 `T = exp(-density·L)`、`field` 型密度场按 Ink 的 step 沿视线步进（受光场只计 `volumeLighting.ambient`），
-   都按 Ink 机位烘焙进 splat 颜色；背景由 `ink_sky.gdshader` 实时计算（field 先采样成 3D 网格 `fieldN.bin`），并叠加 `skyEnvironment.defaults` 渐变。
+   受光介质按 Ink `volumeLighting` 计算 ambient + 点光/聚光（smoothstep 锥角、(1−r/R)²、HG 相位，无阴影），都按 Ink 机位在 sRGB 值上烘焙进 splat 颜色
+   （线性空间积分对 Ink 的匹配更差：s05 0.48 vs 0.81）。
+   背景：默认用 Ink 渲染"空 world"（count=0）得到的天空/雨幕/雾带图 `backdrop.rgb`，天空着色器按 SCREEN_UV 贴（屏幕锁定）；
+   有体积光的场景（s05）改用 `ink_sky.gdshader` 实时步进 field 3D 网格 `fieldN.bin` + 灯光，聚光方向按 4 s 轨迹扫动。
 7. `--dyn-frames N`：从 `--t` 起再模拟 N 帧，被 anim 系统改写的行（fourth-gate 的 24-cell、gear-lantern 轨迹线、cabinet 小兽）从 PLY 移出，
    逐帧存 `dyn.bin`，Godot 每帧切换 MultiMesh buffer 播放（30 fps 循环）。
 8. `world.cameraRig`（gear-lantern）导出 8 s 相机轨迹，动画模式下回放，代替通用环绕。
@@ -39,23 +42,24 @@ GPU：`--bench` 测得的 splat 视口渲染时间，120 帧均值；GDGS 数值
 
 | 场景 | 静态 splats | 运动粒子 | match32 GDGS | match32 native | GPU ms GDGS | GPU ms native |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| s01 flooded-shrine | 17,675 | 0 | 0.944 | 0.941 | 0.20 | 0.10 |
-| s02 water-garden | 32,252 | 0 | 0.898 | 0.915 | 0.85 | 0.36 |
-| s03 wet-spillway | 48,865 | 0 | 0.940 | 0.938 | 2.26 | 0.87 |
-| s04 rooms-and-caves | 23,554 | 0 | 0.956 | 0.961 | 1.17 | 0.85 |
-| s05 lighthouse-mist | 100,171 | 0 | 0.755 | 0.755 | 2.69 | 2.94 |
-| s06 lantern-squall | 130,953 | 1,700 | 0.759 | 0.766 | 1.91 | 2.78 |
-| s07 rain-cistern | 93,063 | 850 | 0.697 | 0.701 | 2.75 | 0.76 |
-| s08 fourth-gate | 22,802 (+787 dyn) | 0 | 0.861 | 0.861 | 3.27 | 2.31 |
-| s09 gear-lantern | 20,841 (+44 dyn) | 0 | 0.957 | 0.959 | 2.64 | 0.88 |
-| s10 cabinet | 75,917 (+40 dyn) | 0 | 0.750 | 0.747 | 1.37 | 1.77 |
+| s01 flooded-shrine | 17,675 | 0 | 0.944 | 0.941 | 0.20 | 0.09 |
+| s02 water-garden | 32,252 | 0 | 0.897 | 0.915 | 0.78 | 0.37 |
+| s03 wet-spillway | 48,865 | 0 | 0.940 | 0.938 | 2.69 | 0.80 |
+| s04 rooms-and-caves | 23,554 | 0 | 0.956 | 0.961 | 2.44 | 0.70 |
+| s05 lighthouse-mist | 100,171 | 0 | 0.813 | 0.815 | 4.17 | 2.34 |
+| s06 lantern-squall | 130,953 | 1,700 | 0.861 | 0.864 | 0.76 | 2.66 |
+| s07 rain-cistern | 93,063 | 850 | 0.892 | 0.897 | 2.12 | 1.77 |
+| s08 fourth-gate | 22,802 (+787 dyn) | 0 | 0.861 | 0.861 | 2.68 | 2.75 |
+| s09 gear-lantern | 20,841 (+44 dyn) | 0 | 0.957 | 0.959 | 3.14 | 0.86 |
+| s10 cabinet | 75,917 (+40 dyn) | 0 | 0.750 | 0.747 | 1.38 | 1.96 |
 
 s06/s07/s08 有动画，截图时刻与 Ink 参考帧不同，分数偏低是预期的。
 结论：Ink 的实心 splat 是硬边的，用深度测试 + alpha scissor 的 MultiMesh 就能得到与排序式 3DGS（GDGS）同等的画面，且多数场景更快；GDGS 的优势在软/半透明内容和标准 3DGS 生态。
 
 ## 已知差异
-- lighthouse-mist：field 雾已移植，但灯塔光束与灯光的内散射（`volumeLighting` 的 points/spots）未移植；雾按作者机位烘焙，环绕时略不匹配。
-- rain-cistern 背景：Ink 的雨幕/天气渲染（weatherBinding、降水覆盖）让天空偏亮，Godot 里仍是深色 bg。
+- 雾/体积光对 splat 是按作者机位烘焙的：环绕或运镜时略不匹配；背景图屏幕锁定，环绕时不随视角变化。
+- 体积光不含阴影（Ink 的 occluder）和 cookie；s05 的光束在 splat 上冻结在导出时刻，只有背景部分在扫动。
+- cabinet（0.75）：Ink 的逐 splat 像素图案（`pix`/`pats`/`fine`）、玻璃选择性透明和光柱未移植；离线扫描抖动强度确认不是抖动造成的差距。
 - cabinet 的玻璃罩、光柱、烟是 Ink 的选择性透明/非实心渲染，Godot 里偏亮偏实。
 - water-garden 池水反射（`world.reflections`/`water`）、轮廓线、Ink 的 ramp-aware dither 未移植；Godot 用通用 Bayer dither。
 - fourth-gate 齿轮盘面的同心环不是 splat（Ink 曲线渲染），未移植。动态帧为 3 s 循环，循环点可能跳变。
