@@ -144,16 +144,6 @@ func _show(i: int) -> void:
 	splat = ClassDB.instantiate("GaussianSplatNode") if ClassDB.class_exists("GaussianSplatNode") else load("res://addons/gdgs/runtime/nodes/gaussian_splat_node.gd").new()
 	splat.set("gaussian", res)
 	sub.add_child(splat)
-	if OS.get_cmdline_user_args().has("--markers"):
-		var b: Array = style.get("bounds", [[0,0,0],[0,0,0]])
-		for corner in [Vector3(b[0][0], b[0][1], b[0][2]), Vector3(b[1][0], b[0][1], b[0][2]), Vector3(b[0][0], b[0][1], b[1][2]), Vector3(b[1][0], b[0][1], b[1][2]), Vector3(b[0][0], b[1][1], b[0][2])]:
-			var m := MeshInstance3D.new()
-			var sm := SphereMesh.new()
-			sm.radius = 0.15
-			sm.height = 0.3
-			m.mesh = sm
-			m.position = corner
-			sub.add_child(m)
 	# GDGS rotates identity nodes 180° about Z for COLMAP captures; Ink data is already Y-up.
 	var ctr: Array = style.get("center", [0, 0, 0])
 	splat.transform = Transform3D(Basis.IDENTITY, Vector3(ctr[0], ctr[1], ctr[2]))
@@ -480,11 +470,6 @@ func _field_params(p: Dictionary, dir: String, m: Dictionary) -> void:
 	p["light_col"] = col
 	p["spot_dir"] = sdir
 	p["spot_cos"] = scos
-
-## Sky shaders work in linear light; Ink colours are sRGB.
-func _lin(c: Color) -> Vector3:
-	var l := c.srgb_to_linear()
-	return Vector3(l.r, l.g, l.b)
 
 func _apply_pixel() -> void:
 	var size := Vector2i(maxi(1, WIN.x / pixel), maxi(1, WIN.y / pixel))
