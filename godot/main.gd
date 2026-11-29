@@ -466,6 +466,8 @@ func _apply_renderer() -> void:
 			lines_mat.set_shader_parameter("lit_at", float(si["litAt"]))
 			lines_mat.set_shader_parameter("silhouette_color", Vector3(si["color"][0], si["color"][1], si["color"][2]))
 	RenderingServer.global_shader_parameter_set("ink_srgb_space", native)
+	if cam:
+		_place_camera(elapsed)
 	if splat:
 		splat.visible = not native
 	for node in native_nodes:
@@ -621,7 +623,13 @@ func _place_camera(t: float) -> void:
 	eye = target + off * user_zoom
 	cam.fov = fov
 	cam.far = 500.0
-	if c.get("ortho", false):
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	if c.get("ortho", false) and renderer == "native":
+		# The native splat shader handles a true orthographic projection, like Ink.
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.size = float(c.get("size", 10.0)) * user_zoom
+		cam.far = (eye - target).length() * 2.0 + 100.0
+	elif c.get("ortho", false):
 		# GDGS projects splats with a perspective Jacobian only, so an orthographic Camera3D
 		# draws nothing. Emulate Ink's ortho view with a distant telephoto of the same height.
 		var k := 5.0  # keeps fov above Camera3D's 1° floor
@@ -841,6 +849,7 @@ func _selftest() -> void:
 				await RenderingServer.frame_post_draw
 		var before := cam.global_position
 		var fov0 := cam.fov
+		var size0 := cam.size
 		var drag := InputEventMouseMotion.new()
 		drag.button_mask = MOUSE_BUTTON_MASK_LEFT
 		drag.relative = Vector2(60, 20)
@@ -858,7 +867,7 @@ func _selftest() -> void:
 		assert(cam.global_position.distance_to(before) > 0.01)
 		if style["camera"].get("ortho", false):
 			# Emulated ortho zooms through the fov (the review caught this cancelling out).
-			assert(absf(cam.fov - fov0) > 1e-3)
+			assert(absf(cam.fov - fov0) > 1e-3 or absf(cam.size - size0) > 1e-3)
 		assert(not orbit)
 		var reset := InputEventKey.new()
 		reset.keycode = KEY_F

@@ -91,8 +91,10 @@ void vertex() {
 		mat3 sc = w * cov * transpose(w);
 		float d = -pc.z;
 		vec2 f = vec2(PROJECTION_MATRIX[0][0], PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE * 0.5;
-		vec3 j0 = vec3(f.x / d, 0.0, f.x * pc.x / (d * d));
-		vec3 j1 = vec3(0.0, f.y / d, f.y * pc.y / (d * d));
+		// Orthographic cameras (Ink dioramas like water-garden) have no depth terms in the Jacobian.
+		bool ortho = PROJECTION_MATRIX[3][3] > 0.5;
+		vec3 j0 = ortho ? vec3(f.x, 0.0, 0.0) : vec3(f.x / d, 0.0, f.x * pc.x / (d * d));
+		vec3 j1 = ortho ? vec3(0.0, f.y, 0.0) : vec3(0.0, f.y / d, f.y * pc.y / (d * d));
 		float a = dot(j0, sc * j0) + 0.15;
 		float b = dot(j0, sc * j1);
 		float c = dot(j1, sc * j1) + 0.15;
