@@ -271,14 +271,48 @@ const reflOf = new Map();
 function hexRgb0(h) { return [1, 3, 5].map(k => parseInt(String(h).slice(k, k + 2), 16) / 255); }
 // A compact recipe and receiving geometry, not sampled ripple frames. Godot
 // derives contacts from the native emitters and weather that already move rain.
+const rainCoatOf = new Map();
+const rainOpticalRows = [];
+// The normal occupies two float components, leaving a stable optical-row ID
+// in custom.z. It travels with the splat when the transparent group is sorted.
+function octNormal(x, y, z) {
+  const inv = 1 / (Math.abs(x) + Math.abs(y) + Math.abs(z));
+  const a = x * inv, b = y * inv;
+  return z < 0 ? [(1 - Math.abs(b)) * (a < 0 ? -1 : 1),
+    (1 - Math.abs(a)) * (b < 0 ? -1 : 1)] : [a, b];
+}
 const rainRipple = scene.id === 'rain-cistern' && !SOFT ? (() => {
   const water = world.surfaces.findIndex(s => s.settings.rainRipple);
   const pool = world.surfaces[water]?.settings.rainRipple;
   const slot = reflOf.get(water + 1);
-  const { receivers, maxSources, ringLife, ripple } = require('../vendor/ink-studio/cli/rain-impacts.js').settings(world.rainImpacts);
-  return { pool, slot, maxSources, ringLife, ripple,
-    rain: world.precipitation.rain ?? 1,
-    receivers: receivers.map(({ paths, ...receiver }) => receiver) };
+  const { receivers, maxSources, lookback, ringLife, ripple, paving, runoff } =
+    require('../vendor/ink-studio/cli/rain-impacts.js').settings(world.rainImpacts);
+  const coats = [];
+  world.surfaces.forEach(({ settings }, index) => {
+    const effects = Object.values(settings.layers ?? {}).filter(layer => layer.mask?.type === 'rainImpact');
+    if (!effects.length) return;
+    const coat = {};
+    for (const layer of effects) {
+      const { channel, receiver } = layer.mask;
+      // The rain-cistern authors flat directional colour coats, first wetting
+      // the stone and then painting bright splashes over it.
+      if (layer.type !== 'directionalColor' || layer.crossColor !== layer.color || (layer.steps ?? settings.steps ?? 0) ||
+          coat[channel] || !receivers.some(r => r.id === receiver && r.kind === (channel === 'runoff' ? 'roof' : 'paving')))
+        throw new Error('Unsupported rain-cistern impact coat');
+      coat[channel] = [...hexRgb0(layer.color), layer.strength ?? 1];
+    }
+    coats.push(coat);
+    rainCoatOf.set(index + 1, coats.length);
+  });
+  const waterSurface = world.surfaces[water];
+  const layer = Object.values(waterSurface.settings.layers).find(layer => layer.type === 'specular');
+  const specular = layer && (() => {
+    const rough = Array.isArray(layer.roughness) ? layer.roughness : [layer.roughness, layer.roughness];
+    return { file:'rain-optical.bin', color:hexRgb0(layer.color), light:waterSurface.light,
+      params:[...rough, layer.rotation ?? 0, layer.strength ?? 1], shadow:layer.shadow !== false };
+  })();
+  return { pool, slot, maxSources, lookback, ringLife, ripple, paving, runoff, receivers, coats, specular,
+    rain: world.precipitation.rain ?? 1 };
 })() : null;
 // Skinned rows (kinds 12/13) in rest pose with bone indices: drawn by the Godot splat shader in both
 // renderers so the creatures animate; they are left out of the PLY.
@@ -467,10 +501,22 @@ for (let i = 0; i < n; i++) {
       rest[o + 4], rest[o + 5], rest[o + 6], rest[o + 8], rest[o + 9], rest[o + 10], restKind + nativeFlags, rest[o + 12], rest[o + 13], rest[o + 14]);
     continue;
   }
-  const sd = world.surfaceData, ri = sd ? reflOf.get(Math.round(sd[i * 8])) : undefined;
-  if (ri !== undefined) // custom xyz = surface normal, kind slot + 100·(layer+1) = reflection layer
+  const sd = world.surfaceData, si = sd ? Math.round(sd[i * 8]) : 0;
+  const ri = reflOf.get(si), rainCoat = rainCoatOf.get(si) ?? 0;
+  if (ri !== undefined || rainCoat) {
+    // custom xyz = surface normal. The three existing 1000-place flags use
+    // the low bits; fixed surface coat IDs start at 8000.
+    const packedKind = kind + nativeFlags + (ri === undefined ? 0 : 100 * (ri + 1)) + 8000 * rainCoat;
+    const offset = i * 8;
+    let surface = [sd[offset + 1], sd[offset + 2], sd[offset + 3]];
+    if (rainRipple?.specular && ri === rainRipple.slot) {
+      surface = [...octNormal(...surface), rainOpticalRows.length / 4];
+      rainOpticalRows.push(sd[offset + 5], sd[offset + 6], sd[offset + 7],
+        rainRipple.specular.shadow ? sd[offset + 4] : 1);
+    }
     native.push(d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
-      d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind + nativeFlags + 100 * (ri + 1), sd[i * 8 + 1], sd[i * 8 + 2], sd[i * 8 + 3]);
+      d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], packedKind, ...surface);
+  }
   else {
     let motionIndex = 0;
     if (LIVE_KINDS.has(kind)) {
@@ -520,6 +566,9 @@ fs.writeFileSync(path.join(outDir, 'scene.ply'), buf);
 // Sprite surfaces are pixel-art cards Ink places in 3D (garden turf, the gate's wheel, labels).
 // They are not splats; write the RGBA atlas and (x,y,z,u,v) triangle list for a Godot ArrayMesh.
 fs.writeFileSync(path.join(outDir, 'native.bin'), Buffer.from(Float32Array.from(native).buffer));
+if (rainRipple?.specular) {
+  fs.writeFileSync(path.join(outDir, rainRipple.specular.file), Buffer.from(Float32Array.from(rainOpticalRows).buffer));
+}
 if (gardenWater) {
   const { data } = gardenWater;
   fs.writeFileSync(path.join(outDir, 'water-columns.bin'), Buffer.from(data.buffer, data.byteOffset, data.byteLength));

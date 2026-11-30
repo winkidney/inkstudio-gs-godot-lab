@@ -7,9 +7,26 @@ const RainImpacts = require('../vendor/ink-studio/cli/rain-impacts.js');
 // Ink's compiled sky object exposes sampling but not its authored keys. Observe the
 // compile call through a scene-local toolkit copy; leave the pinned toolkit alone.
 function captureEnvironment(kit) {
-  const definitions = new WeakMap(), occluders = new WeakMap();
+  const definitions = new WeakMap(), occluders = new WeakMap(), modelBoxes = new WeakMap();
   const KIT = {
     ...kit.KIT,
+    sculpt(...args) {
+      const s = kit.KIT.sculpt(...args), box = s.box, model = s.modelSource;
+      const boxes = [];
+      s.box = (center, half, material, options) => {
+        const solid = box(center, half, material, options);
+        options ??= {};
+        if (!options.ghost && !options.neg && !options.hold && !options.ax && !solid.bump && !solid.k)
+          boxes.push({ center: center.slice(), half: half.slice(), corner: options.rd ?? 0 });
+        return solid;
+      };
+      s.modelSource = (...args) => {
+        const result = model(...args);
+        if (result?.field?.sdf) modelBoxes.set(result.field.sdf, boxes.slice());
+        return result;
+      };
+      return s;
+    },
     skyEnvironment: { ...kit.KIT.skyEnvironment, compile(definition) {
       const program = kit.KIT.skyEnvironment.compile(definition);
       if (program !== definition) definitions.set(program, definition);
@@ -21,7 +38,7 @@ function captureEnvironment(kit) {
       return query;
     } },
   };
-  return { kit: { ...kit, KIT }, definitions, occluders };
+  return { kit: { ...kit, KIT }, definitions, occluders, modelBoxes };
 }
 
 const channels = ['rain', 'snowfall', 'windX', 'windZ', 'overcast'];
@@ -100,7 +117,15 @@ function precipitationSdf(outDir, world, authoring, program, motion, stride) {
     lo[c] -= pad[c];
     hi[c] += pad[c];
   }
-  return { ...writeSdf(outDir, 'flight-sdf.bin', query, options, lo, hi, .085),
+  // Keep the sampled field for natural geometry. Also export the exact
+  // rounded boxes shaping authored roofs, since grazing drops can pass inside
+  // the awning by less than a voxel and must not reach the paving below.
+  const roofs = world.rainImpacts?.receivers?.filter(receiver => receiver.kind === 'roof') ?? [];
+  const roofBoxes = (authoring.modelBoxes.get(query.field) ?? []).filter(({ center:c, half:h }) =>
+    roofs.some(roof => Math.abs(c[1] - roof.y) <= h[1] + .25 &&
+      c[0] + h[0] >= roof.min[0] && c[0] - h[0] <= roof.max[0] &&
+      c[2] + h[2] >= roof.min[1] && c[2] - h[2] <= roof.max[1]));
+  return { ...writeSdf(outDir, 'flight-sdf.bin', query, options, lo, hi, .085), roofBoxes,
     segments: world.precipitation.flightSegments ?? 8 };
 }
 

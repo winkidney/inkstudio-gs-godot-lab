@@ -1039,14 +1039,15 @@ func _sort_soft() -> void:
 		for k in pos.size():
 			var p := pos[k]
 			var q := k * 20
-			var tag := int(buf[q + 19] + 0.5) % 1000
+			var packed_tag := int(buf[q + 19] + 0.5)
+			var tag := packed_tag % 1000
 			var kind := tag % 50
 			if is_skin and not skeleton.is_empty():
 				p = _bone_position(skeleton, int(buf[q + 16]), p).lerp(
 					_bone_position(skeleton, int(buf[q + 17]), p), buf[q + 18])
 				if kind == 13:
 					p = _sway(p, t, 1.0, 1.9, 0.022)
-			elif tag < 100 and not is_skin:
+			elif tag < 100 and packed_tag < 8000 and not is_skin:
 				var movement := int(buf[q + 16]) - 1
 				if movement >= 0 and movement * 4 + 3 < splat_motion.size():
 					p = _splat_position(p, movement * 4, kind, t)

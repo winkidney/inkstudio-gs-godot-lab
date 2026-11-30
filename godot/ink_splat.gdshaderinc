@@ -17,7 +17,7 @@ uniform vec3 refl_sky[4];
 uniform vec3 refl_horizon[4];
 uniform vec3 refl_ground[4];
 uniform vec4 refl_params[4]; // f0, power, strength, scene-sky flag
-varying vec4 v_refl;
+varying vec4 v_refl; // environment tint and mix, or rain-pool tangent and sun visibility
 #include "res://ink_rain_ripple.gdshaderinc"
 uniform vec4 water_wave = vec4(0.0, 0.49, 0.9, 48.0);
 uniform float water_footprint = 0.05;
@@ -58,13 +58,14 @@ void vertex() {
 	v_glass = mod(coverage_flags, 2.0);
 	v_continuous = mod(floor(coverage_flags / 2.0), 2.0);
 	v_pix_id = INSTANCE_CUSTOM.z;
+	int rain_coat = PROJECTION_MATRIX[3][3] < 0.5 ? int(coverage_flags / 8.0) - 1 : -1;
 	float flags = mod(INSTANCE_CUSTOM.w, 1000.0);
 	int refl = int(flags / 100.0 + 0.001) - 1; // +100·(layer+1) marks reflective rows
 	float kslot = mod(flags, 100.0);
 	float kind = mod(kslot, 50.0); // +50 marks glowing rows (Ink kind & 32)
 	bool glows = kslot >= 49.5;
 	float opacity = 1.0;
-	if (render_motion_rows > 0 && refl < 0 && kind != 12.0 && kind != 13.0) {
+	if (render_motion_rows > 0 && refl < 0 && rain_coat < 0 && kind != 12.0 && kind != 13.0) {
 		int i = int(INSTANCE_CUSTOM.x + 0.5) - 1;
 		if (i >= 0 && i < render_motion_rows) {
 			vec4 m = texelFetch(render_motion_table, ivec2(i % 256, i / 256), 0);
@@ -72,13 +73,19 @@ void vertex() {
 		}
 	}
 	v_refl = vec4(0.0);
-	v_ripple_layer = -1.0;
+	v_rain_layer = -2 - rain_coat;
 	v_ripple_ray_point = vec3(0.0);
+	if (rain_coat >= 0) {
+		v_ripple_surface = vec4(p, 3.0 * sqrt(cov[0].x + cov[1].y + cov[2].z));
+		v_ripple_n = normalize(INSTANCE_CUSTOM.xyz);
+		v_ripple_eye = CAMERA_POSITION_WORLD;
+	}
 	v_water_layer = -1;
 	v_water_normal = vec3(0.0, 1.0, 0.0);
 	v_water_center = p;
 	if (refl >= 0 && refl < refl_n) {
-		vec3 n = normalize(INSTANCE_CUSTOM.xyz);
+		bool has_rain_optics = rain_pool_has_optics && refl == rain_ripple_slot;
+		vec3 n = has_rain_optics ? ink_unpack_rain_normal(INSTANCE_CUSTOM.xy) : normalize(INSTANCE_CUSTOM.xyz);
 		if (refl_params[refl].w > 0.5) {
 			v_water_layer = refl;
 			v_water_normal = n;
@@ -86,7 +93,12 @@ void vertex() {
 			vec3 vv = PROJECTION_MATRIX[3][3] > 0.5 ? INV_VIEW_MATRIX[2].xyz : normalize(CAMERA_POSITION_WORLD - p);
 			v_refl = ink_reflection(refl, n, vv);
 			if (refl == rain_ripple_slot && PROJECTION_MATRIX[3][3] < 0.5) {
-				v_ripple_layer = float(refl);
+				v_rain_layer = refl;
+				// This branch recomputes reflection in the fragment, freeing its varying.
+				if (has_rain_optics) {
+					int optical_id = int(INSTANCE_CUSTOM.z + 0.5);
+					v_refl = texelFetch(rain_pool_optics, ivec2(optical_id % 256, optical_id / 256), 0);
+				}
 				v_ripple_surface = vec4(p, 3.0 * sqrt(cov[0].x + cov[1].y + cov[2].z));
 				v_ripple_n = n;
 				v_ripple_eye = CAMERA_POSITION_WORLD;
@@ -146,7 +158,7 @@ void vertex() {
 		vec2 e2 = vec2(-e1.y, e1.x);
 		vec2 q = VERTEX.xy * 6.0;
 		vec2 off = e1 * q.x * sqrt(l1) + e2 * q.y * sqrt(l2);
-		if (v_ripple_layer >= 0.0) {
+		if (v_rain_layer != -1) {
 			v_ripple_ray_point = p + (INV_VIEW_MATRIX[0].xyz * (off.x / f.x) + INV_VIEW_MATRIX[1].xyz * (off.y / f.y)) * d;
 			v_ripple_depth = d;
 		}
@@ -233,9 +245,9 @@ vec3 ink_water_color(vec3 c, vec2 uv, mat4 inv_proj, mat4 inv_view, out vec4 med
 // Ink colours are sRGB (fog is blended there, like the exporter); spatial ALBEDO is linear.
 vec3 ink_albedo(vec3 c, vec2 uv, mat4 inv_proj, mat4 inv_view) {
 	vec4 media = v_fog;
-	vec4 refl = v_refl;
-	if (v_ripple_layer >= 0.0 && rain_ripple_count > 0) refl = ink_ripple_reflection();
-	c = mix(c, refl.rgb, refl.a);
+	if (v_rain_layer >= 0 && (rain_ripple_count > 0 || rain_pool_has_optics)) c = ink_rain_water(c);
+	else c = mix(c, v_refl.rgb, v_refl.a);
+	if (v_rain_layer < -1 && (rain_splash_count > 0 || rain_runoff_count > 0)) c = ink_rain_coating(c, -2 - v_rain_layer);
 	if (v_water_layer >= 0) c = ink_water_color(c, uv, inv_proj, inv_view, media);
 	c = mix(c, legacy_color, v_legacy);
 	return ink_out(c * media.a + media.rgb);
