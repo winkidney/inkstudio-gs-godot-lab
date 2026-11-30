@@ -7,6 +7,8 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const studio = require(path.join(root, 'vendor/ink-studio'));
+const Contribution = require('../vendor/ink-studio/src/contribution-rules.js');
+const { captureEnvironment, environmentFor, precipitationSdf, writeSdf } = require('./ink-environment.cjs');
 
 const args = process.argv.slice(2);
 const flag = (name, def) => {
@@ -24,16 +26,17 @@ const T = flag('t', 0);
 const SOFT = args.includes('--soft');
 const SCALE_MUL = flag('scale-mul', SOFT ? 0.75 : 1);
 const MIN_SIGMA = flag('min-sigma', 0.004);
-// --dyn-frames N: keep simulating N frames at 30 fps after --t; rows the anim systems rewrite
-// (e.g. the Fourth Gate's rotating 24-cell) leave the PLY and are stored per frame in dyn.bin.
+// --dyn-frames N: legacy animation sidecar for scenes without a native runtime yet.
 const DYN_FRAMES = flag('dyn-frames', 0);
 const SH0 = 0.28209479177387814;
 
 const kit = studio.load();
+const authoring = captureEnvironment(kit);
 let scene = kit.SCENES.find(s => s.id === source);
+const sceneInput = scene ? source : path.relative(root, path.resolve(source));
 if (!scene) {
   const mod = require(path.resolve(source));
-  scene = typeof mod === 'function' ? mod(kit) : mod;
+  scene = typeof mod === 'function' ? mod(authoring.kit) : mod;
 }
 const world = scene.build(scene.seed);
 // Advance stateful systems (particles, snow, rain) with fixed steps to the frozen frame.
@@ -53,6 +56,43 @@ const boneFrames = bones ? [Float32Array.from(bones)] : [];
 // snapshot them at --t and record per-frame positions below.
 const spriteVerts = world.spriteSurfaces?.vertices ? Float32Array.from(world.spriteSurfaces.vertices) : null;
 const spriteFrames = [];
+const gatePool = !SOFT && scene.id === 'fourth-gate'
+  ? world.anim.systems.find(s => s.count === 3100 && Number.isInteger(s.first)) : null;
+const gearPool = !SOFT && scene.id === 'gear-lantern'
+  ? world.anim.systems.find(s => s.count === 44 && Number.isInteger(s.first)) : null;
+const smoke = !SOFT && scene.id === 'cabinet' ? world.lab?.smoke : null;
+const smokeFirst = smoke ? n - 150 : n;
+if (smoke?.puffs.some(p => p.i < smokeFirst || p.i >= n)) throw new Error('Unexpected Cabinet smoke pool');
+const cabinetSmoke = smoke ? {
+  origin: smoke.at, palette: [21, 21, 22, 23, 24].map(i => world.pal[i]),
+} : null;
+let fourthGate = null;
+if (gatePool) {
+  const shape = kit.KIT.procedural.geometry.fourD.cell24({ radius: 1.44 });
+  const spriteFirst = spriteVerts.length / 5 - 144 * (10 + 3 + 1) * 6;
+  if (spriteFirst < 0 || gatePool.first + gatePool.count > n) throw new Error('Unexpected Fourth Gate layout');
+  // Static topology/half-spaces only. Godot runs the four-space slice and rewrites the iris at 10 Hz.
+  fourthGate = { spriteFirst, vertices: shape.vertices, edges: shape.edges,
+    cells: shape.cells.map(({ vertices, edges, normal, origin }) => ({
+      vertices, edges, normal, support: origin.reduce((dot, value, i) => dot + value * normal[i], 0),
+    })) };
+}
+let gearLantern = null;
+if (gearPool) {
+  const C = kit.KIT.curve;
+  const traces = [
+    { type: 'epitrochoid', fixedRadius: 1.13, fixedTeeth: 5, rollingTeeth: 2, pen: .60,
+      origin: [0, 2.06, 0], axis: [0, 0, 1], phase: .33, segments: 168 },
+    { type: 'hypotrochoid', fixedRadius: 1.55, fixedTeeth: 7, rollingTeeth: 3, pen: .83,
+      origin: [0, 1.91, 0], axis: [.87, 0, .49], phase: .34, segments: 168 },
+  ];
+  const rail = { type: 'archimedeanSpiral', startRadius: 8.25, endRadius: 7.52, turns: .235,
+    phase: -2.04, height: .92, origin: [0, 3.86, 0] };
+  // Spatial polyline geometry, not sampled time or frame data.
+  gearLantern = { traces: traces.map(def => ({ axis: def.axis, points: C.create(def).points })),
+    rail: C.create(rail).points, colors: [8, 7, 13, 12].map(i => world.pal[i]),
+    duration: 5, fov: .74 * 180 / Math.PI, target: [0, 1.35, 0] };
+}
 
 // Render the frozen frame with Ink's CPU renderer before simulating further: it decides the art-pixel
 // size and the final palette (scene palette plus look/fog extras), and doubles as the reference image.
@@ -61,7 +101,7 @@ const frame = studio.render(world, { w: 900, h: 620, t: T });
 const DYN_STRIDE = 17; // x y z density r g b c00 c01 c02 c11 c12 c22 kind phase speed range
 const dynRows = [];
 const dynFrames = [];
-if (world.anim && DYN_FRAMES > 0) {
+if (world.anim && DYN_FRAMES > 0 && !fourthGate && !gearLantern) {
   const start = Math.round(T * 30);
   if (start === 0) world.anim.update(0, 0);
   const changed = new Set();
@@ -71,7 +111,7 @@ if (world.anim && DYN_FRAMES > 0) {
   for (let f = 1; f <= DYN_FRAMES; f++) {
     world.anim.update(1 / 30, (start + f) / 30);
     const cur = Float32Array.from(world.data.subarray(0, n * 16));
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < smokeFirst; i++) {
       if (changed.has(i)) continue;
       for (let c = 0; c < 16; c++) if (cur[i * 16 + c] !== rest[i * 16 + c]) { changed.add(i); break; }
     }
@@ -145,13 +185,24 @@ const MOVING = new Set([2, 3, 15]);
 const motion = [];
 // Same rows for the Ink-native MultiMesh renderer in Godot (renderer toggle R): DYN_STRIDE layout.
 const native = [];
+let glassRows = 0;
+// The unpatterned PIX resolve can use the existing native depth winner.
+// Pattern evaluators and sprite-surface winners need their own metadata.
+const pixRows = [];
+const pixEnabled = !SOFT && world.look?.pixel && world.pix && world.ramps?.length &&
+  !world.pats?.length && !world.spriteSurfaces?.vertices?.length && !world.surfaces?.length;
+const pixInk = pixEnabled && world.look.ink?.crease?.shadow ? world.look.ink : null;
+const renderMotion = [];
+const LIVE_KINDS = new Set([1, 5, 6, 7, 8, 9, 11, 14]);
+const coverageMode = Contribution.coverageMode(world.look?.splatCoverage ?? 'legacy');
 // Surface reflection layers (K.surface.material layers {type:'reflection'}), applied per splat in the
 // native shader: row → layer via surfaceData[i*8] (binding) and the splat normal surfaceData[i*8+1..3].
 const reflLayers = [];
 const reflOf = new Map();
 (world.surfaces || []).forEach((surf, si) => {
   for (const layer of Object.values(surf?.settings?.layers || {})) {
-    // 'scene'-source reflections also weigh Ink's skyAccess and scene sky sampling; not ported (s05 scored lower).
+    // Scene-sky reflection needs a different per-pixel resolve. The vertex
+    // approximation, even with the authored wave normal, regressed s05.
     if (layer?.type !== 'reflection' || layer.source === 'scene' || reflLayers.length >= 4) continue;
     reflOf.set(si + 1, reflLayers.length);
     // source 'scene' reflects the scene sky (skyEnvironment gradient) instead of the layer's three colours.
@@ -174,7 +225,7 @@ const lens = require(path.join(root, 'vendor/ink-studio/src/camera-lens.js'))
 const eye = Array.from(lens.pose.eye);
 // Authored camera moves (world.cameraRig, e.g. gear-lantern): 8 s at 30 fps of eye/target/fov.
 let cameraTrack = null;
-if (world.cameraRig) {
+if (world.cameraRig && !gearLantern) {
   const camLens = require(path.join(root, 'vendor/ink-studio/src/camera-lens.js'));
   const flat = [];
   for (let f = 0; f < 240; f++) {
@@ -208,7 +259,8 @@ const media = (world.atmosphere || []).flatMap(v => {
   if (v.type === 'field' && v.field?.sample && v.min && v.max) {
     return [{ type: 'field', density: v.density, color: hexRgb(v.color), near: v.near ?? 0,
       far: v.far ?? Infinity, lo: v.min, hi: v.max, step: v.step ?? 0.3, sample: v.field.sample,
-      anisotropy: v.anisotropy ?? 0, lit: v.lit !== false }];
+      anisotropy: v.anisotropy ?? 0, lit: v.lit !== false,
+      profile: scene.id === 'lighthouse-mist' ? 'lighthouse' : null }];
   }
   return [];
 });
@@ -218,11 +270,13 @@ const vl = world.volumeLighting;
 const atT = v => typeof v === 'function' ? v(T) : v;
 const unit = v => { const l = Math.hypot(...v) || 1; return v.map(c => c / l); };
 const volLights = vl ? [
-  ...(vl.points || []).map(l => ({ at: atT(l.at), rgb: hexRgb(l.color ?? '#ffd095'), intensity: atT(l.intensity ?? 1), radius: l.radius ?? 3 })),
+  ...(vl.points || []).map(l => ({ at: atT(l.at), rgb: hexRgb(l.color ?? '#ffd095'), intensity: atT(l.intensity ?? 1), radius: l.radius ?? 3, castsShadow: l.castsShadow !== false })),
   ...(vl.spots || []).map(l => {
     const outer = l.outerAngle ?? 24, inner = l.innerAngle ?? outer * 0.65;
     return { at: atT(l.at), rgb: hexRgb(l.color ?? '#ffd095'), intensity: atT(l.intensity ?? 1), radius: l.radius ?? 3,
-      dir: unit(atT(l.direction)), dirFn: l.direction, innerCos: Math.cos(inner * Math.PI / 180), outerCos: Math.cos(outer * Math.PI / 180) };
+      dir: unit(atT(l.direction)), dirFn: l.direction, innerCos: Math.cos(inner * Math.PI / 180), outerCos: Math.cos(outer * Math.PI / 180),
+      castsShadow: l.castsShadow !== false,
+      sweep: scene.id === 'lighthouse-mist' ? { base: [1, -.04, .045], sin: [0, .09, 0], cos: [0, 0, .16], omega: Math.PI / 2 } : null };
   })] : [];
 const hg = (g, c) => (1 - g * g) / Math.pow(1 + g * g - 2 * g * c, 1.5);
 function illum(m, q, rayDir) {
@@ -286,6 +340,9 @@ const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity
 let skipped = 0;
 for (let i = 0; i < n; i++) {
   const o = i * 16;
+  if (i >= smokeFirst) continue;
+  if (gatePool && i >= gatePool.first && i < gatePool.first + gatePool.count) continue;
+  if (gearPool && i >= gearPool.first && i < gearPool.first + gearPool.count) continue;
   if (dynSet.has(i)) continue;
   const density = d[o + 3];
   if (!(density > 0.02) || !Number.isFinite(d[o])) { skipped++; continue; }
@@ -312,7 +369,13 @@ for (let i = 0; i < n; i++) {
     continue;
   }
   const raw = rgb;
-  const glows = (Math.round(rest[o + 11]) & 32) !== 0;
+  const flags = Math.round(rest[o + 11]);
+  const glows = (flags & 32) !== 0;
+  const glass = (flags & 256) !== 0;
+  const authoredCoverage = Contribution.materialCoverage(world.materialPixelStyles?.[i * 4] ?? 0, coverageMode);
+  const continuous = Contribution.continuous(authoredCoverage, density, flags, world.opticalSplats?.[i * 12 + 3]);
+  const nativeFlags = (glows ? 50 : 0) + (glass ? 1000 : 0) + (continuous ? 2000 : 0);
+  if (glass) glassRows++;
   if (lfog && !glows) {
     const f = legacyFog([d[o], d[o + 1], d[o + 2]]);
     rgb = rgb.map((c, k) => c + (lfog.color[k] - c) * f);
@@ -331,15 +394,35 @@ for (let i = 0; i < n; i++) {
   const restKind = Math.round(rest[o + 11]) % 16;
   if (bones && (restKind === 12 || restKind === 13)) {
     skin.push(rest[o], rest[o + 1], rest[o + 2], density, raw[0], raw[1], raw[2],
-      rest[o + 4], rest[o + 5], rest[o + 6], rest[o + 8], rest[o + 9], rest[o + 10], restKind + (glows ? 50 : 0), rest[o + 12], rest[o + 13], rest[o + 14]);
+      rest[o + 4], rest[o + 5], rest[o + 6], rest[o + 8], rest[o + 9], rest[o + 10], restKind + nativeFlags, rest[o + 12], rest[o + 13], rest[o + 14]);
     continue;
   }
   const sd = world.surfaceData, ri = sd ? reflOf.get(Math.round(sd[i * 8])) : undefined;
   if (ri !== undefined) // custom xyz = surface normal, kind slot + 100·(layer+1) = reflection layer
     native.push(d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
-      d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind + (glows ? 50 : 0) + 100 * (ri + 1), sd[i * 8 + 1], sd[i * 8 + 2], sd[i * 8 + 3]);
-  else native.push(d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
-    d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind + (glows ? 50 : 0), 0, 0, 0);
+      d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind + nativeFlags + 100 * (ri + 1), sd[i * 8 + 1], sd[i * 8 + 2], sd[i * 8 + 3]);
+  else {
+    let motionIndex = 0;
+    if (LIVE_KINDS.has(kind)) {
+      motionIndex = renderMotion.length / 4 + 1;
+      renderMotion.push(d[o + 12], d[o + 13], d[o + 14], d[o + 15]);
+    }
+    let pixId = 0;
+    if (pixEnabled && density >= 1 && world.pix[i * 8] && !(Math.round(rest[o + 11]) & (16 | 32768))) {
+      const at = i * 8;
+      pixId = pixRows.length / 12 + 1;
+      const meta = world.renderMetadata;
+      const material = meta?.materialIds?.[i] ?? 0;
+      const object = meta?.objectIds?.[i] ?? 0;
+      const materialName = meta?.materials?.[material];
+      const crease = pixInk?.materials?.[materialName]?.crease !== false;
+      const label = (1 + material + 1024 * object) * (crease ? 1 : -1);
+      pixRows.push(world.pix[at], world.pix[at + 1], world.pix[at + 3], world.pix[at + 4],
+        world.pix[at + 5], d[o], d[o + 1], d[o + 2], ...raw, label);
+    }
+    native.push(d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
+      d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind + nativeFlags, motionIndex, 0, pixId);
+  }
   for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], d[o + k]); hi[k] = Math.max(hi[k], d[o + k]); }
   // GDGS recentres every cloud on its float32 mean at import; keep the mean so Godot can undo it.
   for (let k = 0; k < 3; k++) sum[k] += Math.fround(d[o + k]);
@@ -357,6 +440,10 @@ fs.writeFileSync(path.join(outDir, 'scene.ply'), buf);
 // Sprite surfaces are pixel-art cards Ink places in 3D (garden turf, the gate's wheel, labels).
 // They are not splats; write the RGBA atlas and (x,y,z,u,v) triangle list for a Godot ArrayMesh.
 fs.writeFileSync(path.join(outDir, 'native.bin'), Buffer.from(Float32Array.from(native).buffer));
+if (pixRows.length) fs.writeFileSync(path.join(outDir, 'pix.bin'), Buffer.from(Float32Array.from(pixRows).buffer));
+else fs.rmSync(path.join(outDir, 'pix.bin'), { force: true });
+if (renderMotion.length) fs.writeFileSync(path.join(outDir, 'render-motion.bin'), Buffer.from(Float32Array.from(renderMotion).buffer));
+else fs.rmSync(path.join(outDir, 'render-motion.bin'), { force: true });
 if (skin.length) fs.writeFileSync(path.join(outDir, 'skin.bin'), Buffer.from(Float32Array.from(skin).buffer));
 else fs.rmSync(path.join(outDir, 'skin.bin'), { force: true });
 if (dynRows.length) {
@@ -374,6 +461,10 @@ if (dynRows.length) {
 // Sample each density field on a grid for the Godot sky shader (background rays).
 media.forEach((m, mi) => {
   if (!m.sample) return;
+  if (m.profile === 'lighthouse' && !SOFT) {
+    fs.rmSync(path.join(outDir, 'field' + mi + '.bin'), { force: true });
+    return;
+  }
   const dims = [0, 1, 2].map(k => Math.min(64, Math.max(4, Math.ceil((m.hi[k] - m.lo[k]) / 0.5))));
   const g = new Float32Array(dims[0] * dims[1] * dims[2]);
   for (let z = 0; z < dims[2]; z++) for (let y = 0; y < dims[1]; y++) for (let x = 0; x < dims[0]; x++) {
@@ -424,6 +515,15 @@ if (motion.length) {
   occluder = { lo: [x0, z0], hi: [x1, z1], n: N };
 } else fs.rmSync(path.join(outDir, 'occluder.bin'), { force: true });
 const MOTION_STRIDE = 14; // x y z phase speed range extra kind r g b density sigmaXZ sigmaY
+const environment = environmentFor(world, authoring, motion, MOTION_STRIDE);
+const flightSdf = precipitationSdf(outDir, world, authoring, environment, motion, MOTION_STRIDE);
+if (!flightSdf) fs.rmSync(path.join(outDir, 'flight-sdf.bin'), { force: true });
+const shadowOptions = authoring.occluders.get(vl?.shadow);
+const litField = media.find(m => m.lit && m.type === 'field');
+const lightSdf = shadowOptions && litField && vl.localShadows !== false
+  ? writeSdf(outDir, 'light-sdf.bin', vl.shadow, shadowOptions,
+      litField.lo.map(v => v - .1), litField.hi.map(v => v + .1), .14) : null;
+if (!lightSdf) fs.rmSync(path.join(outDir, 'light-sdf.bin'), { force: true });
 if (motion.length) fs.writeFileSync(path.join(outDir, 'motion.bin'), Buffer.from(Float32Array.from(motion).buffer));
 else fs.rmSync(path.join(outDir, 'motion.bin'), { force: true });
 let sprites = null;
@@ -453,13 +553,18 @@ fs.mkdirSync(refDir, { recursive: true });
 fs.writeFileSync(path.join(refDir, path.basename(outDir) + '.ppm'), ppm);
 const finalPal = frame.palette && frame.palette.length ? Array.from(frame.palette) : (world.pal || []);
 const style = {
-  source, id: scene.id, name: scene.name, seed: scene.seed, t: T, count: rows.length, skipped,
+  source: sceneInput, id: scene.id, name: scene.name, seed: scene.seed, t: T, count: rows.length, skipped,
   bg: world.bg, pal: finalPal.slice(0, 63).map(hex), palName: world.palName, pixel: frame.px ?? 3,
   grid: [frame.w, frame.h],
   dither: world.dither ?? 0, fog: world.fog ?? null, outline: world.outline ?? null,
   detail: world.detail ?? 14, cam: world.cam, camera, cameraTrack, bounds: [lo, hi],
-  center: sum.map(v => v / Math.max(1, rows.length)), sprites,
+  center: sum.map(v => v / Math.max(1, rows.length)), sprites, fourthGate, gearLantern, cabinetSmoke,
   native: { rows: native.length / DYN_STRIDE, stride: DYN_STRIDE },
+  renderMotion: renderMotion.length / 4,
+  pix: pixRows.length ? { rows: pixRows.length / 12, ramps: world.ramps.map(row => row.map(i => world.pal[i])),
+    ink: pixInk ? { light: unit(pixInk.light ?? [-.5, .8, .45]), gap: pixInk.depthGap ?? .09,
+      litAt: pixInk.litAt ?? .38, cosine: pixInk.creaseCosine ?? .72, shadow: hexRgb0(pixInk.crease.shadow) } : null } : null,
+  glassBend: glassRows ? world.refract ?? 4 : 0,
   skin: skin.length ? { rows: skin.length / DYN_STRIDE, stride: DYN_STRIDE } : null,
   bones: boneFrames.length ? { count: boneFrames[0].length / 12, frames: boneFrames.length, fps: 30 } : null,
   dyn: dynRows.length ? { frames: dynFrames.length, rows: dynRows.length, fps: 30, stride: DYN_STRIDE } : null,
@@ -479,7 +584,7 @@ const style = {
   },
   // Weather track (skyEnvironment profiles, e.g. the squall's flakes → sleet → rain cycle): 12 s at 10 Hz of
   // [rain gain, snow gain, windX, windZ]; gains are normalised by weatherBinding like Ink's rainGain/snowGain.
-  weather: motion.length && world.skyEnvironment?.sample ? (() => {
+  weather: motion.length && world.skyEnvironment?.sample && !environment?.weather ? (() => {
     const wb = world.weatherBinding || {}, data = [];
     for (let f = 0; f < 120; f++) {
       const v = world.skyEnvironment.sample(f / 10);
@@ -497,16 +602,17 @@ const style = {
   })() : null,
   // Screen-space ambient occlusion of Ink's final pass (world.ao {k, range}), on normalised depth.
   ao: world.ao ? { k: world.ao.k ?? 0.5, range: (world.ao.range || 0.6) / (2 * lens.radius) } : null,
-  occluder,
+  occluder, flightSdf, lightSdf,
   reflections: reflLayers.length ? reflLayers : null,
   legacyFog: lfog ? { color: lfog.color, start: lfog.start, max: lfog.max, near: lfog.near, span: lfog.span } : null,
   motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
   media: media.map(({ sample, ...m }) => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),
   sky: world.skyEnvironment?.defaults ?? null,
+  environment,
   backdrop,
   volumeLights: volLights.length ? { ambient: vl.ambient ?? 0.35, lights: volLights.map(({ dirFn, ...L }) => ({ ...L,
     // 4 s of spot direction at 30 fps so Godot can sweep the beam (lighthouse).
-    dirTrack: typeof dirFn === 'function' ? Array.from({ length: 120 }, (_, f) => unit(dirFn(T + f / 30))).flat().map(v => +v.toFixed(4)) : undefined })) } : null,
+    dirTrack: !L.sweep && typeof dirFn === 'function' ? Array.from({ length: 120 }, (_, f) => unit(dirFn(T + f / 30))).flat().map(v => +v.toFixed(4)) : undefined })) } : null,
   export: { mode: SOFT ? 'soft' : 'ink-alpha', scaleMul: SCALE_MUL, minSigma: MIN_SIGMA }
 };
 fs.writeFileSync(path.join(outDir, 'style.json'), JSON.stringify(style, null, 2));

@@ -3,6 +3,7 @@
 用开源像素 splat 工具 [Ink Studio](https://github.com/siliconjungle/shapeshift-labs-ink-studio)（MIT）的 10 个不同风格场景，
 导出为标准 3DGS PLY，在 Godot 4.7 里用 [GDGS](https://github.com/ReconWorldLab/godot-gaussian-splatting)（MIT，已打补丁）渲染，
 并补上 Ink 的像素后处理、雨雪粒子与天气循环、动画、雾与体积光、精灵贴片和骨骼动画。
+默认的 Ink-native 路径也用于逐项移植 Ink 的实时行为和像素规则。GDGS 仍可用 R 切换对照。
 
 | 编号 | 场景 | 风格 |
 | --- | --- | --- |
@@ -31,9 +32,33 @@ godot --path godot                          # 打开场景浏览器
 
 ## 结果
 
-与 Ink 自己的 CPU 渲染对比（同一帧、同一机位），10 个场景的 match32（默认 native 渲染器）为 0.952–0.996，全部 ≥ 0.95。
-Ink 的实心 splat 是硬边的：补丁后的 GDGS 和不需要排序的 Ink-native MultiMesh 渲染器得到几乎相同的画面，后者在多数场景更快，
-并且雾是逐 splat 实时计算的，换视角也正确。详细映射、数据表与已知差异见 `docs/agent-project-notes.md`。
+初始基线与 Ink CPU 渲染对比（同一帧、同一机位），10 个场景的 match32 为 0.952–0.996。
+Ink-native 的实心 splat 用深度测试与 alpha scissor，软行单独排序。雾随视角实时计算。当前全移植进度、对拍数据和未达标场景见 [实验笔记](docs/agent-project-notes.md)。
+
+## 帧对拍
+
+需要 Python 3、NumPy 和 Pillow。Godot 截图需要 Forward+ 图形会话。以 s08 为例，193 帧覆盖 6.4 秒周期和回到起相的那一帧。
+
+```sh
+run="$PWD/records/full-port/s08-cycle"
+node tools/ink-frames.cjs vendor/ink-studio/examples/fourth-gate.js "$run/ink" --scene s08 --t 3 --frames 193 --fps 30
+godot --path godot -- --frames "$run/ink/manifest.json" "$run/godot"
+python3 -I tools/sidebyside.py "$run/ink" "$run/godot" "$run/compare"
+python3 -I tests/check_gate_cycle.py "$run/godot"
+```
+
+Godot 从参考清单取具体 tick，自行求出该帧的机位。对比拒绝缺帧、错场景和错机位，写出逐帧分数与最差帧差异图。静态验收可用 `tools/compare.py --threshold 0.98`，门槛按未舍入分数判断。Ink 模拟参考支持 `--posed`、`--events` 和 `--state`，其中点击及状态导出目前仅在 Ink 侧用于参考。
+
+额外机位可按 Godot 记录的相机在 Ink 上重拍。`--bench` 分列 splat、辅助视口、窗口渲染时间和实际帧间隔。
+
+```sh
+run="$PWD/records/full-port/views"
+godot --path godot -- --capture "$run/godot" --views
+node tools/ink-views.cjs "$run/godot/views.json" "$run/ink"
+python3 -I tools/compare.py "$run/godot" "$run/compare" --view-refs "$run/ink" --threshold 0.98
+```
+
+Ink 示例和移植算法保留原署名。[Ink Studio MIT 许可证](docs/third-party/ink-studio-LICENSE.txt)
 
 本地产物（不入库）：`records/compare/`（对比图与分数）、`records/views/`（新视角）、`records/tour/inkstudio-gs-godot-tour.mp4`（60 s 巡览）、
 `records/sidebyside/ink-vs-godot.mp4`（30 s，左 Ink CPU 逐帧渲染、右 Godot，同机位同时刻）。

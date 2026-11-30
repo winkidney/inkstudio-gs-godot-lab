@@ -1,4 +1,5 @@
 #include "res://ink_color.gdshaderinc"
+#include "res://ink_occlusion.gdshaderinc"
 // Ink Studio participating media, shared by the sky and the Ink-native splat shaders.
 // Mirrors tools/export-ply.cjs fogAt(): values are sRGB (Ink's colour space for this blend),
 // result = colour · T + in-scatter. Uniform slabs: T = exp(-density·L); one density field is
@@ -10,6 +11,8 @@ uniform vec3 media_lo[4];
 uniform vec3 media_hi[4];
 uniform bool has_field = false;
 uniform sampler3D field_tex : filter_linear, repeat_disable;
+uniform bool field_lighthouse = false;
+uniform float field_time = 0.0;
 uniform vec3 field_lo;
 uniform vec3 field_hi;
 uniform float field_density = 0.0;
@@ -24,6 +27,7 @@ uniform vec4 light_pos[4];   // xyz, radius
 uniform vec4 light_col[4];   // sRGB rgb, intensity
 uniform vec4 spot_dir[4];    // xyz, 1 if spot
 uniform vec2 spot_cos[4];    // inner, outer
+uniform vec4 light_shadow = vec4(1.0);
 
 vec3 medium_light(vec3 q, vec3 ray) {
 	if (!field_lit) return vec3(1.0);
@@ -41,12 +45,25 @@ vec3 medium_light(vec3 q, vec3 ray) {
 			float u = c < spot_cos[i].x ? (c - spot_cos[i].y) / (spot_cos[i].x - spot_cos[i].y) : 1.0;
 			w = u * u * (3.0 - 2.0 * u);
 		}
+		if (ink_has_sdf && light_shadow[i] > 0.5 && ink_sdf_blocked(q, to, r)) continue;
 		float g = field_aniso;
 		float ph = g == 0.0 ? 1.0 : (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * dot(ray, to), 1.5);
 		float rr = 1.0 - r / light_pos[i].w;
 		o += light_col[i].rgb * light_col[i].w * w * rr * rr * ph;
 	}
 	return o;
+}
+
+float ink_field_density(vec3 q) {
+	if (!field_lighthouse) {
+		return texture(field_tex, (q - field_lo) / (field_hi - field_lo)).r;
+	}
+	// lighthouse-mist's bounded density field, evaluated in the same world/time for sky and splats.
+	float height = 0.23 + 0.68 * exp(-max(0.0, q.y) * 1.35);
+	float fade = clamp((7.8 - q.y) * 0.49, 0.0, 1.0) * clamp((8.0 - q.z) * 0.32, 0.0, 1.0) *
+		clamp((q.z + 23.0) * 0.28, 0.0, 1.0);
+	float drift = 0.86 + 0.14 * sin(0.77 * q.x + 0.98 * q.z + field_time * 0.38) * sin(1.8 * q.y - 0.53 * q.z);
+	return height * fade * drift;
 }
 
 // Clip [a, b] along from + dir·t to the box [lo, hi]; returns the clipped interval.
@@ -85,7 +102,7 @@ vec4 ink_media(vec3 from, vec3 dir, float stop, float max_steps) {
 			vec3 acc = vec3(0.0);
 			for (float t = ab.x + step_len * 0.5; t < ab.y; t += step_len) {
 				vec3 q = from + dir * t;
-				float tau = exp(-field_density * texture(field_tex, (q - field_lo) / (field_hi - field_lo)).r * step_len);
+				float tau = exp(-field_density * ink_field_density(q) * step_len);
 				acc += tr * (1.0 - tau) * field_color * medium_light(q, dir);
 				tr *= tau;
 			}

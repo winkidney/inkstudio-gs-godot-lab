@@ -13,8 +13,8 @@ SCENES=(
   "s05 $EX/lighthouse-mist.js 1"
   "s06 $EX/lantern-squall.js 2"
   "s07 $EX/rain-cistern.js 2"
-  "s08 $EX/fourth-gate.js 3 --dyn-frames 90"
-  "s09 $EX/gear-lantern.js 0 --dyn-frames 90"
+  "s08 $EX/fourth-gate.js 3"
+  "s09 $EX/gear-lantern.js 0"
   "s10 cabinet 2 --dyn-frames 90"
 )
 pids=()

@@ -5,6 +5,7 @@ shader_type spatial;
 // INSTANCE_CUSTOM = (phase, speed, range, extra), COLOR = (rgb, density / 4).
 render_mode unshaded, cull_disabled, blend_mix, depth_draw_never;
 #include "res://ink_color.gdshaderinc"
+#include "res://ink_occlusion.gdshaderinc"
 
 uniform float scene_time = 0.0; // export --t + seconds since the scene was shown
 // Weather (Ink skyEnvironment + weatherBinding): rain/snow visibility and a uniform wind drift.
@@ -14,10 +15,20 @@ uniform float snow_gain = 1.0;
 uniform vec2 wind = vec2(0.0);
 uniform bool wind_cum_on = false;
 uniform vec2 wind_cum[240]; // W(t) at 10 Hz from t = -12 s
+uniform int flight_samples = 0;
+uniform float flight_dt = 0.0;
+uniform vec4 flight_wind[257]; // cumulative past displacement (xy) and velocity (zw)
 vec2 wind_w(float t) {
 	float x = clamp((t + 12.0) * 10.0, 0.0, 238.999);
 	int i = int(x);
 	return mix(wind_cum[i], wind_cum[i + 1], x - float(i));
+}
+vec2 flight_drift(float age) {
+	float x = clamp(age / flight_dt, 0.0, float(flight_samples));
+	int i = min(int(x), flight_samples - 1);
+	float f = x - float(i);
+	vec4 a = flight_wind[i], b = flight_wind[i + 1];
+	return a.xy + (a.zw + (b.zw - a.zw) * f * 0.5) * (f * flight_dt);
 }
 // Lamps lighting the precipitation (Ink cli/precipitation.js): added to the sRGB colour.
 uniform int lamp_n = 0;
@@ -29,11 +40,24 @@ uniform bool has_occluder = false;
 uniform sampler2D occluder : filter_nearest, repeat_disable;
 uniform vec2 occ_lo;
 uniform vec2 occ_hi;
+uniform int flight_segments = 8;
 varying float v_fade;
 varying vec3 v_light;
+varying float v_precip;
+
+vec3 fall_point(vec3 origin, float fall, float age, float u, float phase, float range, float sway, bool snow) {
+	float f = u * fall;
+	vec2 offset = flight_drift(age) - flight_drift(age * (1.0 - u));
+	if (snow) {
+		offset.x += (sin(f * 11.0 + phase * 40.0) - sin(phase * 40.0)) * sway;
+		offset.y += (cos(f * 7.0 + phase * 23.0) - cos(phase * 23.0)) * sway * 0.6;
+	}
+	return origin + vec3(offset.x, -f * range, offset.y);
+}
 
 void vertex() {
 	vec3 p = MODEL_MATRIX[3].xyz;
+	vec3 origin = p;
 	float sx = length(MODEL_MATRIX[0].xyz);
 	float sy = length(MODEL_MATRIX[1].xyz);
 	float kind_raw = length(MODEL_MATRIX[2].xyz);
@@ -45,10 +69,11 @@ void vertex() {
 	float pr = rg > 0.0 ? fract(t * sp / rg + ph) : 0.0;
 	float fade = 1.0;
 	float sc = 1.0;
-	if (weather_on && (kind < 2.5 || kind > 3.5)) {
+	bool live_flight = precip && flight_samples > 0;
+	if (!live_flight && weather_on && (kind < 2.5 || kind > 3.5)) {
 		// Seconds since this drop/flake left the top, drifted by the current wind.
 		float age = pr * rg / max(sp, 1e-4);
-		p.xz += wind_cum_on ? wind_w(t) - wind_w(t - age) : wind * age;
+		p.xz += flight_samples > 0 ? flight_drift(age) : (wind_cum_on ? wind_w(t) - wind_w(t - age) : wind * age);
 	}
 	if (kind < 2.5) {
 		p.y -= pr * rg;
@@ -66,7 +91,24 @@ void vertex() {
 		p.z += (cos(pr * 7.0 + ph * 23.0) - (precip ? cos(ph * 23.0) : 0.0)) * ex * 0.6;
 		fade = smoothstep(0.0, 0.05, pr) * (1.0 - smoothstep(0.92, 1.0, pr)) * (weather_on ? snow_gain : 1.0);
 	}
-	if (has_occluder) {
+	if (live_flight) {
+		float age = pr * rg / max(sp, 1e-4);
+		bool snow = kind > 14.5;
+		p = fall_point(origin, pr, age, 1.0, ph, rg, ex, snow);
+		sc = 1.0;
+		if (ink_has_sdf && fade > 0.0) {
+			vec3 from = origin;
+			for (int i = 1; i <= flight_segments; i++) {
+				vec3 to = fall_point(origin, pr, age, float(i) / float(flight_segments), ph, rg, ex, snow);
+				if (ink_sdf_between(from, to)) {
+					fade = 0.0;
+					break;
+				}
+				from = to;
+			}
+		}
+	}
+	if (has_occluder && !ink_has_sdf) {
 		vec2 uv = (p.xz - occ_lo) / (occ_hi - occ_lo);
 		if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))) && p.y < textureLod(occluder, uv, 0.0).r) {
 			fade = 0.0;
@@ -78,11 +120,12 @@ void vertex() {
 	vec3 wp = p + (right * VERTEX.x * sx + up * VERTEX.y * sy) * sc * 6.0; // quad spans ±3σ
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(wp, 1.0);
 	v_fade = fade;
+	v_precip = live_flight ? 1.0 : 0.0;
 	v_light = vec3(0.0);
 	for (int i = 0; i < 8; i++) {
 		if (i >= lamp_n) break;
 		float r = length(p - lamp_p[i].xyz);
-		if (r < lamp_p[i].w) {
+		if (r < lamp_p[i].w && (!ink_has_sdf || !ink_sdf_between(p, lamp_p[i].xyz))) {
 			float k = 1.0 - r / lamp_p[i].w;
 			v_light += lamp_c[i].rgb * lamp_c[i].w * k * k;
 		}
@@ -95,6 +138,7 @@ void fragment() {
 	// Like Ink, fades and weather gains scale density before the solid/soft decision, so thinning
 	// rain turns translucent instead of vanishing.
 	float density = COLOR.a * 4.0 * v_fade;
+	if (v_precip > 0.5) density = min(0.99, density);
 	float g = density * exp(-0.5 * dot(q, q));
 	float a = density >= 1.0 ? 0.99 * smoothstep(0.38, 0.62, g) : min(0.99, g);
 	ALBEDO = ink_out(clamp(COLOR.rgb + v_light, 0.0, 1.0));

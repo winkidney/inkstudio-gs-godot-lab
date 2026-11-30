@@ -1,6 +1,6 @@
 # Ink-native 与 GDGS：像素风高斯泼溅在 Godot 里的两种渲染器
 
-知识笔记（2026-11-29，来自 inkstudio-gs-godot-lab 实验）。实现细节和过程记录见同目录上一级的 `agent-project-notes.md`。
+这页保留 2026-11-29 的基线实验。当前实现、0.98 静态验收线和差异见 [实验笔记](../agent-project-notes.md)。
 
 ## 背景
 

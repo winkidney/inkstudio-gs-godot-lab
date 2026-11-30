@@ -8,6 +8,13 @@ extends Node
 const ASSET_DIR := "res://assets"
 const COMPOSITOR_EFFECT := "res://addons/gdgs/runtime/compositor/gaussian_compositor_effect.gd"
 const WIN := Vector2i(900, 620)
+const TICK_HZ := 30.0
+const FourthGate := preload("res://ink_fourth_gate.gd")
+const GearLantern := preload("res://ink_gear_lantern.gd")
+const InkWeather := preload("res://ink_weather.gd")
+const CabinetSmoke := preload("res://ink_cabinet_smoke.gd")
+const InkMask := preload("res://ink_mask_pass.gd")
+const PIX_OWNER := preload("res://ink_pix_owner.gdshader")
 
 var scenes: Array[String] = []
 var index := 0
@@ -24,6 +31,11 @@ var post: ShaderMaterial
 var label: Label
 var splat: Node3D
 var sprites: MeshInstance3D
+var fourth_gate: FourthGate
+var gear_lantern: GearLantern
+var cabinet_smoke: CabinetSmoke
+var glass_pass: InkMask
+var pix_pass: InkMask
 var sprite_frames: Array[PackedByteArray] = []
 var sprite_first := 0
 var sprite_frame := -1
@@ -48,7 +60,13 @@ var user_zoom := 1.0
 var user_pan := Vector3.ZERO
 var look_target := Vector3.ZERO
 var weather: Dictionary = {}
+var weather_program: InkWeather
+var weather_time := -INF
+var splat_motion := PackedFloat32Array()
+var soft_sort_time := -INF
 var spot_tracks: Array = [] # [light index, PackedFloat32Array of xyz per frame]
+var spot_programs: Array = [] # [light index, base, sine amplitude, cosine amplitude, omega]
+var volume_time := -INF
 var sky_mat: ShaderMaterial
 var lines_mat: ShaderMaterial
 var lines_quad: MeshInstance3D
@@ -58,6 +76,8 @@ var capture_dir := ""
 var pixel_override := 0
 var tour_seconds := 0.0
 var bench_out := ""
+var frames_out := ""
+var frame_request: Dictionary = {}
 # --still: keep the authored camera (and Ink camera rigs) but no generic orbit; for side-by-side videos.
 var still := false
 
@@ -81,6 +101,21 @@ func _ready() -> void:
 	var pi := argv.find("--pixel")
 	if pi >= 0 and pi + 1 < argv.size():
 		pixel_override = int(argv[pi + 1])
+	var fi := argv.find("--frames")
+	if fi >= 0:
+		if fi + 2 >= argv.size() or capture_dir != "" or tour_seconds > 0.0 or bench_out != "" or argv.has("--selftest") or argv.has("--gallery"):
+			push_error("--frames requires a reference manifest and output directory, with no other capture mode")
+			get_tree().quit(2)
+			return
+		var manifest = JSON.parse_string(FileAccess.get_file_as_string(argv[fi + 1]))
+		if not manifest is Dictionary or manifest.get("version") != 1 or manifest.get("hz") != TICK_HZ or not manifest.get("frames") is Array:
+			push_error("Expected a version 1 / 30 Hz Ink frame manifest")
+			get_tree().quit(2)
+			return
+		frame_request = manifest
+		frames_out = argv[fi + 2]
+		orbit = false
+		still = true
 	for d in DirAccess.get_directories_at(ASSET_DIR):
 		if FileAccess.file_exists("%s/%s/style.json" % [ASSET_DIR, d]):
 			scenes.append(d)
@@ -90,6 +125,9 @@ func _ready() -> void:
 		var keep := argv[oi + 1].split(",")
 		scenes = scenes.filter(func(x): return keep.has(x))
 	_build()
+	if frames_out != "":
+		_capture_frames.call_deferred()
+		return
 	if scenes.is_empty():
 		push_error("no scenes under %s" % ASSET_DIR)
 		return
@@ -114,6 +152,8 @@ func _build() -> void:
 	cam.fov = 38.0
 	cam.near = 0.05
 	cam.far = 500.0
+	cam.set_cull_mask_value(2, false)
+	cam.set_cull_mask_value(3, false)
 	sub.add_child(cam)
 	var we := WorldEnvironment.new()
 	env = Environment.new()
@@ -176,6 +216,17 @@ func _show(i: int) -> void:
 	index = posmod(i, scenes.size())
 	var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
 	style = JSON.parse_string(FileAccess.get_file_as_string(dir + "/style.json"))
+	if glass_pass:
+		glass_pass.clear()
+		glass_pass = null
+	if float(style.get("glassBend", 0.0)) > 0.0:
+		glass_pass = InkMask.new(self, sub)
+		post.set_shader_parameter("glass_mask", glass_pass.viewport.get_texture())
+	if pix_pass:
+		pix_pass.clear()
+		pix_pass = null
+	if style.get("pix") is Dictionary:
+		_setup_pix(dir, style["pix"])
 	# Free the previous scene's splats before loading the next (one scene resident at a time).
 	if splat:
 		splat.queue_free()
@@ -187,6 +238,15 @@ func _show(i: int) -> void:
 	# GDGS rotates identity nodes 180° about Z for COLMAP captures; Ink data is already Y-up.
 	var ctr: Array = style.get("center", [0, 0, 0])
 	splat.transform = Transform3D(Basis.IDENTITY, Vector3(ctr[0], ctr[1], ctr[2]))
+	if fourth_gate:
+		fourth_gate.clear()
+		fourth_gate = null
+	if gear_lantern:
+		gear_lantern.clear()
+		gear_lantern = null
+	if cabinet_smoke:
+		cabinet_smoke.clear()
+		cabinet_smoke = null
 	if sprites:
 		sprites.queue_free()
 		sprites = null
@@ -203,6 +263,13 @@ func _show(i: int) -> void:
 			var all := FileAccess.get_file_as_bytes(dir + "/sprites_dyn.bin")
 			for f in int(sd["frames"]):
 				sprite_frames.append(all.slice(f * span, (f + 1) * span))
+		if style.get("fourthGate") is Dictionary:
+			fourth_gate = FourthGate.new(sub, sprites.mesh as ArrayMesh, style["fourthGate"])
+	if style.get("gearLantern") is Dictionary:
+		gear_lantern = GearLantern.new(sub, style["gearLantern"])
+	if style.get("cabinetSmoke") is Dictionary:
+		var fog = style.get("legacyFog")
+		cabinet_smoke = CabinetSmoke.new(sub, style["cabinetSmoke"], fog if fog is Dictionary else {})
 	# Sky/media first: splat materials built below copy these parameters.
 	var bg: Array = style.get("bg", [0, 0, 0])
 	_setup_sky(Color8(int(bg[0]), int(bg[1]), int(bg[2])))
@@ -234,10 +301,11 @@ func _show(i: int) -> void:
 	skin_nodes.clear()
 	soft_sorts.clear()
 	sorted_from = Transform3D()
+	soft_sort_time = -INF
 	if style.get("skin") is Dictionary:
 		var si: Dictionary = style["skin"]
 		var sb := _splat_meshes(FileAccess.get_file_as_bytes(dir + "/skin.bin").to_float32_array(),
-			int(si["rows"]), 1, int(si["stride"]))
+			int(si["rows"]), 1, int(si["stride"]), true)
 		skin_nodes.assign(sb[0])
 	dyn_frames.clear()
 	dyn_frame = -1
@@ -268,6 +336,9 @@ func _show(i: int) -> void:
 	user_zoom = 1.0
 	user_pan = Vector3.ZERO
 	_place_camera(0.0)
+	_update_native_animation()
+	_update_weather()
+	_update_volume()
 	label.text = "%d/%d  %s  (%s splats)  [←/→ scene · drag/wheel camera · F reset · P pixel · O anim · ↑/↓ size · R renderer]" % [
 		index + 1, scenes.size(), style.get("name", scenes[index]), int(style.get("count", 0))]
 	label.text += "  ·  " + renderer
@@ -323,8 +394,11 @@ func _motion_particles(dir: String, info: Dictionary, _t0: float) -> MultiMeshIn
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://ink_motion.gdshader")
 	weather = style.get("weather") if style.get("weather") is Dictionary else {}
-	mat.set_shader_parameter("weather_on", not weather.is_empty())
-	if weather.has("cum"):
+	mat.set_shader_parameter("weather_on", weather_program.weather_active if weather_program else not weather.is_empty())
+	if weather_program and weather_program.weather_active:
+		mat.set_shader_parameter("flight_samples", weather_program.wind_steps)
+		mat.set_shader_parameter("flight_dt", weather_program.wind_period)
+	elif weather.has("cum"):
 		var cum: Array = weather["cum"]
 		var wc := PackedVector2Array()
 		for i in 240:
@@ -332,7 +406,13 @@ func _motion_particles(dir: String, info: Dictionary, _t0: float) -> MultiMeshIn
 		mat.set_shader_parameter("wind_cum", wc)
 		mat.set_shader_parameter("wind_cum_on", true)
 	var occ = style.get("occluder")
-	if occ is Dictionary:
+	var path_sdf = style.get("flightSdf")
+	if path_sdf is Dictionary:
+		var params := _sdf_params(dir, path_sdf)
+		for k in params:
+			mat.set_shader_parameter(k, params[k])
+		mat.set_shader_parameter("flight_segments", int(path_sdf["segments"]))
+	elif occ is Dictionary:
 		var on := int(occ["n"])
 		var img := Image.create_from_data(on, on, false, Image.FORMAT_RF, FileAccess.get_file_as_bytes(dir + "/occluder.bin"))
 		mat.set_shader_parameter("has_occluder", true)
@@ -363,7 +443,7 @@ func _motion_particles(dir: String, info: Dictionary, _t0: float) -> MultiMeshIn
 ## v holds `frames` × `rows` records of `stride` floats (x y z density r g b c00 c01 c02 c11 c12 c22 kind).
 ## Returns [nodes, per-node Array[PackedFloat32Array] of instance buffers, one per frame].
 ## Rows that ever reach density 1 are solid (alpha scissor); the rest are blended.
-func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int) -> Array:
+func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int, skinned := false) -> Array:
 	var groups := [PackedInt32Array(), PackedInt32Array()]
 	for r in rows:
 		var solid := false
@@ -410,7 +490,7 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int) -
 			for k in ids.size():
 				var o := ids[k] * stride
 				centers[k] = Vector3(v[o], v[o + 1], v[o + 2])
-			soft_sorts.append({"mm": mm, "buf": bufs[0], "pos": centers})
+			soft_sorts.append({"mm": mm, "buf": bufs[0], "pos": centers, "skinned": skinned})
 		var mat := ShaderMaterial.new()
 		mat.shader = load(shaders[g])
 		# Native rows carry unfogged colours (dyn rows always do): apply the media live per splat.
@@ -439,7 +519,7 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int) -
 		# Ink's CPU renderer (the reference) draws skinned rows in rest pose unless pose correctives exist
 		# (cli/render.js); captures follow it, playback skins like Ink's live view.
 		if not bone_frames.is_empty():
-			mat.set_shader_parameter("skinning", capture_dir == "")
+			mat.set_shader_parameter("skinning", _skinning_enabled())
 			mat.set_shader_parameter("bone_rows", bone_frames[maxi(bone_frame, 0)])
 		media_mats.append(mat)
 		var mmi := MultiMeshInstance3D.new()
@@ -449,12 +529,28 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int) -
 		sub.add_child(mmi)
 		nodes.append(mmi)
 		all_bufs.append(bufs)
+		if glass_pass:
+			var proxy_mat := glass_pass.draw(mmi, g == 0)
+			_apply_media(proxy_mat)
+			if not bone_frames.is_empty():
+				proxy_mat.set_shader_parameter("skinning", _skinning_enabled())
+				proxy_mat.set_shader_parameter("bone_rows", bone_frames[maxi(bone_frame, 0)])
+			media_mats.append(proxy_mat)
+		if pix_pass and g == 0:
+			pix_pass.draw(mmi, true, PIX_OWNER)
 	return [nodes, all_bufs]
 
 ## GDGS draws the static splats by default; "native" hides it and draws the same rows with
 ## _splat_meshes (built lazily, freed with the scene).
 func _apply_renderer() -> void:
 	var native := renderer == "native"
+	if pix_pass:
+		pix_pass.set_enabled(native)
+	post.set_shader_parameter("pix_on", native and pix_pass != null)
+	if glass_pass:
+		glass_pass.set_enabled(native)
+	post.set_shader_parameter("glass_bend", float(style.get("glassBend", 0.0)) if native else 0.0)
+	sky_mat.set_shader_parameter("has_backdrop", style.get("backdrop") is Dictionary and (not native or weather_program == null))
 	if native and native_nodes.is_empty() and style.get("native") is Dictionary:
 		var info: Dictionary = style["native"]
 		var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
@@ -495,6 +591,41 @@ func _apply_renderer() -> void:
 	if label:
 		label.text = label.text.get_slice("  ·  ", 0) + "  ·  " + renderer
 
+func _setup_pix(dir: String, info: Dictionary) -> void:
+	pix_pass = InkMask.new(self, sub, 4)
+	var rows := FileAccess.get_file_as_bytes(dir + "/pix.bin")
+	var page_height := ceili(float(info["rows"]) * 3.0 / 256.0)
+	rows.resize(256 * page_height * 16)
+	var ramps: Array = info["ramps"]
+	var width := 1
+	for ramp in ramps:
+		width = maxi(width, ramp.size())
+	var ramp_table := PackedFloat32Array()
+	ramp_table.resize(width * ramps.size() * 4)
+	for r in ramps.size():
+		var ramp: Array = ramps[r]
+		for s in ramp.size():
+			var c := int(ramp[s])
+			var offset := (r * width + s) * 4
+			ramp_table[offset] = ((c >> 16) & 255) / 255.0
+			ramp_table[offset + 1] = ((c >> 8) & 255) / 255.0
+			ramp_table[offset + 2] = (c & 255) / 255.0
+			ramp_table[offset + 3] = ramp.size()
+	post.set_shader_parameter("pix_owner", pix_pass.viewport.get_texture())
+	post.set_shader_parameter("pix_rows", ImageTexture.create_from_image(
+		Image.create_from_data(256, page_height, false, Image.FORMAT_RGBAF, rows)))
+	post.set_shader_parameter("pix_ramps", ImageTexture.create_from_image(
+		Image.create_from_data(width, ramps.size(), false, Image.FORMAT_RGBAF, ramp_table.to_byte_array())))
+	post.set_shader_parameter("pix_depth_span", float(style["lines"]["span"]))
+	var ink = info.get("ink")
+	post.set_shader_parameter("pix_ink_on", ink is Dictionary)
+	if ink is Dictionary:
+		var light: Array = ink["light"]
+		var shadow: Array = ink["shadow"]
+		post.set_shader_parameter("pix_ink_light", Vector3(light[0], light[1], light[2]))
+		post.set_shader_parameter("pix_ink_shadow", Vector3(shadow[0], shadow[1], shadow[2]))
+		post.set_shader_parameter("pix_ink_thresholds", Vector3(ink["litAt"], ink["gap"], ink["cosine"]))
+
 ## Sky + media parameters for the current scene, in sRGB values like the exporter's fog bake.
 ## Applied to the sky and to every Ink-native splat material (see ink_media.gdshaderinc).
 var media_params: Dictionary = {}
@@ -503,16 +634,30 @@ var media_mats: Array[ShaderMaterial] = []
 func _setup_sky(bg: Color) -> void:
 	var p := {}
 	p["bg"] = Vector3(bg.r, bg.g, bg.b)
+	weather_program = InkWeather.new(style["environment"]) if style.get("environment") is Dictionary else null
+	weather_time = -INF
 	var bd = style.get("backdrop")
 	p["has_backdrop"] = bd is Dictionary
 	var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
+	var motion_count := int(style.get("renderMotion", 0))
+	splat_motion = PackedFloat32Array()
+	p["render_motion_rows"] = motion_count
+	p["anim_time"] = float(style.get("t", 0.0))
+	if motion_count > 0:
+		var bytes := FileAccess.get_file_as_bytes(dir + "/render-motion.bin")
+		splat_motion = bytes.to_float32_array()
+		var height := ceili(float(motion_count) / 256.0)
+		bytes.resize(256 * height * 16)
+		p["render_motion_table"] = ImageTexture.create_from_image(Image.create_from_data(
+			256, height, false, Image.FORMAT_RGBAF, bytes))
 	if bd is Dictionary:
 		var img := Image.create_from_data(int(bd["w"]), int(bd["h"]), false, Image.FORMAT_RGB8,
 			FileAccess.get_file_as_bytes(dir + "/backdrop.rgb"))
 		p["backdrop"] = ImageTexture.create_from_image(img)
 	var sky = style.get("sky")
-	p["has_gradient"] = sky is Dictionary
-	if sky is Dictionary:
+	p["has_gradient"] = not weather_program.sky.is_empty() if weather_program else sky is Dictionary
+	p["sun_shape"] = Vector3(0.0, 0.99975, 0.99982)
+	if not weather_program and sky is Dictionary:
 		for k in ["zenith", "horizon", "ground"]:
 			var c := Color.html(sky[k])
 			p[k] = Vector3(c.r, c.g, c.b)
@@ -522,8 +667,15 @@ func _setup_sky(bg: Color) -> void:
 	var hi := PackedVector3Array()
 	var slabs := 0
 	p["has_field"] = false
+	p["field_lighthouse"] = false
+	p["ink_has_sdf"] = false
+	p["field_time"] = 0.0
 	p["light_n"] = 0
 	spot_tracks.clear()
+	spot_programs.clear()
+	volume_time = -INF
+	if style.get("lightSdf") is Dictionary:
+		p.merge(_sdf_params(dir, style["lightSdf"]), true)
 	for m in style.get("media", []):
 		if m.get("type", "") == "field":
 			_field_params(p, dir, m)
@@ -551,19 +703,32 @@ func _apply_media(mat: ShaderMaterial) -> void:
 	for k in media_params:
 		mat.set_shader_parameter(k, media_params[k])
 
-func _field_params(p: Dictionary, dir: String, m: Dictionary) -> void:
-	var dims: Array = m["dims"]
+func _rf_volume(dir: String, info: Dictionary) -> ImageTexture3D:
+	var dims: Array = info["dims"]
 	var nx := int(dims[0])
 	var ny := int(dims[1])
 	var nz := int(dims[2])
-	var bytes := FileAccess.get_file_as_bytes(dir + "/" + str(m["file"]))
+	var bytes := FileAccess.get_file_as_bytes(dir + "/" + str(info["file"]))
 	var slices: Array[Image] = []
 	for z in nz:
 		slices.append(Image.create_from_data(nx, ny, false, Image.FORMAT_RF, bytes.slice(z * nx * ny * 4, (z + 1) * nx * ny * 4)))
 	var tex := ImageTexture3D.new()
 	tex.create(Image.FORMAT_RF, nx, ny, nz, false, slices)
+	return tex
+
+func _sdf_params(dir: String, info: Dictionary) -> Dictionary:
+	var lo: Array = info["lo"]
+	var hi: Array = info["hi"]
+	return {
+		"ink_has_sdf": true, "ink_sdf": _rf_volume(dir, info),
+		"ink_sdf_lo": Vector3(lo[0], lo[1], lo[2]), "ink_sdf_hi": Vector3(hi[0], hi[1], hi[2]),
+		"ink_sdf_march": Vector4(info["bias"], info["step"], info["safety"], info["steps"]),
+	}
+
+func _field_params(p: Dictionary, dir: String, m: Dictionary) -> void:
 	p["has_field"] = true
-	p["field_tex"] = tex
+	p["field_tex"] = _rf_volume(dir, m) if m.has("file") else null
+	p["field_lighthouse"] = m.get("profile") == "lighthouse"
 	p["field_lo"] = Vector3(m["lo"][0], m["lo"][1], m["lo"][2])
 	p["field_hi"] = Vector3(m["hi"][0], m["hi"][1], m["hi"][2])
 	p["field_density"] = float(m["density"])
@@ -581,10 +746,12 @@ func _field_params(p: Dictionary, dir: String, m: Dictionary) -> void:
 	var col := PackedVector4Array()
 	var sdir := PackedVector4Array()
 	var scos := PackedVector2Array()
+	var shadow := Vector4.ZERO
 	var lights: Array = vl["lights"]
 	for i in 4:
 		if i < lights.size():
 			var L: Dictionary = lights[i]
+			shadow[i] = 1.0 if L.get("castsShadow", true) else 0.0
 			pos.append(Vector4(L["at"][0], L["at"][1], L["at"][2], L["radius"]))
 			col.append(Vector4(L["rgb"][0], L["rgb"][1], L["rgb"][2], L["intensity"]))
 			if L.has("dir"):
@@ -592,6 +759,13 @@ func _field_params(p: Dictionary, dir: String, m: Dictionary) -> void:
 				scos.append(Vector2(L["innerCos"], L["outerCos"]))
 				if L.get("dirTrack") is Array:
 					spot_tracks.append([i, PackedFloat32Array(L["dirTrack"])])
+				var program = L.get("sweep")
+				if program is Dictionary:
+					var base: Array = program["base"]
+					var s: Array = program["sin"]
+					var c: Array = program["cos"]
+					spot_programs.append([i, Vector3(base[0], base[1], base[2]),
+						Vector3(s[0], s[1], s[2]), Vector3(c[0], c[1], c[2]), float(program["omega"])])
 			else:
 				sdir.append(Vector4.ZERO)
 				scos.append(Vector2.ZERO)
@@ -605,12 +779,17 @@ func _field_params(p: Dictionary, dir: String, m: Dictionary) -> void:
 	p["light_col"] = col
 	p["spot_dir"] = sdir
 	p["spot_cos"] = scos
+	p["light_shadow"] = shadow
 
 func _apply_pixel() -> void:
 	# Same art grid as Ink (cli/render.js: W = ceil(w / px), H = ceil(h / px)); floor drops a row at
 	# px 3 and 6 and shifts every dither pattern against Ink's backdrop.
 	var size := Vector2i(maxi(1, ceili(float(WIN.x) / pixel)), maxi(1, ceili(float(WIN.y) / pixel)))
 	sub.size = size
+	if glass_pass:
+		glass_pass.viewport.size = size
+	if pix_pass:
+		pix_pass.viewport.size = size
 	post.set_shader_parameter("grid", Vector2(size))
 
 func _place_camera(t: float) -> void:
@@ -622,7 +801,11 @@ func _place_camera(t: float) -> void:
 	var eye := Vector3(e[0], e[1], e[2])
 	var fov := float(c.get("fov", 38.0))
 	var track = style.get("cameraTrack")
-	if (orbit or still) and track is Dictionary:
+	if (orbit or still) and gear_lantern:
+		eye = gear_lantern.eye(float(style.get("t", 0.0)) + t)
+		target = gear_lantern.target
+		fov = gear_lantern.fov
+	elif (orbit or still) and track is Dictionary:
 		# Play Ink's authored camera move instead of the generic orbit.
 		var data: Array = track["data"]
 		var stride := int(track["stride"])
@@ -636,9 +819,12 @@ func _place_camera(t: float) -> void:
 	# User navigation on top of the authored/animated camera.
 	var off := (eye - target).rotated(Vector3.UP, user_yaw)
 	var right := off.cross(Vector3.UP).normalized()
-	var tilted := off.rotated(right, user_pitch)
-	if absf(tilted.normalized().y) < 0.98:
-		off = tilted
+	if user_pitch != 0.0 and not right.is_zero_approx():
+		# Clamp before rotating: rejecting an excessive tilt silently made some
+		# --views top shots fall back to the authored angle.
+		var pitch := asin(off.normalized().y)
+		var limit := asin(0.98)
+		off = off.rotated(right, clampf(pitch + user_pitch, -limit, limit) - pitch)
 	target += user_pan
 	eye = target + off * user_zoom
 	cam.fov = fov
@@ -662,25 +848,48 @@ func _place_camera(t: float) -> void:
 	cam.position = eye
 	look_target = target
 	cam.look_at(target, Vector3.UP)
+	if glass_pass:
+		glass_pass.sync(cam, sub.size)
+	if pix_pass:
+		pix_pass.sync(cam, sub.size)
+		post.set_shader_parameter("pix_back", cam.global_transform.basis.z)
 
 ## Exported animation clips are finite (--dyn-frames); play them back and forth so the loop never pops.
 func _pingpong(count: int) -> int:
 	if count <= 1:
 		return 0
-	var p := int(elapsed * 30.0) % (2 * count - 2)
+	var p := maxi(0, floori(elapsed * TICK_HZ + 1e-7)) % (2 * count - 2)
 	return p if p < count else 2 * count - 2 - p
 
 ## Blended splats have no depth writes, so draw order is instance order: sort far-to-near.
 func _sort_soft() -> void:
 	var fwd := -cam.global_transform.basis.z
 	var cp := cam.global_position
+	var t := _scene_time()
+	var skeleton := PackedVector4Array()
+	if _skinning_enabled() and not bone_frames.is_empty():
+		skeleton = bone_frames[maxi(0, bone_frame)]
 	for entry in soft_sorts:
 		var pos: PackedVector3Array = entry["pos"]
 		var buf: PackedFloat32Array = entry["buf"]
+		var is_skin: bool = entry["skinned"]
 		var keys: Array[Vector2] = []
 		keys.resize(pos.size())
 		for k in pos.size():
-			keys[k] = Vector2(-(pos[k] - cp).dot(fwd), k)
+			var p := pos[k]
+			var q := k * 20
+			var tag := int(buf[q + 19] + 0.5) % 1000
+			var kind := tag % 50
+			if is_skin and not skeleton.is_empty():
+				p = _bone_position(skeleton, int(buf[q + 16]), p).lerp(
+					_bone_position(skeleton, int(buf[q + 17]), p), buf[q + 18])
+				if kind == 13:
+					p = _sway(p, t, 1.0, 1.9, 0.022)
+			elif tag < 100 and not is_skin:
+				var movement := int(buf[q + 16]) - 1
+				if movement >= 0 and movement * 4 + 3 < splat_motion.size():
+					p = _splat_position(p, movement * 4, kind, t)
+			keys[k] = Vector2(-(p - cp).dot(fwd), k)
 		keys.sort()
 		var out := PackedFloat32Array()
 		for key in keys:
@@ -688,13 +897,54 @@ func _sort_soft() -> void:
 			out.append_array(buf.slice(k, k + 20))
 		(entry["mm"] as MultiMesh).buffer = out
 	sorted_from = cam.global_transform
+	soft_sort_time = t
+
+func _bone_position(rows: PackedVector4Array, i: int, p: Vector3) -> Vector3:
+	var v := Vector4(p.x, p.y, p.z, 1.0)
+	return Vector3(rows[i * 3].dot(v), rows[i * 3 + 1].dot(v), rows[i * 3 + 2].dot(v))
+
+func _skinning_enabled() -> bool:
+	return capture_dir == "" and (frames_out == "" or frame_request.get("posed", false))
+
+func _sway(p: Vector3, t: float, phase: float, speed: float, span: float) -> Vector3:
+	return p + Vector3(span * sin(t * speed + p.y * 1.3 + p.z * 0.9 + phase),
+		span * 0.6 * sin(t * speed * 1.3 + p.x * 1.1 + phase), 0.0)
+
+func _splat_position(p: Vector3, j: int, kind: int, t: float) -> Vector3:
+	var phase := splat_motion[j]
+	var speed := splat_motion[j + 1]
+	var span := splat_motion[j + 2]
+	var extra := splat_motion[j + 3]
+	var a := t * speed + phase
+	match kind:
+		5: return p.rotated(Vector3.UP, t * speed)
+		6: p.y += sin(a) * span
+		8:
+			var gain := 0.2 + 0.8 * absf(sin(a))
+			p = Vector3(lerpf(span, p.x, gain), p.y + 0.14 * sin(t * speed * 0.31 + phase), lerpf(extra, p.z, gain))
+		9:
+			var gain := 1.0 + span * sin(a - p.y * extra)
+			p = Vector3(p.x * gain, p.y, p.z * gain)
+		11: return _sway(p, t, phase, speed, span)
+		14:
+			var height := maxf(0.0, p.y - extra)
+			p += Vector3(span * height * sin(a), 0.0, span * 0.6 * height * sin(t * speed * 0.73 + phase * 1.7))
+	return p
 
 func _process(delta: float) -> void:
+	if frames_out != "":
+		return
 	elapsed += delta
+	_animate_scene()
 	if not soft_sorts.is_empty() and Engine.get_process_frames() % 2 == 0:
 		var t := cam.global_transform
-		if t.origin.distance_to(sorted_from.origin) > 0.05 or t.basis.z.dot(sorted_from.basis.z) < 0.9995:
+		if t.origin.distance_to(sorted_from.origin) > 0.05 or t.basis.z.dot(sorted_from.basis.z) < 0.9995 or _soft_motion_dirty():
 			_sort_soft()
+
+func _soft_motion_dirty() -> bool:
+	return _scene_time() != soft_sort_time and (not splat_motion.is_empty() or (capture_dir == "" and not bone_frames.is_empty()))
+
+func _animate_scene() -> void:
 	# Captures stay on the exported --t frame (what Ink's reference shows); everything else animates.
 	if not dyn_nodes.is_empty() and capture_dir == "":
 		var count: int = (dyn_frames[0] as Array).size()
@@ -704,16 +954,23 @@ func _process(delta: float) -> void:
 			for i in dyn_nodes.size():
 				dyn_nodes[i].multimesh.buffer = dyn_frames[i][f]
 	_place_camera(elapsed)
+	_update_native_animation()
+	_update_weather()
+	_update_volume()
+	if not splat_motion.is_empty() or not bone_frames.is_empty():
+		var t := _scene_time()
+		for mat in media_mats:
+			if mat != sky_mat:
+				mat.set_shader_parameter("anim_time", t)
 	if moving:
 		# Particles run on scene time (export --t + elapsed), like the weather track and Ink's frames.
 		# Captures stay on the exported frame, like dyn rows and bones.
-		var st := float(style.get("t", 0.0)) + (0.0 if capture_dir != "" else elapsed)
-		(moving.material_override as ShaderMaterial).set_shader_parameter("scene_time", st)
-	if moving and not weather.is_empty():
+		(moving.material_override as ShaderMaterial).set_shader_parameter("scene_time", _scene_time())
+	if moving and not weather_program and not weather.is_empty():
 		# Interpolate the 10 Hz weather track at scene time (export --t + elapsed), looping.
 		var data: Array = weather["data"]
 		var n := data.size() / 4
-		var x := fmod((float(style.get("t", 0.0)) + (0.0 if capture_dir != "" else elapsed)) * float(weather["hz"]), float(n))
+		var x := fposmod(_scene_time() * float(weather["hz"]), float(n))
 		var i0 := int(x)
 		var i1 := (i0 + 1) % n
 		var k := x - i0
@@ -738,17 +995,72 @@ func _process(delta: float) -> void:
 			for mat in media_mats:
 				if mat != sky_mat:
 					mat.set_shader_parameter("bone_rows", bone_frames[bf])
-					mat.set_shader_parameter("anim_time", float(style.get("t", 0.0)) + elapsed)
-	if not spot_tracks.is_empty() and capture_dir == "":
-		# Sweep spot beams (lighthouse) along the exported 30 fps direction track.
-		var sdir: PackedVector4Array = media_params["spot_dir"]
-		for tr in spot_tracks:
-			var d: PackedFloat32Array = tr[1]
-			var o := (int(elapsed * 30.0) % (d.size() / 3)) * 3
-			sdir[tr[0]] = Vector4(d[o], d[o + 1], d[o + 2], 1.0)
-		media_params["spot_dir"] = sdir
-		for mat in media_mats:
-			mat.set_shader_parameter("spot_dir", sdir)
+
+func _update_volume() -> void:
+	if spot_tracks.is_empty() and spot_programs.is_empty() and not media_params.get("field_lighthouse", false):
+		return
+	var t := _scene_time()
+	if volume_time == t:
+		return
+	volume_time = t
+	var sdir: PackedVector4Array = media_params["spot_dir"]
+	for tr in spot_tracks:
+		var d: PackedFloat32Array = tr[1]
+		@warning_ignore("integer_division")
+		var o := posmod(floori(elapsed * TICK_HZ), d.size() / 3) * 3
+		sdir[tr[0]] = Vector4(d[o], d[o + 1], d[o + 2], 1.0)
+	for program in spot_programs:
+		var phase := t * float(program[4])
+		var direction: Vector3 = program[1] + program[2] * sin(phase) + program[3] * cos(phase)
+		direction = direction.normalized()
+		sdir[program[0]] = Vector4(direction.x, direction.y, direction.z, 1.0)
+	media_params["spot_dir"] = sdir
+	media_params["field_time"] = t
+	for mat in media_mats:
+		mat.set_shader_parameter("spot_dir", sdir)
+		mat.set_shader_parameter("field_time", t)
+
+func _update_native_animation() -> void:
+	var t := _scene_time()
+	if fourth_gate:
+		fourth_gate.update(t, cam)
+	if gear_lantern:
+		gear_lantern.update(t, cam)
+	if cabinet_smoke:
+		cabinet_smoke.update(t, cam)
+
+func _scene_time() -> float:
+	return float(style.get("t", 0.0)) + (0.0 if capture_dir != "" else elapsed)
+
+func _update_weather() -> void:
+	if not weather_program:
+		return
+	var t := _scene_time()
+	if weather_time == t:
+		return
+	weather_time = t
+	var sky := weather_program.sky
+	if not sky.is_empty():
+		var overcast := weather_program.overcast(t)
+		var keys := ["zenith", "horizon", "ground"]
+		var weights := [0.82, 0.68, 0.35]
+		for i in 3:
+			var rgb: Array = sky[keys[i]]
+			var c := Vector3(rgb[0], rgb[1], rgb[2]).lerp(weather_program.overcast_color, overcast * weights[i])
+			sky_mat.set_shader_parameter(keys[i], c)
+		var sun_dir: Array = sky["sun"]
+		var sun_rgb: Array = sky["sunColor"]
+		sky_mat.set_shader_parameter("sun_direction", Vector3(sun_dir[0], sun_dir[1], sun_dir[2]))
+		sky_mat.set_shader_parameter("sun_color", Vector3(sun_rgb[0], sun_rgb[1], sun_rgb[2]))
+		sky_mat.set_shader_parameter("sun_shape", Vector3(float(sky["sunStrength"]) * (1.0 - overcast), sky["sunEdge"], sky["sunCore"]))
+	if moving and weather_program.weather_active:
+		var v := weather_program.sample(t)
+		var m: ShaderMaterial = moving.material_override
+		m.set_shader_parameter("rain_gain", minf(1.0, v.x / weather_program.rain_full))
+		m.set_shader_parameter("snow_gain", minf(1.0, v.y / weather_program.snow_full))
+		m.set_shader_parameter("wind", Vector2(v.z, v.w))
+		if weather_program.wind_steps > 0:
+			m.set_shader_parameter("flight_wind", weather_program.history(t, v))
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:
@@ -795,28 +1107,121 @@ func _unhandled_input(e: InputEvent) -> void:
 			_apply_pixel()
 
 func _capture_all() -> void:
-	DirAccess.make_dir_recursive_absolute(capture_dir)
+	if DirAccess.make_dir_recursive_absolute(capture_dir) != OK:
+		push_error("Cannot create capture directory: " + capture_dir)
+		get_tree().quit(2)
+		return
 	label.visible = false
+	var novel_views := OS.get_cmdline_user_args().has("--views")
+	var shots: Array[Dictionary] = []
 	for i in scenes.size():
 		_show(i)
 		for f in 20:
 			await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [capture_dir, scenes[i]])
+		if not _save_capture(scenes[i]):
+			return
 		post.set_shader_parameter("enabled", false)
 		for f in 3:
 			await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("%s/%s-raw.png" % [capture_dir, scenes[i]])
+		if not _save_capture(scenes[i] + "-raw"):
+			return
 		post.set_shader_parameter("enabled", true)
-		if OS.get_cmdline_user_args().has("--views"):
+		if novel_views:
 			# Novel views: how the authored-for-one-camera scene holds up from the side, back and above.
 			for v in [[PI * 0.5, 0.0, "side"], [PI, 0.0, "back"], [0.0, 0.9, "top"]]:
 				user_yaw = v[0]
 				user_pitch = v[1]
 				for f in 6:
 					await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png("%s/%s-%s.png" % [capture_dir, scenes[i], v[2]])
+				var stem := "%s-%s" % [scenes[i], v[2]]
+				if not _save_capture(stem):
+					return
+				shots.append({"stem": stem, "scene": scenes[i], "source": style.get("id"), "input": style.get("source"),
+					"seed": style.get("seed"), "tick": roundi(_scene_time() * TICK_HZ), "camera": _camera_record()})
 			user_yaw = 0.0
 			user_pitch = 0.0
+	if novel_views:
+		var manifest := FileAccess.open(capture_dir.path_join("views.json"), FileAccess.WRITE)
+		if manifest == null:
+			push_error("Cannot save novel-view manifest")
+			get_tree().quit(2)
+			return
+		manifest.store_string(JSON.stringify({"version": 1, "hz": TICK_HZ, "width": WIN.x, "height": WIN.y,
+			"renderer": renderer, "views": shots}, "  ") + "\n")
+		manifest.close()
+	get_tree().quit()
+
+func _save_capture(stem: String) -> bool:
+	if get_viewport().get_texture().get_image().save_png(capture_dir.path_join(stem + ".png")) == OK:
+		return true
+	push_error("Cannot save capture: " + stem)
+	get_tree().quit(2)
+	return false
+
+func _camera_record() -> Dictionary:
+	var ep := cam.global_position
+	var up := cam.global_transform.basis.y
+	return {"eye": [ep.x, ep.y, ep.z], "target": [look_target.x, look_target.y, look_target.z],
+		"up": [up.x, up.y, up.z], "fov": cam.fov, "ortho": cam.projection == Camera3D.PROJECTION_ORTHOGONAL,
+		"size": cam.size}
+
+## Capture independently evaluated Godot frames on Ink's schedule, not Ink's camera poses.
+func _capture_frames() -> void:
+	var scene_idx := scenes.find(str(frame_request.get("scene", "")))
+	if scene_idx < 0 or frame_request["frames"].is_empty() or frame_request.get("width") != WIN.x or frame_request.get("height") != WIN.y:
+		push_error("Frame manifest scene, ticks or viewport size do not match this project")
+		get_tree().quit(2)
+		return
+	_show(scene_idx)
+	var seeds_match: bool = style.get("seed") == frame_request.get("seed")
+	if not seeds_match or style.get("id") != frame_request.get("source"):
+		push_error("Frame manifest source or seed does not match the imported scene")
+		get_tree().quit(2)
+		return
+	if not frame_request.get("events", []).is_empty():
+		push_error("This scene runtime does not implement poke replay yet")
+		get_tree().quit(2)
+		return
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(frames_out)) != OK:
+		push_error("Cannot create frame output directory: " + frames_out)
+		get_tree().quit(2)
+		return
+	var manifest_path := frames_out.path_join("manifest.json")
+	if FileAccess.file_exists(manifest_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(manifest_path))
+	label.visible = false
+	var output: Dictionary = frame_request.duplicate()
+	output["frames"] = []
+	output["renderer"] = renderer
+	output["hits"] = []
+	var previous_tick := -1
+	for request in frame_request["frames"]:
+		var at = request.get("tick", -1)
+		if not (at is float or at is int) or at != floorf(at) or int(at) <= previous_tick:
+			push_error("Frame manifest ticks must be increasing nonnegative integers")
+			get_tree().quit(2)
+			return
+		previous_tick = int(at)
+		elapsed = previous_tick / TICK_HZ - float(style.get("t", 0.0))
+		_animate_scene()
+		if not soft_sorts.is_empty() and (cam.global_transform != sorted_from or _soft_motion_dirty()):
+			_sort_soft()
+		await RenderingServer.frame_post_draw
+		var file := "f%04d.png" % output["frames"].size()
+		var img := get_viewport().get_texture().get_image()
+		if img == null or img.save_png(frames_out.path_join(file)) != OK:
+			push_error("Cannot save Godot frame " + file)
+			get_tree().quit(2)
+			return
+		output["frames"].append({"tick": previous_tick, "file": file, "camera": _camera_record()})
+	var manifest := FileAccess.open(manifest_path, FileAccess.WRITE)
+	if manifest == null:
+		push_error("Cannot save Godot frame manifest")
+		get_tree().quit(2)
+		return
+	manifest.store_string(JSON.stringify(output, "  ") + "\n")
+	manifest.close()
+	print("captured ", output["frames"].size(), " frames for ", scenes[scene_idx], " → ", frames_out)
 	get_tree().quit()
 
 ## --tour [seconds]: orbit through every scene once, then quit (pair with --write-movie).
@@ -829,19 +1234,38 @@ func _tour() -> void:
 ## --bench <file.json>: GPU/CPU render time of the splat SubViewport per scene (authored camera).
 func _bench() -> void:
 	var rid := sub.get_viewport_rid()
+	var window_rid := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(rid, true)
+	RenderingServer.viewport_set_measure_render_time(window_rid, true)
 	var report := {}
 	for i in scenes.size():
 		_show(i)
+		var aux := {}
+		if renderer == "native" and glass_pass:
+			aux["glass"] = glass_pass.viewport.get_viewport_rid()
+		if renderer == "native" and pix_pass:
+			aux["pix"] = pix_pass.viewport.get_viewport_rid()
+		var auxiliary_gpu := {}
+		for pass_name: String in aux:
+			RenderingServer.viewport_set_measure_render_time(aux[pass_name], true)
+			auxiliary_gpu[pass_name] = 0.0
 		for f in 30:
 			await RenderingServer.frame_post_draw
 		var gpu := 0.0
 		var cpu := 0.0
+		var window_gpu := 0.0
 		var frames := 120
+		var first_us := Time.get_ticks_usec()
 		for f in frames:
 			await RenderingServer.frame_post_draw
 			gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
 			cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
+			window_gpu += RenderingServer.viewport_get_measured_render_time_gpu(window_rid)
+			for pass_name: String in aux:
+				auxiliary_gpu[pass_name] += RenderingServer.viewport_get_measured_render_time_gpu(aux[pass_name])
+		var frame_wall_ms := (Time.get_ticks_usec() - first_us) / (1000.0 * frames)
+		for pass_name: String in aux:
+			auxiliary_gpu[pass_name] = snappedf(auxiliary_gpu[pass_name] / frames, 0.001)
 		var sort_us := Time.get_ticks_usec()
 		_sort_soft()
 		sort_us = Time.get_ticks_usec() - sort_us
@@ -849,6 +1273,8 @@ func _bench() -> void:
 			"soft_sort_ms": snappedf(sort_us / 1000.0, 0.01) if not soft_sorts.is_empty() else 0.0,
 			"moving": (style.get("motion") as Dictionary).get("count", 0) if style.get("motion") is Dictionary else 0,
 			"gpu_ms": snappedf(gpu / frames, 0.001), "cpu_ms": snappedf(cpu / frames, 0.001),
+			"window_gpu_ms": snappedf(window_gpu / frames, 0.001), "aux_gpu_ms": auxiliary_gpu,
+			"frame_wall_ms": snappedf(frame_wall_ms, 0.001),
 			"grid": [sub.size.x, sub.size.y], "renderer": renderer}
 		print(scenes[i], " ", report[scenes[i]])
 	var f := FileAccess.open(bench_out, FileAccess.WRITE)
