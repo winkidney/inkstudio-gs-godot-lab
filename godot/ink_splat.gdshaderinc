@@ -18,6 +18,20 @@ uniform vec3 refl_horizon[4];
 uniform vec3 refl_ground[4];
 uniform vec4 refl_params[4]; // f0, power, strength, scene-sky flag
 varying vec4 v_refl;
+#include "res://ink_rain_ripple.gdshaderinc"
+uniform vec4 water_wave = vec4(0.0, 0.49, 0.9, 48.0);
+uniform float water_footprint = 0.05;
+uniform vec3 water_sun;
+uniform vec4 water_spark;
+uniform vec4 water_spark_shape;
+uniform vec3 water_spark_color;
+uniform bool ink_clip_y = false;
+uniform float ink_min_y;
+uniform bool ink_reveal_on = false;
+uniform float ink_reveal_u = 1.0;
+varying flat int v_water_layer;
+varying flat vec3 v_water_normal;
+varying flat vec3 v_water_center;
 // Ink legacy depth fog (live): mix toward legacy_color by smoothstep(start, 1, dn)·max (x=start, y=max, z=near, w=span).
 uniform bool legacy_fog = false;
 uniform vec3 legacy_color;
@@ -42,7 +56,7 @@ void vertex() {
 	mat3 cov = mat3(MODEL_MATRIX[0].xyz, MODEL_MATRIX[1].xyz, MODEL_MATRIX[2].xyz);
 	float coverage_flags = floor(INSTANCE_CUSTOM.w / 1000.0);
 	v_glass = mod(coverage_flags, 2.0);
-	v_continuous = step(1.5, coverage_flags);
+	v_continuous = mod(floor(coverage_flags / 2.0), 2.0);
 	v_pix_id = INSTANCE_CUSTOM.z;
 	float flags = mod(INSTANCE_CUSTOM.w, 1000.0);
 	int refl = int(flags / 100.0 + 0.001) - 1; // +100·(layer+1) marks reflective rows
@@ -58,18 +72,26 @@ void vertex() {
 		}
 	}
 	v_refl = vec4(0.0);
+	v_ripple_layer = -1.0;
+	v_ripple_ray_point = vec3(0.0);
+	v_water_layer = -1;
+	v_water_normal = vec3(0.0, 1.0, 0.0);
+	v_water_center = p;
 	if (refl >= 0 && refl < refl_n) {
 		vec3 n = normalize(INSTANCE_CUSTOM.xyz);
-		vec3 vv = PROJECTION_MATRIX[3][3] > 0.5 ? INV_VIEW_MATRIX[2].xyz : normalize(CAMERA_POSITION_WORLD - p);
-		float nv = clamp(dot(n, vv), 0.0, 1.0);
-		float up = n.y * 2.0 * nv - vv.y;
-		vec3 tint = up < 0.0 ? refl_ground[refl] : refl_sky[refl];
-		// w = 1: scene sky (Ink sky-environment atmosphere(): sqrt(h) up, clamp(-3h) down); else smooth(0, .8, |up|).
-		float k = refl_params[refl].w > 0.5 ? (up > 0.0 ? sqrt(up) : clamp(-3.0 * up, 0.0, 1.0)) : smoothstep(0.0, 0.8, abs(up));
-		vec3 rc = mix(refl_horizon[refl], tint, k);
-		float f0 = refl_params[refl].x;
-		float fres = f0 + (1.0 - f0) * pow(1.0 - nv, refl_params[refl].y);
-		v_refl = vec4(rc, clamp(fres * refl_params[refl].z, 0.0, 1.0));
+		if (refl_params[refl].w > 0.5) {
+			v_water_layer = refl;
+			v_water_normal = n;
+		} else {
+			vec3 vv = PROJECTION_MATRIX[3][3] > 0.5 ? INV_VIEW_MATRIX[2].xyz : normalize(CAMERA_POSITION_WORLD - p);
+			v_refl = ink_reflection(refl, n, vv);
+			if (refl == rain_ripple_slot && PROJECTION_MATRIX[3][3] < 0.5) {
+				v_ripple_layer = float(refl);
+				v_ripple_surface = vec4(p, 3.0 * sqrt(cov[0].x + cov[1].y + cov[2].z));
+				v_ripple_n = n;
+				v_ripple_eye = CAMERA_POSITION_WORLD;
+			}
+		}
 	}
 	if (skinning && kind > 11.5 && kind < 13.5) {
 		int ba = int(INSTANCE_CUSTOM.x + 0.5);
@@ -92,7 +114,7 @@ void vertex() {
 		float dn = clamp((-(VIEW_MATRIX * vec4(p, 1.0)).z - legacy_params.z) / legacy_params.w, 0.0, 1.0);
 		v_legacy = smoothstep(legacy_params.x, 1.0, dn) * legacy_params.y;
 	}
-	if (live_media) {
+	if (live_media && v_water_layer < 0) {
 		vec3 eye = CAMERA_POSITION_WORLD;
 		float dist = length(p - eye);
 		v_fog = ink_media(eye, (p - eye) / max(dist, 1e-4), dist, 48.0);
@@ -100,7 +122,8 @@ void vertex() {
 	vec4 centre = PROJECTION_MATRIX * pc;
 	// Cull like 3DGS: centre behind the camera or outside 1.3x the frustum. Without this, huge
 	// near-camera rows (lighthouse-mist's water) cover the screen.
-	if (-pc.z < 0.05 || any(greaterThan(abs(centre.xy), vec2(1.3 * centre.w)))) {
+	if ((ink_reveal_on && INSTANCE_CUSTOM.x > ink_reveal_u) || (ink_clip_y && p.y <= ink_min_y)
+			|| -pc.z < 0.05 || any(greaterThan(abs(centre.xy), vec2(1.3 * centre.w)))) {
 		POSITION = vec4(2.0, 2.0, 2.0, 1.0);
 	} else {
 		mat3 w = mat3(VIEW_MATRIX);
@@ -123,6 +146,10 @@ void vertex() {
 		vec2 e2 = vec2(-e1.y, e1.x);
 		vec2 q = VERTEX.xy * 6.0;
 		vec2 off = e1 * q.x * sqrt(l1) + e2 * q.y * sqrt(l2);
+		if (v_ripple_layer >= 0.0) {
+			v_ripple_ray_point = p + (INV_VIEW_MATRIX[0].xyz * (off.x / f.x) + INV_VIEW_MATRIX[1].xyz * (off.y / f.y)) * d;
+			v_ripple_depth = d;
+		}
 		vec4 clip = centre;
 		clip.xy += off / (VIEWPORT_SIZE * 0.5) * clip.w;
 		POSITION = clip;
@@ -138,9 +165,78 @@ float ink_coverage() {
 	return v_density >= 1.0 ? 0.99 * smoothstep(0.38, 0.62, g) : min(0.99, g);
 }
 
+float ink_water_hash(ivec3 cell, uint salt) {
+	uint n = uint(cell.x) * 374761393u ^ uint(cell.y) * 668265263u ^ uint(cell.z) * 1442695041u ^ salt * 1013904223u;
+	n = (n ^ (n >> 13u)) * 1274126177u;
+	return float(n ^ (n >> 16u)) / 4294967296.0;
+}
+
+vec3 ink_water_color(vec3 c, vec2 uv, mat4 inv_proj, mat4 inv_view, out vec4 media) {
+	// cli/scene-optics.js surfacePoint: intersect the art pixel ray with the dab's tangent plane.
+	bool ortho = inv_proj[3][3] > 0.99 && abs(inv_proj[2][3]) < 0.00001;
+	vec4 screen = inv_proj * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
+	vec3 offset = (inv_view * vec4(screen.xyz / screen.w, 0.0)).xyz;
+	vec3 eye = inv_view[3].xyz + (ortho ? offset : vec3(0.0));
+	vec3 ray = ortho ? -inv_view[2].xyz : normalize(offset);
+	vec3 back = inv_view[2].xyz;
+	// Ink composites the water contribution at the dab's axial depth on this
+	// pixel's ray, not a ray through the dab center. Do the same for the light beam.
+	float dist = dot(eye - v_water_center, back) / max(1e-6, -dot(ray, back));
+	media = live_media ? ink_media(eye, ray, dist, 64.0) : vec4(0.0, 0.0, 0.0, 1.0);
+	vec3 n = v_water_normal;
+	vec3 p = v_water_center;
+	float facing = dot(n, ray);
+	if (abs(facing) >= 1e-7) {
+		float reach = dot(n, p - eye) / facing;
+		if (reach >= 0.0 && abs(dot(ray * reach - (p - eye), inv_view[2].xyz)) <= water_wave.w) p = eye + ray * reach;
+	}
+	vec3 t = vec3(1.0, 0.0, 0.0) - n * n.x;
+	t = dot(t,t) > 1e-8 ? normalize(t) : normalize(cross(vec3(0.0, 1.0, 0.0), n));
+	vec3 b = cross(n, t);
+	vec2 q = p.xz / water_wave.y;
+	float phase = field_time * water_wave.z;
+	float bump = water_wave.x * (1.0 - smoothstep(water_wave.y * 0.35, water_wave.y * 0.85, water_footprint));
+	n = normalize(n + bump * (t * sin(TAU * (q.x + q.y * 0.23) + phase) + b * sin(TAU * (q.y - q.x * 0.33) - phase * 0.7)));
+	vec3 v = ortho ? -ray : normalize(eye - p);
+	vec3 sky_ray = reflect(-v, n);
+	float f0 = refl_params[v_water_layer].x;
+	float nv = clamp(dot(n, v), 0.0, 1.0);
+	float fres = f0 + (1.0 - f0) * pow(1.0 - nv, refl_params[v_water_layer].y);
+	vec3 tint = sky_ray.y > 0.0 ? refl_sky[v_water_layer] : refl_ground[v_water_layer];
+	float amount = sky_ray.y > 0.0 ? sqrt(sky_ray.y) : clamp(-3.0 * sky_ray.y, 0.0, 1.0);
+	c = mix(c, mix(refl_horizon[v_water_layer], tint, amount), fres * refl_params[v_water_layer].z);
+	// The authored ripple glints use a world-anchored lattice, not a sampled image.
+	vec3 half_vector = normalize(v + water_sun);
+	float nh = dot(n, half_vector);
+	if (water_spark.y > 0.0 && nh > 0.0 && dot(n, water_sun) > 0.0) {
+		vec3 pos = p / water_spark.x;
+		ivec3 cell = ivec3(floor(pos));
+		if (ink_water_hash(cell, 17u) < water_spark.z) {
+			float radius = water_spark_shape.z;
+			float reach = min(0.44, max(radius, water_footprint / water_spark.x * 0.45));
+			vec3 spark_offset = mix(vec3(0.45), vec3(0.55), vec3(ink_water_hash(cell, 3u), ink_water_hash(cell, 4u), ink_water_hash(cell, 5u)));
+			float shape = 1.0 - smoothstep(0.5 * reach, reach, length(fract(pos) - spark_offset));
+			if (shape > 0.0) {
+				t = normalize(t - n * dot(n, t));
+				b = cross(n, t);
+				vec2 h = vec2(dot(t, half_vector), dot(b, half_vector)) / nh;
+				h -= (vec2(ink_water_hash(cell, 25u), ink_water_hash(cell, 41u)) * 2.0 - 1.0) * water_spark.w;
+				h /= water_spark_shape.xy;
+				float filter_weight = min(1.0, (radius * water_spark.x) / max(1e-6, water_footprint * 0.5));
+				c = mix(c, water_spark_color, pow(shape * exp(-dot(h,h)), water_spark_shape.w) * filter_weight * filter_weight * water_spark.y);
+			}
+		}
+	}
+	return c;
+}
+
 // Ink colours are sRGB (fog is blended there, like the exporter); spatial ALBEDO is linear.
-vec3 ink_albedo(vec3 c) {
-	c = mix(c, v_refl.rgb, v_refl.a);
+vec3 ink_albedo(vec3 c, vec2 uv, mat4 inv_proj, mat4 inv_view) {
+	vec4 media = v_fog;
+	vec4 refl = v_refl;
+	if (v_ripple_layer >= 0.0 && rain_ripple_count > 0) refl = ink_ripple_reflection();
+	c = mix(c, refl.rgb, refl.a);
+	if (v_water_layer >= 0) c = ink_water_color(c, uv, inv_proj, inv_view, media);
 	c = mix(c, legacy_color, v_legacy);
-	return ink_out(c * v_fog.a + v_fog.rgb);
+	return ink_out(c * media.a + media.rgb);
 }

@@ -15,6 +15,7 @@ var _carry := 0.0
 var _born := 0
 var _puffs: Array[Puff] = []
 var _samples := {}
+var _needs_rebuild := false
 
 class Puff:
 	var p: Vector3
@@ -81,16 +82,29 @@ func _flow(p: Vector3, time: float) -> Vector3:
 	return Vector3(0.25, 0.0, 0.0) + Vector3(dx, dy, dz) * (0.7 / (2.0 * E))
 
 
-func _puff(at: Vector3) -> void:
+func _puff(at: Vector3, velocity: Variant = null) -> void:
 	if _puffs.size() >= CAPACITY:
 		return
 	_born += 1
 	var puff := Puff.new()
 	puff.p = at
-	puff.v = Vector3((_hash(_born, 1) - 0.5) * 0.5, RISE * (0.8 + 0.4 * _hash(_born, 2)), (_hash(_born, 3) - 0.5) * 0.5)
+	puff.v = Vector3((_hash(_born, 1) - 0.5) * 0.5, RISE * (0.8 + 0.4 * _hash(_born, 2)),
+		(_hash(_born, 3) - 0.5) * 0.5) if velocity == null else velocity
 	puff.life = 3.4 * (0.7 + 0.6 * _hash(_born, 4))
 	puff.size_gain = 0.85 + 0.3 * _hash(_born, 5)
 	_puffs.append(puff)
+
+
+func burst(at: Vector3, count: int) -> void:
+	for i in count:
+		_born += 1
+		var offset := Vector3((_hash(_born, 6) - 0.5) * 0.5, (_hash(_born, 7) - 0.5) * 0.3, (_hash(_born, 8) - 0.5) * 0.5)
+		var v := Vector3((_hash(_born, 9) - 0.5) * 2.2, 0.6 + _hash(_born, 10), (_hash(_born, 11) - 0.5) * 2.2)
+		_puff(at + offset, v)
+
+
+func count() -> int:
+	return _puffs.size()
 
 
 func _step(time: float) -> void:
@@ -115,21 +129,25 @@ func _step(time: float) -> void:
 		_samples.clear()
 
 
-func update(scene_time: float, camera: Camera3D) -> void:
-	var tick := maxi(0, floori(scene_time * 30.0 + 1e-7))
+func advance_to(tick: int) -> void:
 	if tick < _last_tick:
 		_last_tick = 0
 		_carry = 0.0
 		_born = 0
 		_puffs.clear()
-		_emitter.begin()
-		_emitter.finish()
-	if tick == _last_tick:
-		_emitter.sort_soft(camera)
-		return
+		_needs_rebuild = true
 	while _last_tick < tick:
 		_last_tick += 1
 		_step(_last_tick * DT)
+		_needs_rebuild = true
+
+
+func update(scene_time: float, camera: Camera3D) -> void:
+	advance_to(maxi(0, floori(scene_time * 30.0 + 1e-7)))
+	if not _needs_rebuild:
+		_emitter.sort_soft(camera)
+		return
+	_needs_rebuild = false
 	var grid := {}
 	for q in _puffs:
 		var k := Vector3i((q.p / CELL).floor())
@@ -137,6 +155,8 @@ func update(scene_time: float, camera: Camera3D) -> void:
 	var sun := Vector3(-0.55, 0.6, -0.58).normalized() * CELL
 	_emitter.begin()
 	for q in _puffs:
+		if q.age == 0.0:
+			continue # As in Ink, a just-spawned puff is visible from the next tick.
 		var od := 0.35 * float(grid.get(Vector3i((q.p / CELL).floor()), 0.0))
 		for j in range(1, 5):
 			od += float(grid.get(Vector3i(((q.p + sun * j) / CELL).floor()), 0.0))

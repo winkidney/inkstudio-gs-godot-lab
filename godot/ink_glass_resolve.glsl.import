@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://b7n11twfujfyf"
+path="res://.godot/imported/ink_glass_resolve.glsl-1006647145c315405413bf9447cb879d.res"
+
+[deps]
+
+source_file="res://ink_glass_resolve.glsl"
+dest_files=["res://.godot/imported/ink_glass_resolve.glsl-1006647145c315405413bf9447cb879d.res"]
+
+[params]
+

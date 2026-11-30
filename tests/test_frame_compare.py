@@ -73,6 +73,16 @@ class FrameCompareTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertIn("camera", result.stderr)
 
+    def test_allows_event_ray_json_roundoff_but_rejects_a_different_ray(self):
+        self.reference["events"] = [dict(tick=192, origin=[2.7002104175775865, 4, 12], direction=[0, 0, -1])]
+        self.actual["events"] = [dict(tick=192, origin=[2.70021041757759, 4, 12], direction=[0, 0, -1])]
+        result = self.compare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.actual["events"][0]["origin"][0] += 0.005
+        result = self.compare()
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("events", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

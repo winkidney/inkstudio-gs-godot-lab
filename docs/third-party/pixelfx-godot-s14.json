@@ -1,0 +1,304 @@
+{
+  "upstream": "https://github.com/winkidney/pixelfx-godot",
+  "git_commit": "88eeaaf3033987843265eb81f6061510c0dd664d",
+  "effects": [
+    "fire/campfire",
+    "weather/fireflies",
+    "ice/frost-nova"
+  ],
+  "scope": "Pinned Godot Particle port scenes and static resource dependencies; optional sound, actor stand-ins, font, and editor omitted. The sole compatibility patch is annotated on its entry.",
+  "files": [
+    {
+      "upstream": "LICENSE",
+      "local": "docs/third-party/pixelfx-godot-LICENSE.txt",
+      "sha256": "0a77565a50c3462831244452f129c38d2adc4fd07897cbeba8adc943f958604e"
+    },
+    {
+      "upstream": "NOTICE.md",
+      "local": "docs/third-party/pixelfx-godot-NOTICE.md",
+      "sha256": "d12932473f98b1a3f0b5820ae23d568b52e39294ba7c2d60c0649a93a808af3b"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/core/pfx_effect.gd",
+      "local": "godot/addons/pixelfx_particles/core/pfx_effect.gd",
+      "sha256": "5af16f5024721fd170ed56affdaa31a1c6aa37ed6824c86f145087d69280c220"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/core/pfx_effect.gd.uid",
+      "local": "godot/addons/pixelfx_particles/core/pfx_effect.gd.uid",
+      "sha256": "b2a330e7097b83614b65b04824311701838c8fc84a8a0da787d177fcaa0a5192"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/fire/_campfire_bed.gdshader",
+      "local": "godot/addons/pixelfx_particles/fx/fire/_campfire_bed.gdshader",
+      "sha256": "161b91ea21dae165c2b8c426ed40a1e713f2c7046017042b35faeb11c565b1c6"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/fire/_campfire_bed.gdshader.uid",
+      "local": "godot/addons/pixelfx_particles/fx/fire/_campfire_bed.gdshader.uid",
+      "sha256": "d4e613c63fbebf5a68a0862a6fe74ec37878337da20c662b5ca4fc821111a5c6"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/fire/campfire.tscn",
+      "local": "godot/addons/pixelfx_particles/fx/fire/campfire.tscn",
+      "sha256": "df7c9133556f18d3dcafe0404d2db7dffba1ee23b9aa7d4369bcac844764b9a2"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/fire/campfire/prop.png",
+      "local": "godot/addons/pixelfx_particles/fx/fire/campfire/prop.png",
+      "sha256": "7cbebf79897169dde78fd22b245dbab5d4b8c7831f43a92f57ef617d94041822"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/fire/campfire/prop_back.png",
+      "local": "godot/addons/pixelfx_particles/fx/fire/campfire/prop_back.png",
+      "sha256": "efb0562f5cb4aa7c2b9c614c377410343ce60e8fe84df37a4db3e6966a5d1d7c"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/ice/_band.gdshader",
+      "local": "godot/addons/pixelfx_particles/fx/ice/_band.gdshader",
+      "sha256": "2a00060535f7e3cec19f8eeca890887e655f9ce332223e6baa546d063f9c5ae5"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/ice/_band.gdshader.uid",
+      "local": "godot/addons/pixelfx_particles/fx/ice/_band.gdshader.uid",
+      "sha256": "5d8468a8f2986ff2395929028ec4b61a37e5ad75511b444199f796c5e5279397"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/ice/_flake.gdshader",
+      "local": "godot/addons/pixelfx_particles/fx/ice/_flake.gdshader",
+      "sha256": "412dfc816ba4ba642355aca23ad9225972d0fb4d81cb2ddac89d781619068f78"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/ice/_flake.gdshader.uid",
+      "local": "godot/addons/pixelfx_particles/fx/ice/_flake.gdshader.uid",
+      "sha256": "e19f0597f2d3026d2fbed553065fcbbcfff45169d9655fb5c3e8cecb21749c15"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/ice/_flare.gdshader",
+      "local": "godot/addons/pixelfx_particles/fx/ice/_flare.gdshader",
+      "sha256": "6e3314f7af7489fef97d29e99d90d46b6d438995b231ae433c23a0df3621fac3"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/ice/_flare.gdshader.uid",
+      "local": "godot/addons/pixelfx_particles/fx/ice/_flare.gdshader.uid",
+      "sha256": "726ad46415890e93a3015b6f5d9e35880bb9be16b845a06200dfc58b4884a79e"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/ice/_frost.gdshader",
+      "local": "godot/addons/pixelfx_particles/fx/ice/_frost.gdshader",
+      "sha256": "0a77a03430760d1214d3d87cf19d9441bbeef9f4c85306c8b72f6733b2d90e86"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/ice/_frost.gdshader.uid",
+      "local": "godot/addons/pixelfx_particles/fx/ice/_frost.gdshader.uid",
+      "sha256": "c59170e05718aab5e53ace79f27245b3d87c8990912efb0e087da65a33ff6757"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/ice/_spike.gdshader",
+      "local": "godot/addons/pixelfx_particles/fx/ice/_spike.gdshader",
+      "sha256": "7ff046e76295c3aecb785a82719d4bec5772bb658c2e988e8c85bb2b8b7753a6"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/ice/_spike.gdshader.uid",
+      "local": "godot/addons/pixelfx_particles/fx/ice/_spike.gdshader.uid",
+      "sha256": "519a79237487ef10ffbccad6aa7a78389fc3ea275ef47e1a5623cd51b02306e2"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/ice/_tex/fade4.png",
+      "local": "godot/addons/pixelfx_particles/fx/ice/_tex/fade4.png",
+      "sha256": "02f25dd3ffead52a2c4399c41ad630541d7ca12c753abf69dbae3e87ebfcacae"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/ice/_tex/fade6.png",
+      "local": "godot/addons/pixelfx_particles/fx/ice/_tex/fade6.png",
+      "sha256": "99c92c4c959c76f7aadef059476236e92f7b9ff36149b39f987d9cd4878f23b4"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/ice/_tex/puff16.png",
+      "local": "godot/addons/pixelfx_particles/fx/ice/_tex/puff16.png",
+      "sha256": "b7bff575cbc7571a87f9593ba62524e72eb9703c98b8f2dcac665d40cbf7cf26"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/ice/frost-nova.tscn",
+      "local": "godot/addons/pixelfx_particles/fx/ice/frost-nova.tscn",
+      "sha256": "8eeafaab8fc2c8c0da2eba1edfc463ef8e5871e67b474c93ff0d933f135fac72"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_blade.gdshader",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_blade.gdshader",
+      "sha256": "25649caeabd2198dfe622c207c89b0a2f5064de91aa1bb277d50caf00768742e"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_blade.gdshader.uid",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_blade.gdshader.uid",
+      "sha256": "23282f69abd2912bfcc09843b48ed09380e1ea0f88e20a2e4f65adf768f579ea"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_fireflies.gdshader",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_fireflies.gdshader",
+      "sha256": "3f32a2cf044a4c40a77bc969a84a339c4c8fc5800a92484d83527d37938292a8"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_fireflies.gdshader.uid",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_fireflies.gdshader.uid",
+      "sha256": "41dc3e266bce7e8264cbb7f8980e631d00415783081e1b74a47d7c63bbe4bfb3"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_fireflies.gdshaderinc",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_fireflies.gdshaderinc",
+      "sha256": "a27a5aac8e09d13f7f341024c2301b31e8353f9e0972de89e531fba4d023db47"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_fireflies.gdshaderinc.uid",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_fireflies.gdshaderinc.uid",
+      "sha256": "c64bd39b922e541c055f5d7399e58879d70342f47194d0e3e4b61a5aeb47494f"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_firefly.gdshader",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_firefly.gdshader",
+      "sha256": "03c6de1e173adaa685ccf5d7a731ff95447332d10197ae3860cbd733631481b2"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_firefly.gdshader.uid",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_firefly.gdshader.uid",
+      "sha256": "f551e8e530c6c4b6b3cfebb2e8c603380f3b1554946e28da0981b158b5058f9a"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_firefly_light.gdshader",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_firefly_light.gdshader",
+      "sha256": "828314441eb6551a00e62c7ea1c13e87814901793af65f9ac84077d095a06fca"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_firefly_light.gdshader.uid",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_firefly_light.gdshader.uid",
+      "sha256": "1b4ae5691af942a16f24d824ec9227cf087237cd02feca81680dde64829a3375"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_haze.gdshader",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_haze.gdshader",
+      "sha256": "c3874b4137237576bfe2529a618b9ff4d11e7132f1f14472f583ba6a7a1024e4"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_haze.gdshader.uid",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_haze.gdshader.uid",
+      "sha256": "af657d99f2d030a1b974977f7f7de5ac581c6dcd4824277981989f7916466a7f"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_wx.gdshaderinc",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_wx.gdshaderinc",
+      "sha256": "d0a8478885e88da4f9316a33a36943a068d58c9ca685493ea1ae3bc675c361cd"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_wx.gdshaderinc.uid",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_wx.gdshaderinc.uid",
+      "sha256": "bed2784f9b7dec9e7e89cdb1843c4b09af566ef0f60d8bcab54636a7afa04d8b"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_wx_draw.gdshaderinc",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_wx_draw.gdshaderinc",
+      "sha256": "fb298ecce9379c9498438be06ca58309280e28ce12cba0e5205ce4ce5414e029"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_wx_draw.gdshaderinc.uid",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_wx_draw.gdshaderinc.uid",
+      "sha256": "f15449de0b47b81095217f033ea588c8e78bdb122111d7d05f070a02ab0f0ed4"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_wx_place.gdshaderinc",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_wx_place.gdshaderinc",
+      "sha256": "262912d2cd4e28b25a3f21a0efa307411a0344402bf39e73db5ad16e7ddd5e5f"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/_wx_place.gdshaderinc.uid",
+      "local": "godot/addons/pixelfx_particles/fx/weather/_wx_place.gdshaderinc.uid",
+      "sha256": "4c215b20cd9907ed18f883e053d20e30396642fa7812db2f7bc04f8a05113e55"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/fx/weather/fireflies.tscn",
+      "local": "godot/addons/pixelfx_particles/fx/weather/fireflies.tscn",
+      "sha256": "e4f74edc3d7ae5f480b0647effc50ee422ff26c844df93910b724621916be0b8"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/shaders/dither.gdshader",
+      "local": "godot/addons/pixelfx_particles/shaders/dither.gdshader",
+      "sha256": "f0763bf2cdfe9547b056fff5c3bf0da46a7db5bcea799bb501ba2fd36e66484e"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/shaders/dither.gdshader.uid",
+      "local": "godot/addons/pixelfx_particles/shaders/dither.gdshader.uid",
+      "sha256": "3ca39af3e9c5bca23894b2bfff47611e2a6c227e8a9722e93b97c6d058e0c0e8"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/shaders/light.gdshader",
+      "local": "godot/addons/pixelfx_particles/shaders/light.gdshader",
+      "sha256": "3fc78ccf777017ad23c13fc2cc3dcd0eb87e2b7a497066652a93fd1407e115ee"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/shaders/light.gdshader.uid",
+      "local": "godot/addons/pixelfx_particles/shaders/light.gdshader.uid",
+      "sha256": "5905f81ad1aaf098568254e5c3e3eaf75879b3f7a4c7ca2f7b8eeb96f80816ae"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/shaders/pixel.gdshaderinc",
+      "local": "godot/addons/pixelfx_particles/shaders/pixel.gdshaderinc",
+      "sha256": "5f6a54109411c13e6c9cf4a0302eb950e727f839dac9130920176818a65b4c34",
+      "upstream_sha256": "777306a44f3814450b4da5557f112fee5c6a9d761189959ded7ca5610883fde5",
+      "local_changes": "Renamed local alpha variable from a to pfx_sample_alpha to avoid a Godot 4.7.2 name-resolution collision with effects declaring uniform a. No shader arithmetic changes."
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/shaders/pixel.gdshaderinc.uid",
+      "local": "godot/addons/pixelfx_particles/shaders/pixel.gdshaderinc.uid",
+      "sha256": "eee76eda8fa543cc2545ec49d79eed6a41009ac09bddb621dc0c5fd0fab7993c"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/shaders/ring_light.gdshader",
+      "local": "godot/addons/pixelfx_particles/shaders/ring_light.gdshader",
+      "sha256": "9f0c797b488ce86237e9592c65f43cba553bb2571403b4812d89f1146e7aacb8"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/shaders/ring_light.gdshader.uid",
+      "local": "godot/addons/pixelfx_particles/shaders/ring_light.gdshader.uid",
+      "sha256": "103b758bc8c81fa0fe414652fcd65ae642a49fbe0763cf408dfc4233b6d58051"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/textures/disc3.png",
+      "local": "godot/addons/pixelfx_particles/textures/disc3.png",
+      "sha256": "7b7fdbc328133611bcde9adfca9dd316b9a267b32e290ac5d8a6ab88cdccc013"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/textures/disc5.png",
+      "local": "godot/addons/pixelfx_particles/textures/disc5.png",
+      "sha256": "221f80d17d8a513947e8fbaa7251329eda7068e9bde59f378843cf4fe7fd6496"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/textures/disc9.png",
+      "local": "godot/addons/pixelfx_particles/textures/disc9.png",
+      "sha256": "8b092a18c1ecbb9cfcbcafa00211e435fcb265ab42d5643c505176a37fbc09ba"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/textures/dot1.png",
+      "local": "godot/addons/pixelfx_particles/textures/dot1.png",
+      "sha256": "d5a51b6aed15684ec8c123e30fe5703155359d6543b6d7b47cb5766ef44939de"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/textures/glow16.png",
+      "local": "godot/addons/pixelfx_particles/textures/glow16.png",
+      "sha256": "359dab448a43480b49ff4cd6ff833e8624b3541f859ec6757abce456f48d4e98"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/textures/glow8.png",
+      "local": "godot/addons/pixelfx_particles/textures/glow8.png",
+      "sha256": "fd024c76c30dcc3bab5a1c88583623761d2e9ab052153df0115cdf94e0835331"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/textures/plus3.png",
+      "local": "godot/addons/pixelfx_particles/textures/plus3.png",
+      "sha256": "c1073183f52be52184d3527e829a5f44048210a134f3ebc43fec9b0d5e6d6c8a"
+    },
+    {
+      "upstream": "godot-particle/addons/pixelfx_particles/textures/streak3.png",
+      "local": "godot/addons/pixelfx_particles/textures/streak3.png",
+      "sha256": "a4338ca0fabc0957d8e4f3f037dfc83f637d6ab74ff7d416755541d4ec7e450f"
+    }
+  ]
+}

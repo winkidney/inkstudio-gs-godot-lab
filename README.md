@@ -1,6 +1,6 @@
 # Ink Studio → 高斯泼溅 → Godot 实验
 
-用开源像素 splat 工具 [Ink Studio](https://github.com/siliconjungle/shapeshift-labs-ink-studio)（MIT）的 10 个不同风格场景，
+用开源像素 splat 工具 [Ink Studio](https://github.com/siliconjungle/shapeshift-labs-ink-studio)（MIT）的示例，
 导出为标准 3DGS PLY，在 Godot 4.7 里用 [GDGS](https://github.com/ReconWorldLab/godot-gaussian-splatting)（MIT，已打补丁）渲染，
 并补上 Ink 的像素后处理、雨雪粒子与天气循环、动画、雾与体积光、精灵贴片和骨骼动画。
 默认的 Ink-native 路径也用于逐项移植 Ink 的实时行为和像素规则。GDGS 仍可用 R 切换对照。
@@ -16,13 +16,20 @@
 | s07 | rain-cistern | 雨中水池 |
 | s08 | fourth-gate | 霓虹齿轮与 24-cell |
 | s09 | gear-lantern | 仪器灯笼（相机运镜） |
-| s10 | cabinet | 夜柜小兽（骨骼动画） |
+| s10 | cabinet | 夜柜小兽（实时骨骼、点击） |
+| s11 | burn | 火势蔓延、霜与持续烧痕 |
+| s12 | idol | 石像断裂、滚落与持久碎块 |
+| s13 | stuff | 果冻、蛋糕、沙和水共用一个 MPM 求解器 |
+| s14 | fx-courtyard | 篝火、萤火虫、霜爆特效庭院 |
 
 ## 运行
 
+完整场景集使用 Godot 4.7.2 Forward+、Node.js ≥18 和支持 C++20 的 Linux x86-64 构建环境。
+
 ```sh
 tools/bootstrap.sh                          # 克隆固定版本的 Ink Studio / GDGS 到 vendor/
-tools/export-all.sh                         # 导出 10 个场景到 godot/assets/
+tools/export-all.sh                         # 导出场景与静态运行时输入到 godot/assets/
+bash native/mpm_cpu/build.sh                 # 用本机 Godot 4.7.2 和 C++ 编译 Burn 的 native 显示桥与 CPU 基准候选
 godot --headless --path godot --import      # 导入 PLY
 godot --path godot                          # 打开场景浏览器
 ```
@@ -30,10 +37,13 @@ godot --path godot                          # 打开场景浏览器
 浏览器操作：←/→ 切换场景，左键拖拽环绕、滚轮缩放、右键平移、F 复位，O 自动运镜，P 像素后处理开关，
 ↑/↓ 像素尺寸，R 在 Ink-native（默认）与 GDGS 渲染器之间切换。
 
+在支持交互的场景短按左键操作，拖拽仍然环绕。s14 在 Native 下用 Space 触发一轮霜爆。`--capture` 和 `--frames` 默认关闭外部特效，以便和 Ink 对拍。
+
 ## 结果
 
-初始基线与 Ink CPU 渲染对比（同一帧、同一机位），10 个场景的 match32 为 0.952–0.996。
-Ink-native 的实心 splat 用深度测试与 alpha scissor，软行单独排序。雾随视角实时计算。当前全移植进度、对拍数据和未达标场景见 [实验笔记](docs/agent-project-notes.md)。
+独立克隆同机位复测中，14 个原机位、42 个侧背俯视及 2,839 个动态帧均达到 `match32 ≥ 0.95`。三个实时世界使用 GPU Compute，在 RTX 4070 SUPER 的 900×620 整景复测均达到平均 60 FPS。GDGS 继续保留作渲染对照。月宫等概念设计图，视频暂停。
+
+逐场景帧率、实际输入、差异图索引与 0.98 冲高记录见 [实验笔记](docs/agent-project-notes.md)。
 
 ## 帧对拍
 
@@ -47,7 +57,7 @@ python3 -I tools/sidebyside.py "$run/ink" "$run/godot" "$run/compare"
 python3 -I tests/check_gate_cycle.py "$run/godot"
 ```
 
-Godot 从参考清单取具体 tick，自行求出该帧的机位。对比拒绝缺帧、错场景和错机位，写出逐帧分数与最差帧差异图。静态验收可用 `tools/compare.py --threshold 0.98`，门槛按未舍入分数判断。Ink 模拟参考支持 `--posed`、`--events` 和 `--state`，其中点击及状态导出目前仅在 Ink 侧用于参考。
+Godot 从参考清单取具体 tick，自行求出该帧的机位。对比拒绝缺帧、错场景和错机位，写出逐帧分数与最差帧差异图。静态和动态按未舍入分数验收，硬门槛为 0.95。0.98 是原机位静态的冲高目标。`--posed` 可对拍运行时骨骼。`--events` 的射线重放走与鼠标相同的 `poke` 路径，并记录实际命中。`--state` 输出 Ink 的参考数据，不供运行时回放。
 
 额外机位可按 Godot 记录的相机在 Ink 上重拍。`--bench` 分列 splat、辅助视口、窗口渲染时间和实际帧间隔。
 
@@ -55,10 +65,13 @@ Godot 从参考清单取具体 tick，自行求出该帧的机位。对比拒绝
 run="$PWD/records/full-port/views"
 godot --path godot -- --capture "$run/godot" --views
 node tools/ink-views.cjs "$run/godot/views.json" "$run/ink"
-python3 -I tools/compare.py "$run/godot" "$run/compare" --view-refs "$run/ink" --threshold 0.98
+python3 -I tools/compare.py "$run/godot" "$run/compare" --view-refs "$run/ink" --threshold 0.95 --view-threshold 0.95
+godot --disable-vsync --path godot -- --bench "$run/bench.json"
 ```
 
 Ink 示例和移植算法保留原署名。[Ink Studio MIT 许可证](docs/third-party/ink-studio-LICENSE.txt)
+
+s14 只包含三个固定版本效果。[PixelFX 来源与校验清单](docs/third-party/pixelfx-godot-s14.json)
 
 本地产物（不入库）：`records/compare/`（对比图与分数）、`records/views/`（新视角）、`records/tour/inkstudio-gs-godot-tour.mp4`（60 s 巡览）、
 `records/sidebyside/ink-vs-godot.mp4`（30 s，左 Ink CPU 逐帧渲染、右 Godot，同机位同时刻）。

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Export the ten lab scenes: Ink Studio world → godot/assets/sNN/{scene.ply,style.json}
+# Export Ink scenes and their authored runtime inputs to godot/assets/sNN.
 # plus records/ink-ref/sNN.ppm (Ink's own CPU render of the same frame).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,12 +15,22 @@ SCENES=(
   "s07 $EX/rain-cistern.js 2"
   "s08 $EX/fourth-gate.js 3"
   "s09 $EX/gear-lantern.js 0"
-  "s10 cabinet 2 --dyn-frames 90"
+  "s10 cabinet 2"
+  "s11 burn 0"
+  "s12 idol 1.6"
+  "s13 stuff 2"
+  "s14 scenes/fx-courtyard.js 0"
 )
 pids=()
 for row in "${SCENES[@]}"; do
   read -r id src t extra <<<"$row"
-  node tools/export-ply.cjs "$src" "godot/assets/$id" --t "$t" ${extra:-} &
+  if [[ "$src" == burn ]]; then
+    node tools/export-burn.cjs "godot/assets/$id" &
+  elif [[ "$src" == idol ]]; then
+    (node tools/export-ply.cjs "$src" "godot/assets/$id" --t "$t" && node tools/export-idol.cjs "godot/assets/$id") &
+  else
+    node tools/export-ply.cjs "$src" "godot/assets/$id" --t "$t" ${extra:-} &
+  fi
   pids+=("$!")
 done
 # A bare `wait` always succeeds; wait on each export so a failure stops the script.

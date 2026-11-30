@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cb375gvrj00n8"
+path="res://.godot/imported/idol_compute.glsl-ae51170b3a90307e7f54b0cdc4c66597.res"
+
+[deps]
+
+source_file="res://realtime/idol_compute.glsl"
+dest_files=["res://.godot/imported/idol_compute.glsl-ae51170b3a90307e7f54b0cdc4c66597.res"]
+
+[params]
+

@@ -35,6 +35,7 @@ function main(manifest, out) {
       world = scene.build(seed);
       // Match the exporter at tick zero as well as the fixed-step nonzero exports.
       if (world.anim && tick) for (let i = 0; i <= tick; i++) world.anim.update(i ? 1 / 30 : 0, i / 30);
+      world.waterDemo?.update(tick / 30);
       worlds.set(key, world);
     }
     const fov = camera.fov * Math.PI / 180;

@@ -100,9 +100,10 @@ vec4 ink_media(vec3 from, vec3 dir, float stop, float max_steps) {
 			float step_len = max(field_step, (ab.y - ab.x) / max_steps);
 			float tr = 1.0;
 			vec3 acc = vec3(0.0);
-			for (float t = ab.x + step_len * 0.5; t < ab.y; t += step_len) {
-				vec3 q = from + dir * t;
-				float tau = exp(-field_density * ink_field_density(q) * step_len);
+			for (float t = ab.x; t < ab.y && tr >= 0.001; t += step_len) {
+				float length = min(step_len, ab.y - t);
+				vec3 q = from + dir * (t + length * 0.5);
+				float tau = exp(-field_density * ink_field_density(q) * length);
 				acc += tr * (1.0 - tau) * field_color * medium_light(q, dir);
 				tr *= tau;
 			}

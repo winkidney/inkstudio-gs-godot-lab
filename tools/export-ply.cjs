@@ -9,6 +9,8 @@ const root = path.resolve(__dirname, '..');
 const studio = require(path.join(root, 'vendor/ink-studio'));
 const Contribution = require('../vendor/ink-studio/src/contribution-rules.js');
 const { captureEnvironment, environmentFor, precipitationSdf, writeSdf } = require('./ink-environment.cjs');
+const { exportStuff } = require('./ink-stuff.cjs');
+const { cabinetDefinition } = require('./ink-cabinet.cjs');
 
 const args = process.argv.slice(2);
 const flag = (name, def) => {
@@ -40,18 +42,41 @@ if (!scene) {
 }
 const world = scene.build(scene.seed);
 // Advance stateful systems (particles, snow, rain) with fixed steps to the frozen frame.
-if (world.anim && T > 0) {
+if (world.anim && (T > 0 || scene.id === 'stuff')) {
   world.anim.update(0, 0);
   const steps = Math.round(T * 30);
   for (let f = 1; f <= steps; f++) world.anim.update(1 / 30, f / 30);
 }
+world.waterDemo?.update(T);
 const n = world.count;
 // Skinned rows (kinds 12/13) are posed by world.anim.bones at render time; the PLY gets the posed
 // frame, the native rows keep rest data + bone indices so Godot can skin them on the GPU.
-const rest = Float32Array.from(world.data.subarray(0, n * 16));
+// Stuff's authored reveal hides every row on its first tick. Keep the unhidden
+// rest model for the static GDGS comparison, while Ink scores the reveal frame.
+const rest = Float32Array.from((scene.id === 'stuff' ? world.anim.base : world.data).subarray(0, n * 16));
+const boatIds = new Set();
+const boat = [];
+let gardenWater = null;
+if (!SOFT && scene.id === 'water-garden' && world.water && !world.water.layered) {
+  const { pools, update } = world.waterDemo;
+  const pack = world.water.pack();
+  const u = pack.uniforms;
+  if (u.u_waterCount !== 3 || !u.u_waterBodyBase || !u.u_waterStyleBase || !u.u_waterReflectionBase)
+    throw new Error('Unexpected reflecting garden atlas');
+  // Detect the authored boat's row ownership, never retain sampled animation frames.
+  update(T + .71);
+  for (let i = 0; i < n; i++) if (world.data[i * 16] !== rest[i * 16] || world.data[i * 16 + 2] !== rest[i * 16 + 2]) boatIds.add(i);
+  update(T);
+  const byId = new Map(world.reflections.map(row => [row.id, row]));
+  gardenWater = { width: pack.width, height: pack.height, data: pack.data,
+    bodies: u.u_waterCount, bodyBase: u.u_waterBodyBase, styleBase: u.u_waterStyleBase, reflectionBase: u.u_waterReflectionBase,
+    planes: world.water.reflectionPlanes.map(id => byId.get(id).at[1]),
+    boat: { origin: [pools[0].x, pools[0].y + .05, pools[0].z], rows: boatIds.size, stride: 17 } };
+}
 const bones = world.anim?.bones;
 const d = bones ? Float32Array.from(kit.KIT.bones.posed({ ...world, posedBuf: undefined }).subarray(0, n * 16)) : rest;
-const boneFrames = bones ? [Float32Array.from(bones)] : [];
+const cabinet = !SOFT && scene.id === 'cabinet' ? cabinetDefinition(world, rest) : null;
+const boneFrames = bones && !cabinet ? [Float32Array.from(bones)] : [];
 // Sprite surfaces can be animated too (fourth-gate's diaphragm rewrites atlas.vertices each frame):
 // snapshot them at --t and record per-frame positions below.
 const spriteVerts = world.spriteSurfaces?.vertices ? Float32Array.from(world.spriteSurfaces.vertices) : null;
@@ -101,7 +126,7 @@ const frame = studio.render(world, { w: 900, h: 620, t: T });
 const DYN_STRIDE = 17; // x y z density r g b c00 c01 c02 c11 c12 c22 kind phase speed range
 const dynRows = [];
 const dynFrames = [];
-if (world.anim && DYN_FRAMES > 0 && !fourthGate && !gearLantern) {
+if (world.anim && DYN_FRAMES > 0 && !fourthGate && !gearLantern && !cabinet) {
   const start = Math.round(T * 30);
   if (start === 0) world.anim.update(0, 0);
   const changed = new Set();
@@ -195,24 +220,57 @@ const pixInk = pixEnabled && world.look.ink?.crease?.shadow ? world.look.ink : n
 const renderMotion = [];
 const LIVE_KINDS = new Set([1, 5, 6, 7, 8, 9, 11, 14]);
 const coverageMode = Contribution.coverageMode(world.look?.splatCoverage ?? 'legacy');
+// Wet Spillway's static, authored capillary field and target palette. Evaluate
+// the mask at each wall splat in world space; no reference pixels are sampled.
+const spillwayLook = scene.id === 'wet-spillway' && world.look?.paletteConstraints ? (() => {
+  const PixelLook = require('../vendor/ink-studio/src/pixel-look.js');
+  const plan = PixelLook.preparePaletteConstraints(world.look.paletteConstraints, {
+    palette: world.pal, roles: world.paletteRoles, context: world.surfaceEffects,
+  });
+  const slots = plan.slots(world);
+  return (row, p, rgb) => {
+    const look = plan.palettes[slots[row] - 1];
+    if (!look?.mapOnly || !look.mask) return rgb;
+    const amount = look.mask({ position: p, worldPosition: p, time: T });
+    if (!(amount > 0)) return rgb;
+    const dark = look.swatches[PixelLook.paletteIndex(look, rgb, 0, 0, { useDither: false })];
+    return rgb.map((color, k) => color + (dark[k] - color) * amount);
+  };
+})() : null;
 // Surface reflection layers (K.surface.material layers {type:'reflection'}), applied per splat in the
 // native shader: row → layer via surfaceData[i*8] (binding) and the splat normal surfaceData[i*8+1..3].
 const reflLayers = [];
 const reflOf = new Map();
 (world.surfaces || []).forEach((surf, si) => {
   for (const layer of Object.values(surf?.settings?.layers || {})) {
-    // Scene-sky reflection needs a different per-pixel resolve. The vertex
-    // approximation, even with the authored wave normal, regressed s05.
-    if (layer?.type !== 'reflection' || layer.source === 'scene' || reflLayers.length >= 4) continue;
+    if (layer?.type !== 'reflection' || reflLayers.length >= 4) continue;
+    const wave = surf.settings.normal;
+    if (layer.source === 'scene' && (wave?.type !== 'waves' || !world.skyEnvironment?.defaults)) continue;
     reflOf.set(si + 1, reflLayers.length);
     // source 'scene' reflects the scene sky (skyEnvironment gradient) instead of the layer's three colours.
     const skyDef = layer.source === 'scene' ? world.skyEnvironment?.defaults : null;
+    const sparks = Object.values(surf.settings.layers).find(item => item?.type === 'glints');
     reflLayers.push({ sky: hexRgb0(skyDef?.zenith ?? layer.sky ?? '#ffffff'), horizon: hexRgb0(skyDef?.horizon ?? layer.horizon ?? '#808080'),
       ground: hexRgb0(skyDef?.ground ?? layer.ground ?? '#202020'), f0: layer.f0 ?? 0.04, power: layer.power ?? 5,
-      strength: layer.strength ?? 1, scene: Boolean(skyDef) });
+      strength: layer.strength ?? 1, scene: Boolean(skyDef),
+      ...(skyDef && { water: { wave: [wave.amplitude ?? 0, wave.scale ?? .3, wave.speed ?? 0], radius: world.radius ?? 14,
+        light: surf.light, spark: [sparks?.scale ?? .12, sparks ? sparks.strength ?? 1 : 0, sparks?.density ?? .45, sparks?.tilt ?? .5],
+        sparkShape: [...(sparks?.roughness ?? [.085, .085]), sparks?.radius ?? .37, sparks?.response ?? .65],
+        sparkColor: hexRgb0(sparks?.color ?? '#ffffff') } }) });
   }
 });
 function hexRgb0(h) { return [1, 3, 5].map(k => parseInt(String(h).slice(k, k + 2), 16) / 255); }
+// A compact recipe and receiving geometry, not sampled ripple frames. Godot
+// derives contacts from the native emitters and weather that already move rain.
+const rainRipple = scene.id === 'rain-cistern' && !SOFT ? (() => {
+  const water = world.surfaces.findIndex(s => s.settings.rainRipple);
+  const pool = world.surfaces[water]?.settings.rainRipple;
+  const slot = reflOf.get(water + 1);
+  const { receivers, maxSources, ringLife, ripple } = require('../vendor/ink-studio/cli/rain-impacts.js').settings(world.rainImpacts);
+  return { pool, slot, maxSources, ringLife, ripple,
+    rain: world.precipitation.rain ?? 1,
+    receivers: receivers.map(({ paths, ...receiver }) => receiver) };
+})() : null;
 // Skinned rows (kinds 12/13) in rest pose with bone indices: drawn by the Godot splat shader in both
 // renderers so the creatures animate; they are left out of the PLY.
 const skin = [];
@@ -368,13 +426,16 @@ for (let i = 0; i < n; i++) {
       Math.max(Math.sqrt(Math.max(d[o + 8], 0)), MIN_SIGMA));
     continue;
   }
+  if (spillwayLook) rgb = spillwayLook(i, [d[o], d[o + 1], d[o + 2]], rgb);
   const raw = rgb;
   const flags = Math.round(rest[o + 11]);
   const glows = (flags & 32) !== 0;
   const glass = (flags & 256) !== 0;
   const authoredCoverage = Contribution.materialCoverage(world.materialPixelStyles?.[i * 4] ?? 0, coverageMode);
   const continuous = Contribution.continuous(authoredCoverage, density, flags, world.opticalSplats?.[i * 12 + 3]);
-  const nativeFlags = (glows ? 50 : 0) + (glass ? 1000 : 0) + (continuous ? 2000 : 0);
+  // The glass resolve distinguishes depth-writing splats from solid-density ghost rows.
+  const glassGhost = cabinet && (flags & 16) !== 0;
+  const nativeFlags = (glows ? 50 : 0) + (glass ? 1000 : 0) + (continuous ? 2000 : 0) + (glassGhost ? 4000 : 0);
   if (glass) glassRows++;
   if (lfog && !glows) {
     const f = legacyFog([d[o], d[o + 1], d[o + 2]]);
@@ -420,8 +481,18 @@ for (let i = 0; i < n; i++) {
       pixRows.push(world.pix[at], world.pix[at + 1], world.pix[at + 3], world.pix[at + 4],
         world.pix[at + 5], d[o], d[o + 1], d[o + 2], ...raw, label);
     }
-    native.push(d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
-      d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind + nativeFlags, motionIndex, 0, pixId);
+    const out = boatIds.has(i) ? boat : native;
+    const row = [d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
+      d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind + nativeFlags, motionIndex, 0, pixId];
+    if (out === boat) {
+      const [ox, oy, oz] = gardenWater.boat.origin;
+      const a = T * .28, angle = .3 - a, c = Math.cos(angle), s = Math.sin(angle);
+      const x = row[0] - ox - .85 * Math.cos(a), z = row[2] - oz - .65 * Math.sin(a);
+      row[0] = x * c + z * s;
+      row[1] -= oy + .015 * Math.sin(T * 2);
+      row[2] = -x * s + z * c;
+    }
+    out.push(...row);
   }
   for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], d[o + k]); hi[k] = Math.max(hi[k], d[o + k]); }
   // GDGS recentres every cloud on its float32 mean at import; keep the mean so Godot can undo it.
@@ -440,6 +511,14 @@ fs.writeFileSync(path.join(outDir, 'scene.ply'), buf);
 // Sprite surfaces are pixel-art cards Ink places in 3D (garden turf, the gate's wheel, labels).
 // They are not splats; write the RGBA atlas and (x,y,z,u,v) triangle list for a Godot ArrayMesh.
 fs.writeFileSync(path.join(outDir, 'native.bin'), Buffer.from(Float32Array.from(native).buffer));
+if (gardenWater) {
+  const { data } = gardenWater;
+  fs.writeFileSync(path.join(outDir, 'water-columns.bin'), Buffer.from(data.buffer, data.byteOffset, data.byteLength));
+  fs.writeFileSync(path.join(outDir, 'water-boat.bin'), Buffer.from(Float32Array.from(boat).buffer));
+  delete gardenWater.data;
+}
+if (cabinet) fs.writeFileSync(path.join(outDir, 'cabinet-pick.bin'), Buffer.from(cabinet.pick.buffer));
+else fs.rmSync(path.join(outDir, 'cabinet-pick.bin'), { force: true });
 if (pixRows.length) fs.writeFileSync(path.join(outDir, 'pix.bin'), Buffer.from(Float32Array.from(pixRows).buffer));
 else fs.rmSync(path.join(outDir, 'pix.bin'), { force: true });
 if (renderMotion.length) fs.writeFileSync(path.join(outDir, 'render-motion.bin'), Buffer.from(Float32Array.from(renderMotion).buffer));
@@ -559,12 +638,14 @@ const style = {
   dither: world.dither ?? 0, fog: world.fog ?? null, outline: world.outline ?? null,
   detail: world.detail ?? 14, cam: world.cam, camera, cameraTrack, bounds: [lo, hi],
   center: sum.map(v => v / Math.max(1, rows.length)), sprites, fourthGate, gearLantern, cabinetSmoke,
+  cabinetRig: cabinet?.program ?? null,
   native: { rows: native.length / DYN_STRIDE, stride: DYN_STRIDE },
   renderMotion: renderMotion.length / 4,
   pix: pixRows.length ? { rows: pixRows.length / 12, ramps: world.ramps.map(row => row.map(i => world.pal[i])),
     ink: pixInk ? { light: unit(pixInk.light ?? [-.5, .8, .45]), gap: pixInk.depthGap ?? .09,
       litAt: pixInk.litAt ?? .38, cosine: pixInk.creaseCosine ?? .72, shadow: hexRgb0(pixInk.crease.shadow) } : null } : null,
   glassBend: glassRows ? world.refract ?? 4 : 0,
+  glassResolve: cabinet != null && glassRows > 0,
   skin: skin.length ? { rows: skin.length / DYN_STRIDE, stride: DYN_STRIDE } : null,
   bones: boneFrames.length ? { count: boneFrames[0].length / 12, frames: boneFrames.length, fps: 30 } : null,
   dyn: dynRows.length ? { frames: dynFrames.length, rows: dynRows.length, fps: 30, stride: DYN_STRIDE } : null,
@@ -604,11 +685,16 @@ const style = {
   ao: world.ao ? { k: world.ao.k ?? 0.5, range: (world.ao.range || 0.6) / (2 * lens.radius) } : null,
   occluder, flightSdf, lightSdf,
   reflections: reflLayers.length ? reflLayers : null,
+  gardenWater,
+  externalFx: world.externalFx ?? null,
+  runtime: scene.id === 'stuff' ? exportStuff(kit, scene, outDir) : null,
   legacyFog: lfog ? { color: lfog.color, start: lfog.start, max: lfog.max, near: lfog.near, span: lfog.span } : null,
-  motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE } : null,
+  motion: motion.length ? { count: motion.length / MOTION_STRIDE, stride: MOTION_STRIDE,
+    ...(scene.id === 'lantern-squall' ? { ewa: true } : {}) } : null,
   media: media.map(({ sample, ...m }) => ({ ...m, lo: m.lo.map(v => Number.isFinite(v) ? v : -1e6), hi: m.hi.map(v => Number.isFinite(v) ? v : 1e6), far: Number.isFinite(m.far) ? m.far : 1e6 })),
   sky: world.skyEnvironment?.defaults ?? null,
   environment,
+  ...(rainRipple ? { rainRipple } : {}),
   backdrop,
   volumeLights: volLights.length ? { ambient: vl.ambient ?? 0.35, lights: volLights.map(({ dirFn, ...L }) => ({ ...L,
     // 4 s of spot direction at 30 fps so Godot can sweep the beam (lighthouse).

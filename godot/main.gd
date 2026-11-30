@@ -1,5 +1,5 @@
 extends Node
-## Scene browser for the ten Ink Studio splat scenes.
+## Scene browser for the Ink Studio splat ports and the FX courtyard.
 ## Keys: Left/Right switch scene, P toggles the pixel pass, O toggles orbit, Up/Down pixel size,
 ## R switches the static splats between GDGS and the Ink-native MultiMesh renderer.
 ## Mouse: left-drag orbits, wheel zooms, right/middle-drag pans, F resets the view.
@@ -12,8 +12,16 @@ const TICK_HZ := 30.0
 const FourthGate := preload("res://ink_fourth_gate.gd")
 const GearLantern := preload("res://ink_gear_lantern.gd")
 const InkWeather := preload("res://ink_weather.gd")
+const InkRainRipple := preload("res://ink_rain_ripple.gd")
 const CabinetSmoke := preload("res://ink_cabinet_smoke.gd")
+const CabinetRig := preload("res://ink_cabinet_rig.gd")
 const InkMask := preload("res://ink_mask_pass.gd")
+const InkGlassResolve := preload("res://ink_glass_resolve.gd")
+const InkGardenWater := preload("res://ink_garden_water.gd")
+const InkStuff := preload("res://realtime/ink_stuff.gd")
+const InkBurn := preload("res://realtime/ink_burn.gd")
+const InkIdol := preload("res://realtime/ink_idol.gd")
+const PixelFxStage := preload("res://fx/pixel_fx_stage.gd")
 const PIX_OWNER := preload("res://ink_pix_owner.gdshader")
 
 var scenes: Array[String] = []
@@ -34,8 +42,19 @@ var sprites: MeshInstance3D
 var fourth_gate: FourthGate
 var gear_lantern: GearLantern
 var cabinet_smoke: CabinetSmoke
+var cabinet_rig: CabinetRig
+var tap_active := false
+var tap_dragged := false
+var tap_start := Vector2.ZERO
 var glass_pass: InkMask
+var glass_resolve: InkGlassResolve
 var pix_pass: InkMask
+var garden_water: InkGardenWater
+var lab_root: Node3D
+var lab_runtime: Variant
+var external_fx: PixelFxStage
+var force_fx := false
+var suppress_fx := false
 var sprite_frames: Array[PackedByteArray] = []
 var sprite_first := 0
 var sprite_frame := -1
@@ -61,6 +80,8 @@ var user_pan := Vector3.ZERO
 var look_target := Vector3.ZERO
 var weather: Dictionary = {}
 var weather_program: InkWeather
+var rain_ripple: InkRainRipple
+var rain_materials: Array[ShaderMaterial] = []
 var weather_time := -INF
 var splat_motion := PackedFloat32Array()
 var soft_sort_time := -INF
@@ -78,11 +99,16 @@ var tour_seconds := 0.0
 var bench_out := ""
 var frames_out := ""
 var frame_request: Dictionary = {}
+var trace_pokes := false
+var traced_idol_second := -1
 # --still: keep the authored camera (and Ink camera rigs) but no generic orbit; for side-by-side videos.
 var still := false
 
 func _ready() -> void:
 	var argv := OS.get_cmdline_user_args()
+	force_fx = argv.has("--show-fx")
+	suppress_fx = argv.has("--no-fx")
+	trace_pokes = argv.has("--trace-pokes")
 	var ci := argv.find("--capture")
 	if ci >= 0 and ci + 1 < argv.size():
 		capture_dir = argv[ci + 1]
@@ -154,6 +180,8 @@ func _build() -> void:
 	cam.far = 500.0
 	cam.set_cull_mask_value(2, false)
 	cam.set_cull_mask_value(3, false)
+	for layer in range(4, 7):
+		cam.set_cull_mask_value(layer, false)
 	sub.add_child(cam)
 	var we := WorldEnvironment.new()
 	env = Environment.new()
@@ -216,12 +244,39 @@ func _show(i: int) -> void:
 	index = posmod(i, scenes.size())
 	var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
 	style = JSON.parse_string(FileAccess.get_file_as_string(dir + "/style.json"))
+	if lab_runtime != null:
+		lab_runtime.clear()
+		lab_runtime = null
+	if lab_root:
+		lab_root.hide()
+		lab_root.queue_free()
+		lab_root = null
+	if external_fx:
+		external_fx.set_enabled(false)
+		external_fx.queue_free()
+		external_fx = null
+	post.set_shader_parameter("burn_dusk", 0.0)
+	traced_idol_second = -1
+	if garden_water:
+		garden_water.clear()
+		garden_water = null
+	if glass_resolve:
+		post.set_shader_parameter("glass_mask", null)
+		glass_resolve.close()
+		glass_resolve = null
 	if glass_pass:
 		glass_pass.clear()
 		glass_pass = null
 	if float(style.get("glassBend", 0.0)) > 0.0:
-		glass_pass = InkMask.new(self, sub)
-		post.set_shader_parameter("glass_mask", glass_pass.viewport.get_texture())
+		if style.get("glassResolve", false):
+			var resolve := InkGlassResolve.new()
+			if resolve.configure(dir, int(style.native.rows), int(style.skin.rows)):
+				glass_resolve = resolve
+				resolve.texture_ready.connect(_bind_glass_texture)
+		if glass_resolve == null:
+			glass_pass = InkMask.new(self, sub)
+			post.set_shader_parameter("glass_mask", glass_pass.viewport.get_texture())
+	post.set_shader_parameter("glass_mask_linear", glass_resolve != null)
 	if pix_pass:
 		pix_pass.clear()
 		pix_pass = null
@@ -247,6 +302,10 @@ func _show(i: int) -> void:
 	if cabinet_smoke:
 		cabinet_smoke.clear()
 		cabinet_smoke = null
+	cabinet_rig = null
+	tap_active = false
+	tap_dragged = false
+	post.set_shader_parameter("cabinet_flash", 0.0)
 	if sprites:
 		sprites.queue_free()
 		sprites = null
@@ -273,6 +332,8 @@ func _show(i: int) -> void:
 	# Sky/media first: splat materials built below copy these parameters.
 	var bg: Array = style.get("bg", [0, 0, 0])
 	_setup_sky(Color8(int(bg[0]), int(bg[1]), int(bg[2])))
+	rain_materials.clear()
+	rain_ripple = InkRainRipple.new(dir, style) if style.get("rainRipple") is Dictionary else null
 	if moving:
 		moving.queue_free()
 		moving = null
@@ -281,7 +342,13 @@ func _show(i: int) -> void:
 		sub.add_child(moving)
 	bone_frames.clear()
 	bone_frame = -1
-	if style.get("bones") is Dictionary:
+	if style.get("cabinetRig") is Dictionary:
+		var program: Dictionary = style["cabinetRig"]
+		var pick := FileAccess.get_file_as_bytes(dir + "/cabinet-pick.bin").to_float32_array()
+		assert(pick.size() == int(program["pickCount"]) * CabinetRig.PICK_STRIDE, "Incomplete Cabinet pick data")
+		cabinet_rig = CabinetRig.new(program, pick)
+		cabinet_rig.advance_to(0 if frames_out != "" else roundi(float(style.get("t", 0.0)) * TICK_HZ))
+	elif style.get("bones") is Dictionary:
 		var bi: Dictionary = style["bones"]
 		bone_fps = float(bi.get("fps", 30.0))
 		var nb := int(bi["count"])
@@ -316,6 +383,12 @@ func _show(i: int) -> void:
 			int(info["rows"]), int(info["frames"]), int(info["stride"]))
 		dyn_nodes.assign(built[0])
 		dyn_frames = built[1]
+	if style.get("runtime") is Dictionary:
+		_setup_lab_runtime(dir, style["runtime"])
+	if style.get("externalFx") is Array:
+		external_fx = PixelFxStage.new()
+		sub.add_child(external_fx)
+		external_fx.configure(style["externalFx"])
 	_apply_renderer()
 	pixel = pixel_override if pixel_override > 0 else int(style.get("pixel", 3))
 	_apply_pixel()
@@ -336,12 +409,39 @@ func _show(i: int) -> void:
 	user_zoom = 1.0
 	user_pan = Vector3.ZERO
 	_place_camera(0.0)
-	_update_native_animation()
+	if lab_runtime != null and frames_out == "":
+		lab_runtime.advance_to_tick(roundi(_scene_time() * TICK_HZ))
+		lab_runtime.update_view(cam)
+	_update_native_animation(0.0 if frames_out != "" else _scene_time())
 	_update_weather()
 	_update_volume()
 	label.text = "%d/%d  %s  (%s splats)  [←/→ scene · drag/wheel camera · F reset · P pixel · O anim · ↑/↓ size · R renderer]" % [
 		index + 1, scenes.size(), style.get("name", scenes[index]), int(style.get("count", 0))]
 	label.text += "  ·  " + renderer
+	if external_fx:
+		label.text += "  ·  Space frost nova"
+
+func _bind_glass_texture(mask: Texture2DRD) -> void:
+	if glass_resolve and glass_resolve.texture == mask:
+		# Texture2DRD has no renderer RID until its storage image is allocated.
+		post.set_shader_parameter("glass_mask", null)
+		post.set_shader_parameter("glass_mask", mask)
+
+func _setup_lab_runtime(dir: String, info: Dictionary) -> void:
+	match info.get("kind"):
+		"stuff": lab_runtime = InkStuff.new()
+		"burn": lab_runtime = InkBurn.new()
+		"idol": lab_runtime = InkIdol.new()
+		_:
+			push_error("Unknown lab runtime " + str(info.get("kind")))
+			get_tree().quit(2)
+			return
+	lab_root = Node3D.new()
+	sub.add_child(lab_root)
+	var ok: bool = lab_runtime.configure(dir, lab_root, info) if lab_runtime is InkStuff else lab_runtime.configure(dir, lab_root)
+	if not ok:
+		push_error("Could not initialize the " + str(info.get("kind")) + " runtime")
+		get_tree().quit(2)
 
 ## Ink sprite surfaces: textured triangles in world space, drawn unshaded with nearest filtering.
 ## They write depth, so GDGS composites the splats against them correctly.
@@ -393,6 +493,7 @@ func _motion_particles(dir: String, info: Dictionary, _t0: float) -> MultiMeshIn
 		mm.set_instance_color(i, Color(v[o + 8], v[o + 9], v[o + 10], minf(v[o + 11] / 4.0, 1.0)))
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://ink_motion.gdshader")
+	mat.set_shader_parameter("precipitation_ewa", bool(info.get("ewa", false)))
 	weather = style.get("weather") if style.get("weather") is Dictionary else {}
 	mat.set_shader_parameter("weather_on", weather_program.weather_active if weather_program else not weather.is_empty())
 	if weather_program and weather_program.weather_active:
@@ -504,6 +605,20 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int, s
 				rh.append(Vector3(L["horizon"][0], L["horizon"][1], L["horizon"][2]))
 				rg.append(Vector3(L["ground"][0], L["ground"][1], L["ground"][2]))
 				rp.append(Vector4(L["f0"], L["power"], L["strength"], 1.0 if L.get("scene", false) else 0.0))
+				if L.get("water") is Dictionary:
+					var water: Dictionary = L["water"]
+					var wave: Array = water["wave"]
+					var sun: Array = water["light"]
+					var spark: Array = water["spark"]
+					var shape: Array = water["sparkShape"]
+					var color: Array = water["sparkColor"]
+					var shot: Dictionary = style["camera"]
+					mat.set_shader_parameter("water_wave", Vector4(wave[0], wave[1], wave[2], water["radius"]))
+					mat.set_shader_parameter("water_footprint", float(shot["size"]) / float(style["grid"][1]))
+					mat.set_shader_parameter("water_sun", Vector3(sun[0], sun[1], sun[2]))
+					mat.set_shader_parameter("water_spark", Vector4(spark[0], spark[1], spark[2], spark[3]))
+					mat.set_shader_parameter("water_spark_shape", Vector4(shape[0], shape[1], shape[2], shape[3]))
+					mat.set_shader_parameter("water_spark_color", Vector3(color[0], color[1], color[2]))
 			var rn := rs.size()
 			rs.resize(4); rh.resize(4); rg.resize(4); rp.resize(4)
 			mat.set_shader_parameter("refl_n", rn)
@@ -511,6 +626,9 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int, s
 			mat.set_shader_parameter("refl_horizon", rh)
 			mat.set_shader_parameter("refl_ground", rg)
 			mat.set_shader_parameter("refl_params", rp)
+			if rain_ripple:
+				rain_ripple.bind_material(mat)
+				rain_materials.append(mat)
 		var lf = style.get("legacyFog")
 		if lf is Dictionary:
 			mat.set_shader_parameter("legacy_fog", true)
@@ -518,9 +636,9 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int, s
 			mat.set_shader_parameter("legacy_params", Vector4(lf["start"], lf["max"], lf["near"], lf["span"]))
 		# Ink's CPU renderer (the reference) draws skinned rows in rest pose unless pose correctives exist
 		# (cli/render.js); captures follow it, playback skins like Ink's live view.
-		if not bone_frames.is_empty():
+		if skinned:
 			mat.set_shader_parameter("skinning", _skinning_enabled())
-			mat.set_shader_parameter("bone_rows", bone_frames[maxi(bone_frame, 0)])
+			mat.set_shader_parameter("bone_rows", _active_bones())
 		media_mats.append(mat)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
@@ -532,9 +650,9 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int, s
 		if glass_pass:
 			var proxy_mat := glass_pass.draw(mmi, g == 0)
 			_apply_media(proxy_mat)
-			if not bone_frames.is_empty():
+			if skinned:
 				proxy_mat.set_shader_parameter("skinning", _skinning_enabled())
-				proxy_mat.set_shader_parameter("bone_rows", bone_frames[maxi(bone_frame, 0)])
+				proxy_mat.set_shader_parameter("bone_rows", _active_bones())
 			media_mats.append(proxy_mat)
 		if pix_pass and g == 0:
 			pix_pass.draw(mmi, true, PIX_OWNER)
@@ -544,6 +662,11 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int, s
 ## _splat_meshes (built lazily, freed with the scene).
 func _apply_renderer() -> void:
 	var native := renderer == "native"
+	if lab_root:
+		lab_root.visible = native
+	post.set_shader_parameter("burn_dusk", lab_runtime.dusk if native and lab_runtime is InkBurn else 0.0)
+	if external_fx:
+		external_fx.set_enabled(native and not suppress_fx and (force_fx or frames_out == "" and capture_dir == ""))
 	if pix_pass:
 		pix_pass.set_enabled(native)
 	post.set_shader_parameter("pix_on", native and pix_pass != null)
@@ -551,12 +674,20 @@ func _apply_renderer() -> void:
 		glass_pass.set_enabled(native)
 	post.set_shader_parameter("glass_bend", float(style.get("glassBend", 0.0)) if native else 0.0)
 	sky_mat.set_shader_parameter("has_backdrop", style.get("backdrop") is Dictionary and (not native or weather_program == null))
-	if native and native_nodes.is_empty() and style.get("native") is Dictionary:
+	if native and not lab_root and native_nodes.is_empty() and style.get("native") is Dictionary:
 		var info: Dictionary = style["native"]
 		var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
 		var built := _splat_meshes(FileAccess.get_file_as_bytes(dir + "/native.bin").to_float32_array(),
 			int(info["rows"]), 1, int(info["stride"]))
 		native_nodes.assign(built[0])
+	if native and not garden_water and style.get("gardenWater") is Dictionary:
+		var water: Dictionary = style["gardenWater"]
+		var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
+		var boat := _splat_meshes(FileAccess.get_file_as_bytes(dir + "/water-boat.bin").to_float32_array(),
+			int(water["boat"]["rows"]), 1, int(water["boat"]["stride"]))
+		garden_water = InkGardenWater.new(self, sub, cam, dir, water, native_nodes, sprites, boat, style["bg"])
+	if garden_water:
+		garden_water.set_enabled(native)
 	var ao = style.get("ao")
 	ao_quad.visible = native and ao is Dictionary
 	if ao is Dictionary:
@@ -826,6 +957,10 @@ func _place_camera(t: float) -> void:
 		var limit := asin(0.98)
 		off = off.rotated(right, clampf(pitch + user_pitch, -limit, limit) - pitch)
 	target += user_pan
+	if cabinet_rig:
+		target += cabinet_rig.camera_kick
+	elif renderer == "native" and lab_runtime is InkIdol:
+		target += lab_runtime.camera_kick
 	eye = target + off * user_zoom
 	cam.fov = fov
 	cam.far = 500.0
@@ -848,8 +983,12 @@ func _place_camera(t: float) -> void:
 	cam.position = eye
 	look_target = target
 	cam.look_at(target, Vector3.UP)
+	if garden_water:
+		garden_water.sync(cam, sub.size)
 	if glass_pass:
 		glass_pass.sync(cam, sub.size)
+	if glass_resolve and renderer == "native":
+		glass_resolve.update(cam, sub.size, _active_bones() if _skinning_enabled() else PackedVector4Array(), _scene_time())
 	if pix_pass:
 		pix_pass.sync(cam, sub.size)
 		post.set_shader_parameter("pix_back", cam.global_transform.basis.z)
@@ -867,8 +1006,8 @@ func _sort_soft() -> void:
 	var cp := cam.global_position
 	var t := _scene_time()
 	var skeleton := PackedVector4Array()
-	if _skinning_enabled() and not bone_frames.is_empty():
-		skeleton = bone_frames[maxi(0, bone_frame)]
+	if _skinning_enabled():
+		skeleton = _active_bones()
 	for entry in soft_sorts:
 		var pos: PackedVector3Array = entry["pos"]
 		var buf: PackedFloat32Array = entry["buf"]
@@ -906,6 +1045,11 @@ func _bone_position(rows: PackedVector4Array, i: int, p: Vector3) -> Vector3:
 func _skinning_enabled() -> bool:
 	return capture_dir == "" and (frames_out == "" or frame_request.get("posed", false))
 
+func _active_bones() -> PackedVector4Array:
+	if cabinet_rig:
+		return cabinet_rig.bone_rows
+	return bone_frames[maxi(0, bone_frame)] if not bone_frames.is_empty() else PackedVector4Array()
+
 func _sway(p: Vector3, t: float, phase: float, speed: float, span: float) -> Vector3:
 	return p + Vector3(span * sin(t * speed + p.y * 1.3 + p.z * 0.9 + phase),
 		span * 0.6 * sin(t * speed * 1.3 + p.x * 1.1 + phase), 0.0)
@@ -942,7 +1086,7 @@ func _process(delta: float) -> void:
 			_sort_soft()
 
 func _soft_motion_dirty() -> bool:
-	return _scene_time() != soft_sort_time and (not splat_motion.is_empty() or (capture_dir == "" and not bone_frames.is_empty()))
+	return _scene_time() != soft_sort_time and (not splat_motion.is_empty() or (capture_dir == "" and (cabinet_rig or not bone_frames.is_empty())))
 
 func _animate_scene() -> void:
 	# Captures stay on the exported --t frame (what Ink's reference shows); everything else animates.
@@ -953,12 +1097,27 @@ func _animate_scene() -> void:
 			dyn_frame = f
 			for i in dyn_nodes.size():
 				dyn_nodes[i].multimesh.buffer = dyn_frames[i][f]
+	var t := _scene_time()
+	if cabinet_rig:
+		_advance_cabinet(roundi(t * TICK_HZ) if frames_out != "" else floori(t * TICK_HZ + 1e-7))
+	if lab_runtime != null and renderer == "native":
+		lab_runtime.advance_to_tick(roundi(t * TICK_HZ) if frames_out != "" else floori(t * TICK_HZ + 1e-7))
 	_place_camera(elapsed)
-	_update_native_animation()
+	if lab_runtime != null and renderer == "native":
+		lab_runtime.update_view(cam)
+		if lab_runtime is InkBurn:
+			post.set_shader_parameter("burn_dusk", lab_runtime.dusk)
+		elif trace_pokes and capture_dir == "" and frames_out == "" and lab_runtime is InkIdol:
+			var second := floori(t)
+			if second != traced_idol_second:
+				traced_idol_second = second
+				print("idol ", JSON.stringify(lab_runtime.status()))
+	if garden_water:
+		garden_water.update(t)
+	_update_native_animation(t)
 	_update_weather()
 	_update_volume()
-	if not splat_motion.is_empty() or not bone_frames.is_empty():
-		var t := _scene_time()
+	if not splat_motion.is_empty() or not bone_frames.is_empty() or cabinet_rig:
 		for mat in media_mats:
 			if mat != sky_mat:
 				mat.set_shader_parameter("anim_time", t)
@@ -1020,8 +1179,7 @@ func _update_volume() -> void:
 		mat.set_shader_parameter("spot_dir", sdir)
 		mat.set_shader_parameter("field_time", t)
 
-func _update_native_animation() -> void:
-	var t := _scene_time()
+func _update_native_animation(t: float) -> void:
 	if fourth_gate:
 		fourth_gate.update(t, cam)
 	if gear_lantern:
@@ -1029,7 +1187,40 @@ func _update_native_animation() -> void:
 	if cabinet_smoke:
 		cabinet_smoke.update(t, cam)
 
+func _advance_cabinet(tick: int) -> void:
+	if cabinet_rig.advance_to(tick):
+		for mat in media_mats:
+			if mat != sky_mat:
+				mat.set_shader_parameter("bone_rows", cabinet_rig.bone_rows)
+		post.set_shader_parameter("cabinet_flash", cabinet_rig.flash)
+	if cabinet_smoke:
+		cabinet_smoke.advance_to(tick)
+
+func _poke_scene(origin: Vector3, direction: Vector3) -> Variant:
+	if lab_runtime != null and renderer == "native":
+		var picked: Variant = lab_runtime.poke_ray(origin, direction)
+		if trace_pokes:
+			var entry := {"tick": floori(_scene_time() * TICK_HZ + 1e-7), "hit": picked}
+			if lab_runtime is InkIdol:
+				entry["state"] = lab_runtime.status()
+			print("poke ", JSON.stringify(entry))
+		return picked
+	if not cabinet_rig:
+		return null
+	var hit: Variant = cabinet_rig.poke(origin, direction)
+	if hit != null and hit["role"] == "scene" and cabinet_smoke:
+		var p: Array = hit["position"]
+		cabinet_smoke.burst(Vector3(p[0], float(p[1]) + 0.2, p[2]), 10)
+	if trace_pokes:
+		var count := cabinet_smoke.count() if cabinet_smoke else 0
+		print("poke ", JSON.stringify({"tick": cabinet_rig.tick, "hit": hit, "puffs": count}))
+	return hit
+
 func _scene_time() -> float:
+	# Lab scenes open at the beginning. Their static sheet can use a later
+	# authored time to show the scene after its reveal has actually finished.
+	if lab_runtime != null and capture_dir == "" and frames_out == "":
+		return elapsed
 	return float(style.get("t", 0.0)) + (0.0 if capture_dir != "" else elapsed)
 
 func _update_weather() -> void:
@@ -1060,20 +1251,43 @@ func _update_weather() -> void:
 		m.set_shader_parameter("snow_gain", minf(1.0, v.y / weather_program.snow_full))
 		m.set_shader_parameter("wind", Vector2(v.z, v.w))
 		if weather_program.wind_steps > 0:
-			m.set_shader_parameter("flight_wind", weather_program.history(t, v))
+			var flight := weather_program.history(t, v)
+			m.set_shader_parameter("flight_wind", flight)
+			if rain_ripple and not rain_materials.is_empty():
+				var footprint := 2.0 * cam.global_position.distance_to(look_target) * tan(deg_to_rad(cam.fov) * 0.5) / sub.size.y
+				rain_ripple.update(t, weather_program, flight, footprint, rain_materials)
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed:
-		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
+	if external_fx and external_fx.handle_key(e):
+		get_viewport().set_input_as_handled()
+		return
+	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_LEFT and (cabinet_rig or lab_runtime != null and renderer == "native") and frames_out == "" and capture_dir == "":
+			if e.pressed:
+				tap_active = true
+				tap_dragged = false
+				tap_start = e.position
+			elif tap_active:
+				tap_active = false
+				if not tap_dragged and tap_start.distance_squared_to(e.position) < 16.0:
+					var p: Vector2 = e.position * Vector2(sub.size) / get_viewport().get_visible_rect().size
+					_poke_scene(cam.project_ray_origin(p), cam.project_ray_normal(p))
+		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP:
 			user_zoom = maxf(user_zoom / 1.1, 0.15)
-		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			user_zoom = minf(user_zoom * 1.1, 6.0)
 		return
 	if e is InputEventMouseMotion:
 		if e.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			var drag: Vector2 = e.relative
+			if tap_active and not tap_dragged:
+				drag = e.position - tap_start
+				if drag.length_squared() < 16.0:
+					return
+				tap_dragged = true
 			orbit = false # hand the camera to the user; O resumes the animation
-			user_yaw -= e.relative.x * 0.008
-			user_pitch = clampf(user_pitch - e.relative.y * 0.008, -1.4, 1.4)
+			user_yaw -= drag.x * 0.008
+			user_pitch = clampf(user_pitch - drag.y * 0.008, -1.4, 1.4)
 		elif e.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
 			# Pan in the view plane, proportional to the distance to what we look at.
 			var scale := cam.global_position.distance_to(look_target) * 0.0015
@@ -1151,6 +1365,15 @@ func _capture_all() -> void:
 		manifest.close()
 	get_tree().quit()
 
+func _exit_tree() -> void:
+	# The active scene can own a local RenderingDevice. Release it before Godot
+	# shuts down the rendering server, as when switching scenes in the browser.
+	if lab_runtime != null:
+		lab_runtime.clear()
+		lab_runtime = null
+	if glass_resolve:
+		glass_resolve.close()
+
 func _save_capture(stem: String) -> bool:
 	if get_viewport().get_texture().get_image().save_png(capture_dir.path_join(stem + ".png")) == OK:
 		return true
@@ -1178,7 +1401,12 @@ func _capture_frames() -> void:
 		push_error("Frame manifest source or seed does not match the imported scene")
 		get_tree().quit(2)
 		return
-	if not frame_request.get("events", []).is_empty():
+	var events: Variant = frame_request.get("events", [])
+	if not events is Array or not _valid_pokes(events):
+		push_error("Invalid poke replay. Expected sorted integer ticks and finite unit rays.")
+		get_tree().quit(2)
+		return
+	if not events.is_empty() and not cabinet_rig and lab_runtime == null:
 		push_error("This scene runtime does not implement poke replay yet")
 		get_tree().quit(2)
 		return
@@ -1195,6 +1423,7 @@ func _capture_frames() -> void:
 	output["renderer"] = renderer
 	output["hits"] = []
 	var previous_tick := -1
+	var next_event := 0
 	for request in frame_request["frames"]:
 		var at = request.get("tick", -1)
 		if not (at is float or at is int) or at != floorf(at) or int(at) <= previous_tick:
@@ -1202,6 +1431,23 @@ func _capture_frames() -> void:
 			get_tree().quit(2)
 			return
 		previous_tick = int(at)
+		while next_event < events.size() and int(events[next_event]["tick"]) <= previous_tick:
+			var event: Dictionary = events[next_event]
+			var event_tick := int(event["tick"])
+			if cabinet_rig:
+				_advance_cabinet(event_tick)
+			elif lab_runtime != null:
+				lab_runtime.advance_to_tick(event_tick)
+			var o: Array = event["origin"]
+			var d: Array = event["direction"]
+			var hit: Variant = _poke_scene(Vector3(o[0], o[1], o[2]), Vector3(d[0], d[1], d[2]))
+			if hit != null:
+				hit.erase("role")
+			var captured_event := {"event": next_event, "tick": event_tick, "hit": hit}
+			if lab_runtime is InkIdol:
+				captured_event["state"] = lab_runtime.status()
+			output["hits"].append(captured_event)
+			next_event += 1
 		elapsed = previous_tick / TICK_HZ - float(style.get("t", 0.0))
 		_animate_scene()
 		if not soft_sorts.is_empty() and (cam.global_transform != sorted_from or _soft_motion_dirty()):
@@ -1213,7 +1459,14 @@ func _capture_frames() -> void:
 			push_error("Cannot save Godot frame " + file)
 			get_tree().quit(2)
 			return
-		output["frames"].append({"tick": previous_tick, "file": file, "camera": _camera_record()})
+		var captured_frame := {"tick": previous_tick, "file": file, "camera": _camera_record()}
+		if lab_runtime is InkIdol:
+			captured_frame["state"] = lab_runtime.status()
+		output["frames"].append(captured_frame)
+	if next_event < events.size():
+		push_error("Poke replay ends after the final capture tick")
+		get_tree().quit(2)
+		return
 	var manifest := FileAccess.open(manifest_path, FileAccess.WRITE)
 	if manifest == null:
 		push_error("Cannot save Godot frame manifest")
@@ -1223,6 +1476,27 @@ func _capture_frames() -> void:
 	manifest.close()
 	print("captured ", output["frames"].size(), " frames for ", scenes[scene_idx], " → ", frames_out)
 	get_tree().quit()
+
+func _valid_pokes(events: Array) -> bool:
+	var previous := -1
+	for e in events:
+		if not e is Dictionary:
+			return false
+		var at = e.get("tick", -1)
+		if not (at is int or at is float) or not is_finite(at) or int(at) != at or at < 0 or at < previous:
+			return false
+		previous = int(at)
+		for key in ["origin", "direction"]:
+			var xyz = e.get(key)
+			if not xyz is Array or xyz.size() != 3:
+				return false
+			for value in xyz:
+				if not (value is int or value is float) or not is_finite(value):
+					return false
+		var d: Array = e["direction"]
+		if absf(Vector3(d[0], d[1], d[2]).length() - 1.0) > 1e-5:
+			return false
+	return true
 
 ## --tour [seconds]: orbit through every scene once, then quit (pair with --write-movie).
 func _tour() -> void:
@@ -1245,25 +1519,40 @@ func _bench() -> void:
 			aux["glass"] = glass_pass.viewport.get_viewport_rid()
 		if renderer == "native" and pix_pass:
 			aux["pix"] = pix_pass.viewport.get_viewport_rid()
+		if renderer == "native" and garden_water:
+			for p in garden_water.pass_nodes.size():
+				aux["reflection%d" % p] = garden_water.pass_nodes[p].get_viewport_rid()
 		var auxiliary_gpu := {}
 		for pass_name: String in aux:
 			RenderingServer.viewport_set_measure_render_time(aux[pass_name], true)
 			auxiliary_gpu[pass_name] = 0.0
 		for f in 30:
 			await RenderingServer.frame_post_draw
+		if lab_runtime != null:
+			while _scene_time() < 2.0:
+				await RenderingServer.frame_post_draw
 		var gpu := 0.0
 		var cpu := 0.0
 		var window_gpu := 0.0
-		var frames := 120
+		var frames := 480 if lab_runtime != null else 120
+		var wall_samples := PackedFloat64Array()
+		wall_samples.resize(frames)
+		var first_scene_time := _scene_time()
 		var first_us := Time.get_ticks_usec()
+		var last_us := first_us
 		for f in frames:
 			await RenderingServer.frame_post_draw
+			var now_us := Time.get_ticks_usec()
+			wall_samples[f] = (now_us - last_us) / 1000.0
+			last_us = now_us
 			gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
 			cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
 			window_gpu += RenderingServer.viewport_get_measured_render_time_gpu(window_rid)
 			for pass_name: String in aux:
 				auxiliary_gpu[pass_name] += RenderingServer.viewport_get_measured_render_time_gpu(aux[pass_name])
-		var frame_wall_ms := (Time.get_ticks_usec() - first_us) / (1000.0 * frames)
+		var frame_wall_ms := (last_us - first_us) / (1000.0 * frames)
+		wall_samples.sort()
+		var display_size := get_viewport().get_visible_rect().size
 		for pass_name: String in aux:
 			auxiliary_gpu[pass_name] = snappedf(auxiliary_gpu[pass_name] / frames, 0.001)
 		var sort_us := Time.get_ticks_usec()
@@ -1275,6 +1564,10 @@ func _bench() -> void:
 			"gpu_ms": snappedf(gpu / frames, 0.001), "cpu_ms": snappedf(cpu / frames, 0.001),
 			"window_gpu_ms": snappedf(window_gpu / frames, 0.001), "aux_gpu_ms": auxiliary_gpu,
 			"frame_wall_ms": snappedf(frame_wall_ms, 0.001),
+			"p95_ms": wall_samples[ceili(0.95 * frames) - 1],
+			"fps": 1000.0 / frame_wall_ms, "timed_frames": frames,
+			"window": [int(display_size.x), int(display_size.y)],
+			"scene_seconds": [first_scene_time, _scene_time()],
 			"grid": [sub.size.x, sub.size.y], "renderer": renderer}
 		print(scenes[i], " ", report[scenes[i]])
 	var f := FileAccess.open(bench_out, FileAccess.WRITE)

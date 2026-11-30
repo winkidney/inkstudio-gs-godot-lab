@@ -37,6 +37,24 @@ def same_camera(a, b):
     return bool(np.isclose(a[lens], b[lens], atol=0.01, rtol=0))
 
 
+def same_events(a, b):
+    if not isinstance(a, list) or not isinstance(b, list) or len(a) != len(b):
+        return False
+    for ref, got in zip(a, b):
+        if not isinstance(ref, dict) or not isinstance(got, dict):
+            return False
+        if {k: v for k, v in ref.items() if k not in ("origin", "direction")} != {
+            k: v for k, v in got.items() if k not in ("origin", "direction")
+        }:
+            return False
+        for field in ("origin", "direction"):
+            x, y = np.asarray(ref[field]), np.asarray(got[field])
+            # Godot parses and rewrites doubles when recording the event request.
+            if x.shape != (3,) or y.shape != (3,) or not np.allclose(x, y, atol=1e-12, rtol=0):
+                return False
+    return True
+
+
 def images(ref, got, size):
     with Image.open(ref) as im:
         ink = im.convert("RGB")
@@ -51,9 +69,11 @@ def images(ref, got, size):
 def compare(reference, actual, out, threshold):
     ref, ref_frames = read_manifest(reference)
     got, got_frames = read_manifest(actual)
-    for k in ("scene", "source", "seed", "width", "height", "events"):
+    for k in ("scene", "source", "seed", "width", "height"):
         if ref[k] != got[k]:
             raise ValueError(f"manifest mismatch in {k}")
+    if not same_events(ref["events"], got["events"]):
+        raise ValueError("manifest mismatch in events")
     if ref_frames.keys() != got_frames.keys():
         missing = sorted(ref_frames.keys() - got_frames.keys())
         extra = sorted(got_frames.keys() - ref_frames.keys())

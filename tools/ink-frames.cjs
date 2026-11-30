@@ -75,6 +75,7 @@ function run() {
   for (let tick = 0; tick <= lastTick; tick++) {
     const t = tick / HZ;
     world.anim?.update(tick ? 1 / HZ : 0, t);
+    world.waterDemo?.update(t);
     while (eventIndex < events.length && tick === events[eventIndex].tick) {
       const { origin, direction } = events[eventIndex];
       const hit = world.anim.poke(origin, direction);

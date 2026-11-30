@@ -9,8 +9,11 @@ uniform bool enabled = true;
 uniform vec3 pal[64];
 uniform int pal_n = 0;
 uniform float dither = 0.1;
+uniform float burn_dusk = 0.0;
 uniform vec2 grid = vec2(300.0, 207.0);
 uniform float glass_bend = 0.0;
+uniform bool glass_mask_linear = false;
+uniform float cabinet_flash = 0.0;
 uniform sampler2D glass_mask : filter_nearest, repeat_disable;
 
 float bayer4(vec2 p) {
@@ -29,6 +32,7 @@ float dist2(vec3 a, vec3 b) {
 
 float ink_glass_info(vec2 cell) {
 	float x = texture(glass_mask, (clamp(cell, vec2(0.0), grid - 1.0) + 0.5) / grid).r;
+	if (glass_mask_linear) return x;
 	return x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4);
 }
 
@@ -77,7 +81,9 @@ void fragment() {
 		vec2 dx = vec2(1.0, 0.0), dy = vec2(0.0, 1.0);
 		vec2 grad = vec2(ink_glass_info(cell + dx) - ink_glass_info(cell - dx),
 			ink_glass_info(cell + dy) - ink_glass_info(cell - dy));
-		vec2 src_cell = clamp(cell + floor(grad * glass_bend + 0.5), vec2(0.0), grid - 1.0);
+		// Ink's ordered resolve rounds on the bottom-up grid before conversion to screen coordinates.
+		vec2 axes = glass_mask_linear ? vec2(1.0, -1.0) : vec2(1.0);
+		vec2 src_cell = clamp(cell + floor(grad * axes * glass_bend + 0.5) * axes, vec2(0.0), grid - 1.0);
 		uv = (src_cell + 0.5) / grid;
 	}
 	vec4 src = texture(TEXTURE, uv);
@@ -95,6 +101,13 @@ void fragment() {
 			int edge = pix_ink_edge(ivec2(cell), ivec2(grid));
 			if (edge == 2) pick = ink_nearest(pick * 0.73);
 			else if (edge == 1) pick = pix_ink_shadow;
+		}
+		// Ink A.show leaves the first (background) swatch unchanged.
+		if (cabinet_flash > 0.0 && distance(pick, pal[0]) > 0.001) {
+			pick = 1.0 - (1.0 - pick) * (1.0 - cabinet_flash * vec3(1.0, 227.0 / 255.0, 173.0 / 255.0));
+		}
+		if (burn_dusk > 0.0 && pick != pal[12] && pick != pal[13] && pick != pal[14] && pick != pal[15]) {
+			pick *= mix(vec3(1.0), vec3(0.5, 0.52, 0.72), burn_dusk);
 		}
 		COLOR = vec4(pick, 1.0);
 	}

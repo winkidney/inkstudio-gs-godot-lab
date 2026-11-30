@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://buk1ut2y8h6s5"
+path="res://.godot/imported/burn_compute.glsl-d464229310db61f52ff18436891c3493.res"
+
+[deps]
+
+source_file="res://realtime/burn_compute.glsl"
+dest_files=["res://.godot/imported/burn_compute.glsl-d464229310db61f52ff18436891c3493.res"]
+
+[params]
+
