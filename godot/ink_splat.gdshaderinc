@@ -38,6 +38,9 @@ uniform vec3 legacy_color;
 uniform vec4 legacy_params;
 varying float v_legacy;
 uniform vec4 bone_rows[192];
+// For the two opaque wonder scenes custom.x is the stable solar row, not a motion slot.
+uniform bool wonder_sun_on = false;
+uniform sampler2D wonder_sun_colors : filter_nearest, repeat_disable;
 
 vec3 ink_bone(int b, vec3 p) {
 	return vec3(dot(bone_rows[b * 3].xyz, p) + bone_rows[b * 3].w,
@@ -53,6 +56,10 @@ varying flat float v_continuous;
 
 void vertex() {
 	vec3 p = MODEL_MATRIX[3].xyz;
+	if (wonder_sun_on) {
+		int row = max(0, int(INSTANCE_CUSTOM.x + 0.5) - 1);
+		COLOR.rgb = texelFetch(wonder_sun_colors, ivec2(row % 512, row / 512), 0).rgb;
+	}
 	mat3 cov = mat3(MODEL_MATRIX[0].xyz, MODEL_MATRIX[1].xyz, MODEL_MATRIX[2].xyz);
 	float coverage_flags = floor(INSTANCE_CUSTOM.w / 1000.0);
 	v_glass = mod(coverage_flags, 2.0);

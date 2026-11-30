@@ -72,7 +72,10 @@ function run() {
   fs.mkdirSync(outDir, { recursive: true });
   fs.rmSync(path.join(outDir, 'manifest.json'), { force: true });
   let eventIndex = 0;
-  for (let tick = 0; tick <= lastTick; tick++) {
+  // Geometry-driven sunlight is a pure function of the requested tick. Do not
+  // ray-trace intermediate frames when separate workers render disjoint spans.
+  const direct = world.wonderSun && !events.length;
+  for (let tick = direct ? start : 0; tick <= lastTick; tick += direct ? stride : 1) {
     const t = tick / HZ;
     world.anim?.update(tick ? 1 / HZ : 0, t);
     world.waterDemo?.update(t);

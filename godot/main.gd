@@ -19,6 +19,7 @@ const InkMask := preload("res://ink_mask_pass.gd")
 const InkGlassResolve := preload("res://ink_glass_resolve.gd")
 const InkGardenWater := preload("res://ink_garden_water.gd")
 const MoonCourt := preload("res://moon/moon_court.gd")
+const InkWonderSun := preload("res://wonders/wonder_sun.gd")
 const InkStuff := preload("res://realtime/ink_stuff.gd")
 const InkBurn := preload("res://realtime/ink_burn.gd")
 const InkIdol := preload("res://realtime/ink_idol.gd")
@@ -52,6 +53,7 @@ var glass_resolve: InkGlassResolve
 var pix_pass: InkMask
 var garden_water: InkGardenWater
 var moon_court: MoonCourt
+var wonder_sun: InkWonderSun
 var lab_root: Node3D
 var lab_runtime: Variant
 var external_fx: PixelFxStage
@@ -265,6 +267,9 @@ func _show(i: int) -> void:
 	if moon_court:
 		moon_court.clear()
 		moon_court = null
+	if wonder_sun:
+		wonder_sun.close()
+		wonder_sun = null
 	if glass_resolve:
 		post.set_shader_parameter("glass_mask", null)
 		glass_resolve.close()
@@ -690,13 +695,23 @@ func _apply_renderer() -> void:
 	if glass_pass:
 		glass_pass.set_enabled(native)
 	post.set_shader_parameter("glass_bend", float(style.get("glassBend", 0.0)) if native else 0.0)
-	sky_mat.set_shader_parameter("has_backdrop", style.get("backdrop") is Dictionary and (not native or weather_program == null))
+	sky_mat.set_shader_parameter("has_backdrop", not style.has("wonderSky") and style.get("backdrop") is Dictionary and (not native or weather_program == null))
 	if native and not lab_root and native_nodes.is_empty() and style.get("native") is Dictionary:
 		var info: Dictionary = style["native"]
 		var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
 		var built := _splat_meshes(FileAccess.get_file_as_bytes(dir + "/native.bin").to_float32_array(),
 			int(info["rows"]), 1, int(info["stride"]))
 		native_nodes.assign(built[0])
+	if native and not wonder_sun and style.get("wonderSun") is Dictionary:
+		var solar := InkWonderSun.new()
+		var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
+		if not solar.configure(dir, style["wonderSun"], int(style["native"]["rows"])):
+			get_tree().quit(2)
+			return
+		wonder_sun = solar
+		solar.enabled = not OS.get_cmdline_user_args().has("--wonder-no-sun")
+		solar.texture_ready.connect(_bind_wonder_sun)
+		solar.tick(roundi(float(style.get("t", 0.0)) * TICK_HZ))
 	if native and not garden_water and style.get("gardenWater") is Dictionary:
 		var water: Dictionary = style["gardenWater"]
 		var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
@@ -790,8 +805,21 @@ func _setup_sky(bg: Color) -> void:
 	weather_program = InkWeather.new(style["environment"]) if style.get("environment") is Dictionary else null
 	weather_time = -INF
 	var bd = style.get("backdrop")
-	p["has_backdrop"] = bd is Dictionary
+	p["has_backdrop"] = bd is Dictionary and not style.has("wonderSky")
 	var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
+	p["has_wonder_sky"] = style.get("wonderSky") is Dictionary
+	if p["has_wonder_sky"]:
+		var backdrop: Dictionary = style["wonderSky"]
+		var size := Vector2i(int(backdrop["w"]), int(backdrop["h"]))
+		var rgba := FileAccess.get_file_as_bytes(dir.path_join("wonder-horizon.rgba"))
+		p["wonder_horizon"] = ImageTexture.create_from_image(Image.create_from_data(
+			size.x, size.y * 2, false, Image.FORMAT_RGBA8, rgba))
+		p["wonder_band_size"] = Vector2(size)
+		p["wonder_sky_tangent"] = tan(deg_to_rad(float(backdrop.get("orthoFov", 38.0))) * 0.5)
+		var solar_bands := PackedVector4Array()
+		for band: Array in backdrop["bands"]:
+			solar_bands.append(Vector4(band[0],band[1],band[2],band[3]))
+		p["wonder_bands"] = solar_bands
 	var motion_count := int(style.get("renderMotion", 0))
 	splat_motion = PackedFloat32Array()
 	p["render_motion_rows"] = motion_count
@@ -989,6 +1017,10 @@ func _place_camera(t: float) -> void:
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	if c.get("ortho", false) and renderer == "native":
 		# The native splat shader handles a true orthographic projection, like Ink.
+		if style.has("wonderSky") and not is_equal_approx(user_zoom, 1.0):
+			# Zoom the nominal lens distance, not the fixed orthographic setback.
+			var nominal := float(c["size"]) * 0.5 / tan(deg_to_rad(fov) * 0.5)
+			eye = target + off + off.normalized() * nominal * (user_zoom - 1.0)
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 		cam.size = float(c.get("size", 10.0)) * user_zoom
 		cam.far = (eye - target).length() * 2.0 + 100.0
@@ -1005,6 +1037,13 @@ func _place_camera(t: float) -> void:
 	cam.position = eye
 	look_target = target
 	cam.look_at(target, Vector3.UP)
+	if style.has("wonderSky"):
+		var basis := cam.global_transform.basis
+		var dist := float(c.get("size", 10.0)) * user_zoom * 0.5 / tan(deg_to_rad(fov) * 0.5)
+		sky_mat.set_shader_parameter("wonder_eye", target + basis.z * dist)
+		sky_mat.set_shader_parameter("wonder_right", basis.x)
+		sky_mat.set_shader_parameter("wonder_up", basis.y)
+		sky_mat.set_shader_parameter("wonder_back", basis.z)
 	if garden_water:
 		garden_water.sync(cam, sub.size)
 	if glass_pass:
@@ -1205,6 +1244,8 @@ func _update_volume() -> void:
 		mat.set_shader_parameter("field_time", t)
 
 func _update_native_animation(t: float) -> void:
+	if wonder_sun and renderer == "native":
+		wonder_sun.tick(roundi(t*TICK_HZ) if frames_out != "" else floori(t*TICK_HZ + 1e-7))
 	if moon_court and moon_court.tick(t):
 		for mat in media_mats:
 			if mat != sky_mat:
@@ -1217,6 +1258,12 @@ func _update_native_animation(t: float) -> void:
 		gear_lantern.update(t, cam)
 	if cabinet_smoke:
 		cabinet_smoke.update(t, cam)
+
+func _bind_wonder_sun(colors: Texture2DRD) -> void:
+	for n in native_nodes:
+		var m := n.material_override as ShaderMaterial
+		m.set_shader_parameter("wonder_sun_colors", colors)
+		m.set_shader_parameter("wonder_sun_on", true)
 
 func _advance_cabinet(tick: int) -> void:
 	if cabinet_rig.advance_to(tick):
@@ -1376,6 +1423,9 @@ func _capture_all() -> void:
 			for v in [[PI * 0.5, 0.0, "side"], [PI, 0.0, "back"], [0.0, 0.9, "top"]]:
 				user_yaw = v[0]
 				user_pitch = v[1]
+				# Leave room around the entire cutaway in the orthographic top view.
+				if v[2] == "top" and style.has("wonderSun"):
+					user_zoom = 1.47 if style.get("id") == "kukulcan" else 1.18
 				for f in 6:
 					await RenderingServer.frame_post_draw
 				var stem := "%s-%s" % [scenes[i], v[2]]
@@ -1385,6 +1435,7 @@ func _capture_all() -> void:
 					"seed": style.get("seed"), "tick": roundi(_scene_time() * TICK_HZ), "camera": _camera_record()})
 			user_yaw = 0.0
 			user_pitch = 0.0
+			user_zoom = 1.0
 	if novel_views:
 		var manifest := FileAccess.open(capture_dir.path_join("views.json"), FileAccess.WRITE)
 		if manifest == null:
@@ -1404,6 +1455,9 @@ func _exit_tree() -> void:
 		lab_runtime = null
 	if glass_resolve:
 		glass_resolve.close()
+	if wonder_sun:
+		wonder_sun.close()
+		wonder_sun = null
 	if moon_court:
 		if garden_water:
 			garden_water.clear()
@@ -1492,7 +1546,7 @@ func _capture_frames() -> void:
 		await RenderingServer.frame_post_draw
 		# The optical resolve reads a rendered mirror texture. The first draw
 		# of a new C01 viewport allocates it, so record the settled first tick.
-		if moon_court and output["frames"].is_empty():
+		if (moon_court or wonder_sun) and output["frames"].is_empty():
 			await RenderingServer.frame_post_draw
 		var file := "f%04d.png" % output["frames"].size()
 		var img := get_viewport().get_texture().get_image()
@@ -1575,22 +1629,22 @@ func _bench() -> void:
 		var gpu := 0.0
 		var cpu := 0.0
 		var window_gpu := 0.0
-		var frames := 900 if moon_court else (480 if lab_runtime != null else 120)
+		var minimum_frames := 900 if moon_court or wonder_sun else (480 if lab_runtime != null else 120)
 		var wall_samples := PackedFloat64Array()
-		wall_samples.resize(frames)
 		var first_scene_time := _scene_time()
 		var first_us := Time.get_ticks_usec()
 		var last_us := first_us
-		for f in frames:
+		while wall_samples.size() < minimum_frames or (wonder_sun and _scene_time() - first_scene_time < 8.0):
 			await RenderingServer.frame_post_draw
 			var now_us := Time.get_ticks_usec()
-			wall_samples[f] = (now_us - last_us) / 1000.0
+			wall_samples.append((now_us - last_us) / 1000.0)
 			last_us = now_us
 			gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
 			cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
 			window_gpu += RenderingServer.viewport_get_measured_render_time_gpu(window_rid)
 			for pass_name: String in aux:
 				auxiliary_gpu[pass_name] += RenderingServer.viewport_get_measured_render_time_gpu(aux[pass_name])
+		var frames := wall_samples.size()
 		var frame_wall_ms := (last_us - first_us) / (1000.0 * frames)
 		wall_samples.sort()
 		var display_size := get_viewport().get_visible_rect().size

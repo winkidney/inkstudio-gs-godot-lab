@@ -22,6 +22,8 @@
 | s13 | stuff | 果冻、蛋糕、沙和水共用一个 MPM 求解器 |
 | s14 | fx-courtyard | 篝火、萤火虫、霜爆及 244 项 PixelFX 目录 |
 | s15 | moon-court | 圆形月宫、桂岛、玉兔与实时池水反射 |
+| s16 | rome-colosseum | 椭圆拱廊、残墙断面与实时拱影 |
+| s17 | kukulcan | 九层金字塔、阶梯侧壁与实时羽蛇日照 |
 
 ## 运行
 
@@ -41,6 +43,8 @@ godot --path godot                          # 打开场景浏览器
 在支持交互的场景短按左键操作，拖拽仍然环绕。s14 在 Native 下用 Space 触发一轮霜爆，F4 打开 [PixelFX 目录](docs/s14-pixelfx-catalog.md) 并按名称选播，Space 重放已选效果。`--capture` 和 `--frames` 默认关闭外部特效，以便和 Ink 对拍。
 
 单独打开月宫可用 `godot --path godot -- --only s15 --still`。Native 保留实时倒影、落花涟漪和玉兔动作，GDGS 用于静态对照。[月宫定稿、CAD 和生产模型](docs/design/moon-court/c01/README.md)。
+
+单独查看世界奇观可用 `godot --path godot -- --only s16,s17 --still`。Native 每次从建筑几何求日照，GDGS 用于同机位定格。两景保留毫米制逐件 CAD 与可编辑 Blender 装配。[世界奇观生产与质检](docs/design/world-wonders/production/README.md)。
 
 ## 结果
 

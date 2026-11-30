@@ -1,0 +1,13 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://df5fy0u1bogiy"
+path="res://.godot/imported/wonder_sun.glsl-97c9a2ec8d1237d0f0cb81f259497694.res"
+
+[deps]
+
+source_file="res://wonders/wonder_sun.glsl"
+dest_files=["res://.godot/imported/wonder_sun.glsl-97c9a2ec8d1237d0f0cb81f259497694.res"]
+
+[params]

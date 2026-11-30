@@ -1,0 +1,389 @@
+{
+  "s16": {
+    "solar": {
+      "changed_art_pixels": 37587,
+      "detected_cast_bands": 5,
+      "art_cell_alignment": [
+        0,
+        0
+      ],
+      "detected": [
+        {
+          "line": [
+            12,
+            16
+          ],
+          "art_point": [
+            187,
+            167
+          ],
+          "peak_rgb_change": 67,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            31,
+            39
+          ],
+          "art_point": [
+            196,
+            177
+          ],
+          "peak_rgb_change": 84,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            48,
+            90
+          ],
+          "art_point": [
+            209,
+            194
+          ],
+          "peak_rgb_change": 67,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            97,
+            107
+          ],
+          "art_point": [
+            222,
+            210
+          ],
+          "peak_rgb_change": 67,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            121,
+            126
+          ],
+          "art_point": [
+            231,
+            221
+          ],
+          "peak_rgb_change": 84,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        }
+      ]
+    },
+    "static": {
+      "hero": 0.9963082437275985,
+      "side": 0.9985448028673836,
+      "back": 0.9976200716845878,
+      "top": 0.9976200716845878
+    },
+    "top_bounds_art_pixels": [
+      79.208037909663,
+      23.646140273720818,
+      370.7919617360823,
+      284.4692046148971
+    ],
+    "cycle": {
+      "frames": 241,
+      "worst": {
+        "tick": 36,
+        "match32": 0.9961863799283154
+      },
+      "average": 0.9963436695965139,
+      "first_last_pixels_equal": true
+    },
+    "benchmark": {
+      "aux_gpu_ms": {},
+      "cpu_ms": 0.135,
+      "fps": 66.930805371688,
+      "frame_wall_ms": 14.941,
+      "gpu_ms": 2.872,
+      "grid": [
+        450,
+        310
+      ],
+      "moving": 0,
+      "name": "羅馬競技場",
+      "p95_ms": 17.991,
+      "renderer": "native",
+      "scene_seconds": [
+        0.620000000000001,
+        14.0531090000001
+      ],
+      "soft_sort_ms": 0.0,
+      "splats": 207726.0,
+      "timed_frames": 900,
+      "window": [
+        900,
+        620
+      ],
+      "window_gpu_ms": 0.138
+    },
+    "geometry": {
+      "display": "羅馬競技場",
+      "design": "W01-A01",
+      "solid_parts": 1165,
+      "rows": 207726,
+      "cad_crossings": 5,
+      "model_crossings": 5,
+      "swept_surface_rows": 31994,
+      "sun_off_surface_rows": 27564,
+      "geometry_probes": [
+        {
+          "tick": 0,
+          "probes": 140,
+          "mismatch": 0,
+          "lit": 70
+        },
+        {
+          "tick": 120,
+          "probes": 140,
+          "mismatch": 0,
+          "lit": 66
+        }
+      ],
+      "cycle_bit_exact": true
+    },
+    "cad": {
+      "design": "W01-A01",
+      "objects": 9,
+      "parts": 1165,
+      "closed_solids": 1165,
+      "dxf_audited": 1195,
+      "dxf_errors": 0,
+      "max_roundtrip_mm": 9.094947017729282e-13,
+      "geometry_sha256": "6a864a520b73a06961545d9f99468e19c5ea95304aa6c0bf20ea1934ecd7f34c",
+      "bbox_mm": [
+        12000.0,
+        10000.0,
+        4683.0
+      ]
+    },
+    "blender": {
+      "design": "W01-A01",
+      "geometry_sha256": "6a864a520b73a06961545d9f99468e19c5ea95304aa6c0bf20ea1934ecd7f34c",
+      "verified_ids": 1165,
+      "max_coordinate_difference_mm": 0.00048801269514342493
+    }
+  },
+  "s17": {
+    "solar": {
+      "changed_art_pixels": 30058,
+      "detected_cast_bands": 8,
+      "art_cell_alignment": [
+        1,
+        0
+      ],
+      "detected": [
+        {
+          "line": [
+            11,
+            24
+          ],
+          "art_point": [
+            188,
+            235
+          ],
+          "peak_rgb_change": 137,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            32,
+            44
+          ],
+          "art_point": [
+            194,
+            222
+          ],
+          "peak_rgb_change": 137,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            54,
+            65
+          ],
+          "art_point": [
+            200,
+            208
+          ],
+          "peak_rgb_change": 137,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            76,
+            87
+          ],
+          "art_point": [
+            206,
+            193
+          ],
+          "peak_rgb_change": 137,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            97,
+            109
+          ],
+          "art_point": [
+            211,
+            179
+          ],
+          "peak_rgb_change": 137,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            119,
+            130
+          ],
+          "art_point": [
+            217,
+            165
+          ],
+          "peak_rgb_change": 137,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            141,
+            152
+          ],
+          "art_point": [
+            223,
+            150
+          ],
+          "peak_rgb_change": 137,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            162,
+            174
+          ],
+          "art_point": [
+            229,
+            135
+          ],
+          "peak_rgb_change": 137,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        }
+      ]
+    },
+    "static": {
+      "hero": 0.9977491039426524,
+      "side": 0.9973691756272401,
+      "back": 0.9993189964157706,
+      "top": 0.9987096774193548
+    },
+    "top_bounds_art_pixels": [
+      83.16759067364393,
+      26.952225326684243,
+      366.83241039543947,
+      301.6938779373146
+    ],
+    "cycle": {
+      "frames": 241,
+      "worst": {
+        "tick": 14,
+        "match32": 0.9976989247311828
+      },
+      "average": 0.9979370305923646,
+      "first_last_pixels_equal": true
+    },
+    "benchmark": {
+      "aux_gpu_ms": {},
+      "cpu_ms": 0.141,
+      "fps": 62.8500749172893,
+      "frame_wall_ms": 15.911,
+      "gpu_ms": 3.87,
+      "grid": [
+        450,
+        310
+      ],
+      "moving": 0,
+      "name": "庫庫爾坎金字塔",
+      "p95_ms": 17.666,
+      "renderer": "native",
+      "scene_seconds": [
+        0.735779888888888,
+        15.0517943333334
+      ],
+      "soft_sort_ms": 0.0,
+      "splats": 218017.0,
+      "timed_frames": 900,
+      "window": [
+        900,
+        620
+      ],
+      "window_gpu_ms": 0.162
+    },
+    "geometry": {
+      "display": "庫庫爾坎金字塔",
+      "design": "W02-A01",
+      "solid_parts": 253,
+      "rows": 218017,
+      "cad_crossings": 8,
+      "model_crossings": 8,
+      "swept_surface_rows": 35217,
+      "sun_off_surface_rows": 35580,
+      "geometry_probes": [
+        {
+          "tick": 0,
+          "probes": 180,
+          "mismatch": 0,
+          "lit": 94
+        },
+        {
+          "tick": 120,
+          "probes": 180,
+          "mismatch": 0,
+          "lit": 0
+        }
+      ],
+      "cycle_bit_exact": true
+    },
+    "cad": {
+      "design": "W02-A01",
+      "objects": 20,
+      "parts": 253,
+      "closed_solids": 253,
+      "dxf_audited": 316,
+      "dxf_errors": 0,
+      "max_roundtrip_mm": 9.094947017729282e-13,
+      "geometry_sha256": "ca00f30dd927b1b2387e02f7915fabb41fe55e025d0f3c8c6d3c82ba706d466d",
+      "bbox_mm": [
+        12000.0,
+        12000.0,
+        5961.0
+      ]
+    },
+    "blender": {
+      "design": "W02-A01",
+      "geometry_sha256": "ca00f30dd927b1b2387e02f7915fabb41fe55e025d0f3c8c6d3c82ba706d466d",
+      "verified_ids": 253,
+      "max_coordinate_difference_mm": 0.0004593078610781731
+    }
+  },
+  "legacy": {
+    "scenes": 15,
+    "extra_views": 45,
+    "min_hero": 0.9778421900161031,
+    "min_extra_view": 0.966682769726248
+  }
+}

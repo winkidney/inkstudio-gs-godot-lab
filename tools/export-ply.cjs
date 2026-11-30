@@ -49,6 +49,7 @@ if (world.anim && (T > 0 || scene.id === 'stuff')) {
 }
 world.waterDemo?.update(T);
 const moonCourt = world.moonCourt ?? null;
+const wonder = !SOFT ? world.wonderSun : null;
 const n = moonCourt?.firstFX ?? world.count;
 // Skinned rows (kinds 12/13) are posed by world.anim.bones at render time; the PLY gets the posed
 // frame, the native rows keep rest data + bone indices so Godot can skin them on the GPU.
@@ -518,7 +519,7 @@ for (let i = 0; i < n; i++) {
       d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], packedKind, ...surface);
   }
   else {
-    let motionIndex = 0;
+    let motionIndex = wonder ? i + 1 : 0;
     if (LIVE_KINDS.has(kind)) {
       motionIndex = renderMotion.length / 4 + 1;
       renderMotion.push(d[o + 12], d[o + 13], d[o + 14], d[o + 15]);
@@ -566,6 +567,28 @@ fs.writeFileSync(path.join(outDir, 'scene.ply'), buf);
 // Sprite surfaces are pixel-art cards Ink places in 3D (garden turf, the gate's wheel, labels).
 // They are not splats; write the RGBA atlas and (x,y,z,u,v) triangle list for a Godot ArrayMesh.
 fs.writeFileSync(path.join(outDir, 'native.bin'), Buffer.from(Float32Array.from(native).buffer));
+let wonderSky = null;
+if (wonder) {
+  const { model, surface, nodes, triangles } = wonder;
+  if (native.length !== model.rows * DYN_STRIDE || rows.length !== model.rows || renderMotion.length)
+    throw new Error('World wonders require a one-to-one static spline/sun row index');
+  const packed = new Float32Array(model.rows * 8);
+  for (let i = 0; i < model.rows; i++) {
+    const s=i*14, p=i*8;
+    packed.set(surface.subarray(s,s+3),p);
+    packed[p+3]=surface[s+12];
+    packed.set(surface.subarray(s+3,s+6),p+4);
+  }
+  for (const [file, table] of Object.entries({'sun-surfaces':packed,'sun-bvh':nodes,'sun-triangles':triangles}))
+    fs.writeFileSync(path.join(outDir,file+'.bin'),Buffer.from(table.buffer,table.byteOffset,table.byteLength));
+  const bands = world.look.horizonBands.bands.slice().sort((a,b) => b.radius-a.radius);
+  const {width:w,height:h} = bands[0].image;
+  if (bands.length !== 2 || bands.some(b => b.image.width !== w || b.image.height !== h))
+    throw new Error('World wonders horizon requires two equally sized bands');
+  fs.writeFileSync(path.join(outDir,'wonder-horizon.rgba'),Buffer.concat(bands.map(b => Buffer.from(b.image.pixels))));
+  wonderSky = {w,h,orthoFov:world.skyEnvironment?.sky?.orthoFov ?? 38,
+    bands:bands.map(b => [b.radius,b.height[0],b.height[1]-b.height[0],b.opacity])};
+}
 if (rainRipple?.specular) {
   fs.writeFileSync(path.join(outDir, rainRipple.specular.file), Buffer.from(Float32Array.from(rainOpticalRows).buffer));
 }
@@ -747,6 +770,9 @@ const style = {
   reflections: reflLayers.length ? reflLayers : null,
   gardenWater,
   ...(moonCourt ? { moonCourt } : {}),
+  ...(wonder ? { wonderSun: Object.fromEntries(['schema','geometry_sha256','rows','nodes','triangles','depth','sun']
+    .map(k => [k,wonder.model[k]])) } : {}),
+  ...(wonderSky ? { wonderSky } : {}),
   externalFx: world.externalFx ?? null,
   runtime: scene.id === 'stuff' ? exportStuff(kit, scene, outDir) : null,
   legacyFog: lfog ? { color: lfog.color, start: lfog.start, max: lfog.max, near: lfog.near, span: lfog.span } : null,
