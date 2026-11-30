@@ -13,7 +13,7 @@ function sunVector(spec, tick) {
   return [Math.sin(a) * Math.cos(h), Math.sin(h), Math.cos(a) * Math.cos(h)];
 }
 
-function tracer(nodes, triangles, dir) {
+function tracer(nodes, triangles, dir, limit = LIMIT) {
   const [lx, ly, lz] = dir;
   const inv = (n) => 1 / (Math.abs(n) < 1e-7 ? (n < 0 ? -1e-7 : 1e-7) : n);
   const ix = inv(lx), iy = inv(ly), iz = inv(lz), stack = new Int32Array(32);
@@ -25,7 +25,7 @@ function tracer(nodes, triangles, dir) {
       const ax = (nodes[q] - x) * ix, bx = (nodes[q + 4] - x) * ix;
       const ay = (nodes[q + 1] - y) * iy, by = (nodes[q + 5] - y) * iy;
       const az = (nodes[q + 2] - z) * iz, bz = (nodes[q + 6] - z) * iz;
-      if (Math.min(Math.max(ax,bx),Math.max(ay,by),Math.max(az,bz),LIMIT)
+      if (Math.min(Math.max(ax,bx),Math.max(ay,by),Math.max(az,bz),limit)
         < Math.max(Math.min(ax,bx),Math.min(ay,by),Math.min(az,bz),.0001)) continue;
       const first = nodes[q + 3], count = nodes[q + 7];
       if (first < 0) {
@@ -46,7 +46,7 @@ function tracer(nodes, triangles, dir) {
         const v = (lx * qx + ly * qy + lz * qz) / det;
         if (v < 0 || u + v > 1) continue;
         const distance = (d * qx + e * qy + f * qz) / det;
-        if (distance > .0001 && distance <= LIMIT) return true;
+        if (distance > .0001 && distance <= limit) return true;
       }
     }
     return false;

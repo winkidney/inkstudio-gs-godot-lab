@@ -1,0 +1,86 @@
+{
+  "cycle_ticks": 360,
+  "captures": 361,
+  "drops": 24,
+  "source_parts": 9,
+  "contacts": 23,
+  "views_match32": {
+    "s18": 0.9931541218637993,
+    "s18-side": 0.9971469534050179,
+    "s18-back": 0.9979928315412187,
+    "s18-top": 0.99384229390681
+  },
+  "cycle_minimum": {
+    "tick": 6,
+    "match32": 0.9931039426523297
+  },
+  "unchanged_nofx_views": [
+    "s18",
+    "s18-raw",
+    "s18-side",
+    "s18-back",
+    "s18-top"
+  ],
+  "identical_loop_boundary": true,
+  "gdgs_capture": true,
+  "art_cells_changed_per_frame": [
+    38,
+    82
+  ],
+  "art_cells_in_motion_envelope": 4518,
+  "selftest_scenes": 18,
+  "bench": {
+    "aux_gpu_ms": {},
+    "cpu_ms": 0.13,
+    "fps": 66.4320679697489,
+    "frame_wall_ms": 15.053,
+    "gpu_ms": 2.716,
+    "grid": [
+      450,
+      310
+    ],
+    "moving": 0,
+    "name": "岩樱参道",
+    "p95_ms": 17.85,
+    "renderer": "native",
+    "scene_seconds": [
+      0.617886090909091,
+      14.1616940000001
+    ],
+    "soft_sort_ms": 0.0,
+    "splats": 140585.0,
+    "timed_frames": 900,
+    "window": [
+      900,
+      620
+    ],
+    "window_gpu_ms": 0.268
+  },
+  "bench_no_fx": {
+    "aux_gpu_ms": {},
+    "cpu_ms": 0.129,
+    "fps": 65.3359903302734,
+    "frame_wall_ms": 15.306,
+    "gpu_ms": 2.964,
+    "grid": [
+      450,
+      310
+    ],
+    "moving": 0,
+    "name": "岩樱参道",
+    "p95_ms": 17.766,
+    "renderer": "native",
+    "scene_seconds": [
+      0.610730666666667,
+      14.3694444444445
+    ],
+    "soft_sort_ms": 0.0,
+    "splats": 140585.0,
+    "timed_frames": 900,
+    "window": [
+      900,
+      620
+    ],
+    "window_gpu_ms": 0.297
+  }
+}

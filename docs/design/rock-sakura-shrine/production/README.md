@@ -2,6 +2,8 @@
 
 **R01-A01 / s18**，2026-12-01。保留第一稿的紧凑底座、双段石阶、斜岩、单开间小木社、一株樱树和一盏未点亮的石灯。没有采用第二稿的扩地、大社殿或沿路四灯。
 
+本页记录第一稿装配基准。运行时效果另见[落樱](PETALS.md)。
+
 ![Godot Forward+ 像素实拍](evidence/s18.webp)
 
 [第一稿原图](../concepts/r01/rock-sakura-shrine.png) · [侧视](evidence/s18-side.webp) · [背视](evidence/s18-back.webp) · [俯视](evidence/s18-top.webp) · [Blender 预览](evidence/s18-blender.webp) · [同机位对拍](evidence/s18-compare.webp)
@@ -25,7 +27,7 @@
 | 整景性能 | RTX 4070 SUPER，Forward+，900 × 620，900 帧平均 73.14 FPS，P95 15.768 ms |
 | 回归 | GDGS 静态对照已实拍，s16／s17 八个机位回归和 18 景切换及快捷键烟测通过。s16／s17 再生成的几何与原文件逐字节相同 |
 
-分数衡量 Ink 和 Native 的同机位像素一致性，不是概念图复刻分数。石灯未加发光，设定中无风吹落花、昼夜循环或玩家物理。艺术验收仍以实拍观感为准。
+分数衡量 Ink 和 Native 的同机位像素一致性，不是概念图复刻分数。此处记录的基准未加入落樱。石灯未加发光，场景没有昼夜循环或玩家物理。艺术验收仍以实拍观感为准。
 
 [CAD 回读](cad-check.json) · [Blender 复开核对](model-check.json) · [几何遮挡取样](sun-proof.json) · [关闭直射光对照](evidence/s18-no-sun.webp) · [验收数值](delivery.json)
 

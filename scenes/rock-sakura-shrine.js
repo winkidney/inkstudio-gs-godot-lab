@@ -2,6 +2,7 @@
 
 const path = require('node:path');
 const { readModel, surfaceAssembly } = require('./world-wonders.cjs');
+const petals = require('./shrine-petals.cjs');
 
 const palette = [
   0x242939,0x313747,0x404658,0x4b5568,0x596371,0x687181,0x7b828e,0x8e909a,0xa4a1a4,
@@ -36,10 +37,11 @@ function hills(id,radius,heights,color,phase,distance,opacity) {
 
 module.exports = kit => {
   const geometry=readModel('s18',path.join(__dirname,'rock-sakura-shrine-data'));
+  const fall=petals.plan(geometry);
   return {
     id:'rock-sakura-shrine',name:geometry.model.name,seed:1801,
     build(seed) {
-      return surfaceAssembly(kit,seed,palette,geometry,{
+      const world=surfaceAssembly(kit,seed,palette,geometry,{
         bg:[138,156,180],radius:14,detail:24,dither:.011,
         look:{pixel:true,native:true,splatCoverage:'continuous',horizonBands:{
           camera:{yaw:[-180,180],pitch:[-90,90]},
@@ -48,7 +50,8 @@ module.exports = kit => {
         }},
         skyEnvironment:{defaults:{zenith:'#c9d9ec',horizon:'#b6c8dd',ground:'#a1a6b4',
           sunStrength:0,daylight:.64}},
-      });
+      },B=>petals.append(B,fall));
+      return petals.animate(world,fall);
     },
   };
 };

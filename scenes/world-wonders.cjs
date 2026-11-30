@@ -53,7 +53,7 @@ function ridge(name, radius, height, color, phase, amplitude) {
   return { id:name,radius,height,image:{width:w,height:h,pixels},opacity:1 };
 }
 
-function surfaceAssembly(kit, seed, palette, geometry, presentation) {
+function surfaceAssembly(kit, seed, palette, geometry, presentation, appendRows) {
   const { model, surface, nodes, triangles } = geometry;
   const B = kit.makeBuilder(seed,palette,{ initialCapacity:model.rows });
   for (const part of model.parts) {
@@ -66,6 +66,7 @@ function surfaceAssembly(kit, seed, palette, geometry, presentation) {
     B.describeSplats(first,B.count(),{object:part.id,material:part.material});
   }
   if (B.count() !== model.rows) throw new Error('CAD surface rows must be one-to-one');
+  appendRows?.(B);
   const cam = model.camera, rad = Math.PI/180;
   const world = B.finish({
     cam:{target:[0,cam.target_y,0],dist:cam.distance,yaw:cam.yaw_deg*rad,pitch:cam.pitch_deg*rad,

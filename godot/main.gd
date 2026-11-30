@@ -19,6 +19,7 @@ const InkMask := preload("res://ink_mask_pass.gd")
 const InkGlassResolve := preload("res://ink_glass_resolve.gd")
 const InkGardenWater := preload("res://ink_garden_water.gd")
 const MoonCourt := preload("res://moon/moon_court.gd")
+const FallingSakura := preload("res://shrine/falling_sakura.gd")
 const InkWonderSun := preload("res://wonders/wonder_sun.gd")
 const InkStuff := preload("res://realtime/ink_stuff.gd")
 const InkBurn := preload("res://realtime/ink_burn.gd")
@@ -53,6 +54,7 @@ var glass_resolve: InkGlassResolve
 var pix_pass: InkMask
 var garden_water: InkGardenWater
 var moon_court: MoonCourt
+var falling_sakura: FallingSakura
 var wonder_sun: InkWonderSun
 var lab_root: Node3D
 var lab_runtime: Variant
@@ -267,6 +269,9 @@ func _show(i: int) -> void:
 	if moon_court:
 		moon_court.clear()
 		moon_court = null
+	if falling_sakura:
+		falling_sakura.clear()
+		falling_sakura = null
 	if wonder_sun:
 		wonder_sun.close()
 		wonder_sun = null
@@ -399,6 +404,8 @@ func _show(i: int) -> void:
 		dyn_frames = built[1]
 	if style.get("runtime") is Dictionary:
 		_setup_lab_runtime(dir, style["runtime"])
+	if style.get("shrinePetals") is Dictionary:
+		falling_sakura = FallingSakura.new(sub, style["shrinePetals"])
 	if style.get("externalFx") is Array:
 		external_fx = PixelFxStage.new()
 		sub.add_child(external_fx)
@@ -725,6 +732,8 @@ func _apply_renderer() -> void:
 		garden_water.set_enabled(native)
 	if moon_court:
 		moon_court.mode(native)
+	if falling_sakura:
+		falling_sakura.set_enabled(native and not suppress_fx)
 	var ao = style.get("ao")
 	ao_quad.visible = native and ao is Dictionary
 	if ao is Dictionary:
@@ -1244,6 +1253,8 @@ func _update_volume() -> void:
 		mat.set_shader_parameter("field_time", t)
 
 func _update_native_animation(t: float) -> void:
+	if falling_sakura:
+		falling_sakura.tick(t, cam)
 	if wonder_sun and renderer == "native":
 		wonder_sun.tick(roundi(t*TICK_HZ) if frames_out != "" else floori(t*TICK_HZ + 1e-7))
 	if moon_court and moon_court.tick(t):

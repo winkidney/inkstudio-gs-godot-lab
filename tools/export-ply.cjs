@@ -49,8 +49,11 @@ if (world.anim && (T > 0 || scene.id === 'stuff')) {
 }
 world.waterDemo?.update(T);
 const moonCourt = world.moonCourt ?? null;
+const shrinePetals = world.shrinePetals ?? null;
 const wonder = !SOFT ? world.wonderSun : null;
-const n = moonCourt?.firstFX ?? world.count;
+// Only the assembly enters the PLY / native CAD and BVH index. The recipe
+// is evaluated on the scene clock and rendered as separate depth-tested rows.
+const n = moonCourt?.firstFX ?? shrinePetals?.firstFX ?? world.count;
 // Skinned rows (kinds 12/13) are posed by world.anim.bones at render time; the PLY gets the posed
 // frame, the native rows keep rest data + bone indices so Godot can skin them on the GPU.
 // Stuff's authored reveal hides every row on its first tick. Keep the unhidden
@@ -770,6 +773,7 @@ const style = {
   reflections: reflLayers.length ? reflLayers : null,
   gardenWater,
   ...(moonCourt ? { moonCourt } : {}),
+  ...(shrinePetals && !SOFT ? { shrinePetals } : {}),
   ...(wonder ? { wonderSun: Object.fromEntries(['schema','geometry_sha256','rows','nodes','triangles','depth','sun']
     .map(k => [k,wonder.model[k]])) } : {}),
   ...(wonderSky ? { wonderSky } : {}),
