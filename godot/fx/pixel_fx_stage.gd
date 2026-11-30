@@ -1,10 +1,12 @@
 extends Node3D
-## Three pinned PixelFX Particle scenes mixed into the native Ink art viewport.
+## The three authored courtyard effects and single-effect catalog previews.
 ## Add this node to that SubViewport, configure the exported externalFx anchors,
 ## then enable it for native play. Leave it disabled for the Ink reference capture.
 
 const FX_PATH := "res://addons/pixelfx_particles/fx/"
 const BOARD := preload("res://fx/pixel_fx_board.gdshader")
+const CatalogPlate := preload("res://fx/pixel_fx_catalog_plate.gd")
+const CatalogPanel := preload("res://fx/pixel_fx_catalog_panel.gd")
 const NOVA := "ice/frost-nova"
 const EFFECTS := ["fire/campfire", "weather/fireflies", NOVA]
 
@@ -16,11 +18,17 @@ class Plate:
 var _anchors: Array[Dictionary] = []
 var _plates: Dictionary = {}
 var _enabled := false
+var _catalog_id := ""
+var _catalog_act := false
+var _catalog_audible := false
+var _catalog_plate: CatalogPlate
+var _catalog_panel: CatalogPanel
+var _catalog_host: Node
 
 
 func _ready() -> void:
 	if _enabled:
-		_build()
+		_build_mode()
 
 
 func configure(anchors: Array) -> void:
@@ -37,7 +45,7 @@ func configure(anchors: Array) -> void:
 		if position3.is_finite():
 			_anchors.append({"id": def["id"], "at": position3, "width": width})
 	if _enabled and is_inside_tree():
-		_build()
+		_build_mode()
 
 
 func set_enabled(enabled: bool) -> void:
@@ -46,8 +54,87 @@ func set_enabled(enabled: bool) -> void:
 	_enabled = enabled
 	if not enabled:
 		_clear()
+		_clear_catalog()
+		if is_instance_valid(_catalog_panel):
+			_catalog_panel.hide()
 	elif is_inside_tree():
+		_build_mode()
+
+
+func attach_catalog_ui(host: Node) -> void:
+	if not is_instance_valid(host) or is_instance_valid(_catalog_panel):
+		return
+	_catalog_host = host
+	_catalog_panel = CatalogPanel.new()
+	host.add_child(_catalog_panel)
+	_catalog_panel.configure(self)
+
+
+func select_catalog(id: String, acted := false) -> bool:
+	var entry: Dictionary = CatalogPlate.EFFECTS.get(id, {})
+	if entry.is_empty() or (acted and not entry.act):
+		return false
+	_catalog_id = id
+	_catalog_act = acted
+	if _enabled and is_inside_tree():
+		_clear()
+		_build_catalog()
+		return is_instance_valid(_catalog_plate)
+	return true
+
+
+func catalog_plate() -> CatalogPlate:
+	return _catalog_plate
+
+
+func catalog_selection() -> Dictionary:
+	return {"id": _catalog_id, "act": _catalog_act, "sound": _catalog_audible}
+
+
+func catalog_set_sound(enabled: bool) -> void:
+	_catalog_audible = enabled
+	if not enabled and is_instance_valid(_catalog_plate):
+		_catalog_plate.effect.set("sound", false)
+
+
+func catalog_stop() -> void:
+	if is_instance_valid(_catalog_plate):
+		_catalog_plate.stop()
+
+
+func catalog_reset() -> void:
+	_catalog_id = ""
+	_catalog_act = false
+	_clear_catalog()
+	if _enabled:
 		_build()
+
+
+func _build_mode() -> void:
+	if _catalog_id.is_empty():
+		_build()
+	else:
+		_build_catalog()
+
+
+func _build_catalog() -> void:
+	_clear_catalog()
+	var plate := CatalogPlate.new()
+	plate.position = Vector3(0.0, 1.78, 0.28)
+	add_child(plate)
+	if not plate.configure(_catalog_id, _catalog_act, _catalog_host):
+		push_error("Could not load PixelFX catalog entry " + _catalog_id)
+		plate.queue_free()
+		return
+	_catalog_plate = plate
+	plate.play(_catalog_audible)
+
+
+func _clear_catalog() -> void:
+	if is_instance_valid(_catalog_plate):
+		_catalog_plate.hide_immediately()
+		_catalog_plate.queue_free()
+	_catalog_plate = null
 
 
 func trigger_frost_nova() -> bool:
@@ -62,8 +149,25 @@ func trigger_frost_nova() -> bool:
 
 ## Forward the browser window's key event (the art SubViewport owns a separate input path).
 func handle_key(event: InputEvent) -> bool:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
-		return trigger_frost_nova()
+	if not _enabled or not (event is InputEventKey and event.pressed and not event.echo):
+		return false
+	if event.keycode == KEY_ESCAPE and is_instance_valid(_catalog_panel) and _catalog_panel.visible:
+		_catalog_panel.hide()
+		return true
+	if event.keycode == KEY_F4 and is_instance_valid(_catalog_panel):
+		if _catalog_panel.visible:
+			_catalog_panel.hide()
+		else:
+			_catalog_panel.show_catalog()
+		return true
+	if event.keycode == KEY_SPACE:
+		if _catalog_id.is_empty():
+			return trigger_frost_nova()
+		if not is_instance_valid(_catalog_plate) or _catalog_act:
+			_build_catalog()
+		else:
+			_catalog_plate.play(_catalog_audible)
+		return true
 	return false
 
 
@@ -150,3 +254,8 @@ func _clear() -> void:
 		plate.mesh.queue_free()
 		plate.view.queue_free()
 	_plates.clear()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_catalog_panel):
+		_catalog_panel.queue_free()

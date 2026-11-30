@@ -10,45 +10,44 @@ uniform bool translucent = false;
 
 const float PFX_BAYER[16] = float[](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
 
-float pfx_threshold(vec2 fragcoord) {
-	ivec2 p = ivec2(fragcoord) % 4;
-	return (PFX_BAYER[p.y * 4 + p.x] + 0.5) / 16.0;
+// Godot 4.7.2 can confuse locals in includes with same-name effect uniforms.
+float pfx_threshold(vec2 pfx_fragment_coord) {
+	ivec2 pfx_bayer_cell = ivec2(pfx_fragment_coord) % 4;
+	return (PFX_BAYER[pfx_bayer_cell.y * 4 + pfx_bayer_cell.x] + 0.5) / 16.0;
 }
 
-vec3 pfx_snap(vec3 c) {
+vec3 pfx_snap(vec3 pfx_source_rgb) {
 	if (palette_size <= 0) {
-		return c;
+		return pfx_source_rgb;
 	}
-	float best = 1e9;
-	vec3 pick = c;
-	for (int i = 0; i < palette_size; i++) {
-		vec3 q = texelFetch(palette, ivec2(i, 0), 0).rgb;
-		vec3 d = q - c;
-		float e = dot(d, d);
-		if (e < best) {
-			best = e;
-			pick = q;
+	float pfx_best_error = 1e9;
+	vec3 pfx_selected_rgb = pfx_source_rgb;
+	for (int pfx_palette_index = 0; pfx_palette_index < palette_size; pfx_palette_index++) {
+		vec3 pfx_palette_rgb = texelFetch(palette, ivec2(pfx_palette_index, 0), 0).rgb;
+		vec3 pfx_color_delta = pfx_palette_rgb - pfx_source_rgb;
+		float pfx_color_error = dot(pfx_color_delta, pfx_color_delta);
+		if (pfx_color_error < pfx_best_error) {
+			pfx_best_error = pfx_color_error;
+			pfx_selected_rgb = pfx_palette_rgb;
 		}
 	}
-	return pick;
+	return pfx_selected_rgb;
 }
 
 // true when the pixel should be dropped; otherwise c becomes opaque and snapped
-bool pfx_pixel(inout vec4 c, vec2 fragcoord) {
-	// Godot 4.7.2 incorrectly lowers the local name `a` to a read-only uniform
-	// in including effects that declare `uniform float a`.
-	float pfx_sample_alpha = c.a * alpha_scale;
+bool pfx_pixel(inout vec4 pfx_source_rgba, vec2 pfx_fragment_coord) {
+	float pfx_sample_alpha = pfx_source_rgba.a * alpha_scale;
 	if (translucent) {
-		pfx_sample_alpha = floor(pfx_sample_alpha * 32.0 + pfx_threshold(fragcoord)) / 32.0;
+		pfx_sample_alpha = floor(pfx_sample_alpha * 32.0 + pfx_threshold(pfx_fragment_coord)) / 32.0;
 		if (pfx_sample_alpha <= 0.0) {
 			return true;
 		}
-		c = vec4(pfx_snap(c.rgb), pfx_sample_alpha);
+		pfx_source_rgba = vec4(pfx_snap(pfx_source_rgba.rgb), pfx_sample_alpha);
 		return false;
 	}
-	if (pfx_sample_alpha < pfx_threshold(fragcoord)) {
+	if (pfx_sample_alpha < pfx_threshold(pfx_fragment_coord)) {
 		return true;
 	}
-	c = vec4(pfx_snap(c.rgb), 1.0);
+	pfx_source_rgba = vec4(pfx_snap(pfx_source_rgba.rgb), 1.0);
 	return false;
 }

@@ -389,6 +389,14 @@ func _show(i: int) -> void:
 		external_fx = PixelFxStage.new()
 		sub.add_child(external_fx)
 		external_fx.configure(style["externalFx"])
+		var fx_args := OS.get_cmdline_user_args()
+		var fx_arg := fx_args.find("--fx")
+		if fx_arg >= 0:
+			if fx_arg + 1 >= fx_args.size() or not external_fx.select_catalog(fx_args[fx_arg + 1], fx_args.has("--fx-act")):
+				push_error("Unknown --fx catalog entry or unavailable --fx-act")
+				get_tree().quit(2)
+		if frames_out == "" and capture_dir == "" and bench_out == "":
+			external_fx.attach_catalog_ui(self)
 	_apply_renderer()
 	pixel = pixel_override if pixel_override > 0 else int(style.get("pixel", 3))
 	_apply_pixel()
@@ -419,7 +427,7 @@ func _show(i: int) -> void:
 		index + 1, scenes.size(), style.get("name", scenes[index]), int(style.get("count", 0))]
 	label.text += "  ·  " + renderer
 	if external_fx:
-		label.text += "  ·  Space frost nova"
+		label.text = "%d/%d  FX courtyard  ·  F4 catalog  ·  Space play/replay  ·  ←/→ scene  ·  R renderer" % [index + 1, scenes.size()]
 
 func _bind_glass_texture(mask: Texture2DRD) -> void:
 	if glass_resolve and glass_resolve.texture == mask:

@@ -241,9 +241,9 @@
     {
       "upstream": "godot-particle/addons/pixelfx_particles/shaders/pixel.gdshaderinc",
       "local": "godot/addons/pixelfx_particles/shaders/pixel.gdshaderinc",
-      "sha256": "5f6a54109411c13e6c9cf4a0302eb950e727f839dac9130920176818a65b4c34",
+      "sha256": "5b8d72157c5f5898344fb0212a84d2e9eb6a0aaf689cf5f223a3e076de303f4a",
       "upstream_sha256": "777306a44f3814450b4da5557f112fee5c6a9d761189959ded7ca5610883fde5",
-      "local_changes": "Renamed local alpha variable from a to pfx_sample_alpha to avoid a Godot 4.7.2 name-resolution collision with effects declaring uniform a. No shader arithmetic changes."
+      "local_changes": "Namespace shared color-helper locals and arguments for Godot 4.7.2. No arithmetic change."
     },
     {
       "upstream": "godot-particle/addons/pixelfx_particles/shaders/pixel.gdshaderinc.uid",

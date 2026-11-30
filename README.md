@@ -20,7 +20,7 @@
 | s11 | burn | 火势蔓延、霜与持续烧痕 |
 | s12 | idol | 石像断裂、滚落与持久碎块 |
 | s13 | stuff | 果冻、蛋糕、沙和水共用一个 MPM 求解器 |
-| s14 | fx-courtyard | 篝火、萤火虫、霜爆特效庭院 |
+| s14 | fx-courtyard | 篝火、萤火虫、霜爆及 244 项 PixelFX 目录 |
 
 ## 运行
 
@@ -37,7 +37,7 @@ godot --path godot                          # 打开场景浏览器
 浏览器操作：←/→ 切换场景，左键拖拽环绕、滚轮缩放、右键平移、F 复位，O 自动运镜，P 像素后处理开关，
 ↑/↓ 像素尺寸，R 在 Ink-native（默认）与 GDGS 渲染器之间切换。
 
-在支持交互的场景短按左键操作，拖拽仍然环绕。s14 在 Native 下用 Space 触发一轮霜爆。`--capture` 和 `--frames` 默认关闭外部特效，以便和 Ink 对拍。
+在支持交互的场景短按左键操作，拖拽仍然环绕。s14 在 Native 下用 Space 触发一轮霜爆，F4 打开 [PixelFX 目录](docs/s14-pixelfx-catalog.md) 并按名称选播，Space 重放已选效果。`--capture` 和 `--frames` 默认关闭外部特效，以便和 Ink 对拍。
 
 ## 结果
 
@@ -71,7 +71,7 @@ godot --disable-vsync --path godot -- --bench "$run/bench.json"
 
 Ink 示例和移植算法保留原署名。[Ink Studio MIT 许可证](docs/third-party/ink-studio-LICENSE.txt)
 
-s14 只包含三个固定版本效果。[PixelFX 来源与校验清单](docs/third-party/pixelfx-godot-s14.json)
+s14 保留三项庭院特效，并接入固定版本的全量 PixelFX 目录。原始效果层对拍与 Ink 庭院的调色、深度和播放验收分开记录。[PixelFX 来源与校验清单](docs/third-party/pixelfx-godot-catalog.json)
 
 本地产物（不入库）：`records/compare/`（对比图与分数）、`records/views/`（新视角）、`records/tour/inkstudio-gs-godot-tour.mp4`（60 s 巡览）、
 `records/sidebyside/ink-vs-godot.mp4`（30 s，左 Ink CPU 逐帧渲染、右 Godot，同机位同时刻）。

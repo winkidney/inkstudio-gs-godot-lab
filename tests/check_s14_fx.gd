@@ -110,8 +110,54 @@ func _run() -> void:
 			if shot[1].save_png(args[0].path_join(str(shot[0]) + ".png")) != OK:
 				_fail("Could not save FX evidence")
 				return
+	if not await _catalog_depth(stage):
+		return
 	print("s14 FX passed · fire=%d flies=%d nova=%d · foreground=%d behind=%d · exact final palette/grid" % [flames, flies, ice, above, behind])
 	quit()
+
+
+func _catalog_depth(stage: Node) -> bool:
+	stage.set_enabled(false)
+	occluder.visible = false
+	await _draw(3)
+	var bare := root.get_texture().get_image()
+	occluder.visible = true
+	_catalog_guard(2.0)
+	await _draw(3)
+	var before := root.get_texture().get_image()
+	stage.select_catalog("fire/campfire")
+	stage.set_enabled(true)
+	await create_timer(0.8).timeout
+	var plate: Node = stage.catalog_plate()
+	plate.effect.set("speed", 0.0)
+	await _draw(3)
+	var foreground := root.get_texture().get_image()
+	_catalog_guard(-2.0)
+	await _draw(3)
+	var background := root.get_texture().get_image()
+	var unsuppressed := 0
+	var occluded := 0
+	var area := _zone(plate.position, Vector2i(106, 105))
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			var pixel := Vector2i(x, y) * 4 + Vector2i(2, 2)
+			var cover := before.get_pixelv(pixel)
+			if cover == bare.get_pixelv(pixel):
+				continue
+			unsuppressed += int(foreground.get_pixelv(pixel) != cover)
+			occluded += int(background.get_pixelv(pixel) != cover)
+	if occluded < 12 or unsuppressed != 0 or not _check_palette(background):
+		_fail("Catalog board failed native depth or Ink palette/grid (%d vs %d)" % [occluded, unsuppressed])
+		return false
+	print("s14 catalog depth passed · foreground splat hides %d cells; %d leaked" % [occluded, unsuppressed])
+	return true
+
+
+func _catalog_guard(z: float) -> void:
+	occluder.multimesh.buffer = PackedFloat32Array([
+		0.25, 0.0, 0.0, 0.0, 0.0, 0.30, 0.0, 1.78, 0.0, 0.0, 0.04, z,
+		0.39, 0.48, 0.52, 1.0, 0.0, 0.0, 0.0, 0.0,
+	])
 
 
 func _build() -> void:
