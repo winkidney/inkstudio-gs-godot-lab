@@ -48,7 +48,8 @@ if (world.anim && (T > 0 || scene.id === 'stuff')) {
   for (let f = 1; f <= steps; f++) world.anim.update(1 / 30, f / 30);
 }
 world.waterDemo?.update(T);
-const n = world.count;
+const moonCourt = world.moonCourt ?? null;
+const n = moonCourt?.firstFX ?? world.count;
 // Skinned rows (kinds 12/13) are posed by world.anim.bones at render time; the PLY gets the posed
 // frame, the native rows keep rest data + bone indices so Godot can skin them on the GPU.
 // Stuff's authored reveal hides every row on its first tick. Keep the unhidden
@@ -73,10 +74,18 @@ if (!SOFT && scene.id === 'water-garden' && world.water && !world.water.layered)
     planes: world.water.reflectionPlanes.map(id => byId.get(id).at[1]),
     boat: { origin: [pools[0].x, pools[0].y + .05, pools[0].z], rows: boatIds.size, stride: 17 } };
 }
+if (!SOFT && moonCourt) {
+  const pack = world.water.pack(), u = pack.uniforms;
+  if (u.u_waterCount !== 1 || !u.u_waterBodyBase || !u.u_waterStyleBase || !u.u_waterReflectionBase)
+    throw new Error('C01 requires one intact optical column atlas');
+  gardenWater = { width: pack.width, height: pack.height, data: pack.data,
+    bodies: 1, bodyBase: u.u_waterBodyBase, styleBase: u.u_waterStyleBase, reflectionBase: u.u_waterReflectionBase,
+    planes: [moonCourt.waterY], boat: { origin: [0,0,0], rows: 0, stride: 17 } };
+}
 const bones = world.anim?.bones;
 const d = bones ? Float32Array.from(kit.KIT.bones.posed({ ...world, posedBuf: undefined }).subarray(0, n * 16)) : rest;
 const cabinet = !SOFT && scene.id === 'cabinet' ? cabinetDefinition(world, rest) : null;
-const boneFrames = bones && !cabinet ? [Float32Array.from(bones)] : [];
+const boneFrames = bones && !cabinet && !moonCourt ? [Float32Array.from(bones)] : [];
 // Sprite surfaces can be animated too (fourth-gate's diaphragm rewrites atlas.vertices each frame):
 // snapshot them at --t and record per-frame positions below.
 const spriteVerts = world.spriteSurfaces?.vertices ? Float32Array.from(world.spriteSurfaces.vertices) : null;
@@ -559,7 +568,9 @@ media.forEach((m, mi) => {
 // Scenes with volume lights keep the live sky shader instead, so their beams can move.
 let backdrop = null;
 if (!volLights.length) {
-  const empty = studio.render({ ...world, count: 0, spriteSurfaces: undefined }, { w: 900, h: 620, t: T });
+  const empty = studio.render({ ...world, count: 0, spriteSurfaces: undefined }, {
+    w: 900, h: 620, t: T, ...(moonCourt ? {water:false,reflections:false} : {}),
+  });
   fs.writeFileSync(path.join(outDir, 'backdrop.rgb'), Buffer.from(empty.rgb.buffer, empty.rgb.byteOffset, empty.rgb.byteLength));
   backdrop = { w: empty.w, h: empty.h };
 } else fs.rmSync(path.join(outDir, 'backdrop.rgb'), { force: true });
@@ -686,6 +697,7 @@ const style = {
   occluder, flightSdf, lightSdf,
   reflections: reflLayers.length ? reflLayers : null,
   gardenWater,
+  ...(moonCourt ? { moonCourt } : {}),
   externalFx: world.externalFx ?? null,
   runtime: scene.id === 'stuff' ? exportStuff(kit, scene, outDir) : null,
   legacyFog: lfog ? { color: lfog.color, start: lfog.start, max: lfog.max, near: lfog.near, span: lfog.span } : null,

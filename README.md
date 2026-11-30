@@ -21,6 +21,7 @@
 | s12 | idol | 石像断裂、滚落与持久碎块 |
 | s13 | stuff | 果冻、蛋糕、沙和水共用一个 MPM 求解器 |
 | s14 | fx-courtyard | 篝火、萤火虫、霜爆及 244 项 PixelFX 目录 |
+| s15 | moon-court | 圆形月宫、桂岛、玉兔与实时池水反射 |
 
 ## 运行
 
@@ -39,9 +40,11 @@ godot --path godot                          # 打开场景浏览器
 
 在支持交互的场景短按左键操作，拖拽仍然环绕。s14 在 Native 下用 Space 触发一轮霜爆，F4 打开 [PixelFX 目录](docs/s14-pixelfx-catalog.md) 并按名称选播，Space 重放已选效果。`--capture` 和 `--frames` 默认关闭外部特效，以便和 Ink 对拍。
 
+单独打开月宫可用 `godot --path godot -- --only s15 --still`。Native 保留实时倒影、落花涟漪和玉兔动作，GDGS 用于静态对照。[月宫定稿、CAD 和生产模型](docs/design/moon-court/c01/README.md)。
+
 ## 结果
 
-独立克隆同机位复测中，14 个原机位、42 个侧背俯视及 2,839 个动态帧均达到 `match32 ≥ 0.95`。三个实时世界使用 GPU Compute，在 RTX 4070 SUPER 的 900×620 整景复测均达到平均 60 FPS。GDGS 继续保留作渲染对照。月宫等概念设计图，视频暂停。
+独立克隆同机位复测中，14 个原机位、42 个侧背俯视及 2,839 个动态帧均达到 `match32 ≥ 0.95`。三个实时世界使用 GPU Compute，在 RTX 4070 SUPER 的 900×620 整景复测均达到平均 60 FPS。GDGS 继续保留作渲染对照。视频暂停。
 
 逐场景帧率、实际输入、差异图索引与 0.98 冲高记录见 [实验笔记](docs/agent-project-notes.md)。
 

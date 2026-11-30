@@ -1,0 +1,119 @@
+{
+  "scene": "s15",
+  "design": "C01-A01",
+  "change": "edge-aware surface sampling and reduced mirror grey",
+  "concept_sha256": "79995f0f5cc8668c7f1bdf0482d9776f07c83b88864431e5785342374c6f96e9",
+  "blender_master_sha256": "5a38990d4ae25569239b4d7ae764816cb880baf61187f280fdb34094a243185b",
+  "surface_sha256": "e0c913795d1ec2e0329790cc2f22ab37a31c82627bbc947ec681d81a3ba22b6d",
+  "surface_rows": 230174,
+  "default_pixel_grid": [
+    450,
+    310
+  ],
+  "static_match32": {
+    "hero": 0.9882939068100358,
+    "s15-side": 0.9934838709677419,
+    "s15-back": 0.9970465949820788,
+    "s15-top": 0.9964086021505376
+  },
+  "dynamic_match32": {
+    "count": 241,
+    "worst": {
+      "tick": 198,
+      "match32": 0.9861433691756273
+    },
+    "mean": 0.9863602671068874,
+    "endpoint_sha256": {
+      "cycle-ink": "cbc4498e436246d0394ac357af2aa4def57b4d435c1c37c32d931cfda8f2f08a",
+      "cycle-godot": "2f3f0476d7ccbc3abe2d5489ef882fc32f73184809787adeae4d0e8a2fba1f35"
+    }
+  },
+  "silhouette": {
+    "rail": {
+      "old": {
+        "cad_cells": 5629,
+        "cell_iou": 0.6394410996251279,
+        "coverage": 1.0,
+        "outside_cad": 3174
+      },
+      "finish": {
+        "cad_cells": 5629,
+        "cell_iou": 0.9006410256410257,
+        "coverage": 0.9984011369692662,
+        "outside_cad": 611
+      }
+    },
+    "walk": {
+      "old": {
+        "cad_cells": 9572,
+        "cell_iou": 0.8270975546530718,
+        "coverage": 1.0,
+        "outside_cad": 2001
+      },
+      "finish": {
+        "cad_cells": 9572,
+        "cell_iou": 0.9679376959643977,
+        "coverage": 0.9997910572503134,
+        "outside_cad": 315
+      }
+    },
+    "roof": {
+      "old": {
+        "cad_cells": 11277,
+        "cell_iou": 0.9042578782776041,
+        "coverage": 1.0,
+        "outside_cad": 1194
+      },
+      "finish": {
+        "cad_cells": 11277,
+        "cell_iou": 0.9794996525364836,
+        "coverage": 0.9999113239336703,
+        "outside_cad": 235
+      }
+    },
+    "canopy": {
+      "old": {
+        "cad_cells": 3382,
+        "cell_iou": 0.741341516878562,
+        "coverage": 1.0,
+        "outside_cad": 1180
+      },
+      "finish": {
+        "cad_cells": 3382,
+        "cell_iou": 0.8331688055281342,
+        "coverage": 0.9982259018332348,
+        "outside_cad": 670
+      }
+    }
+  },
+  "bench": {
+    "aux_gpu_ms": {
+      "reflection0": 0.926
+    },
+    "cpu_ms": 0.227,
+    "fps": 63.0421140234311,
+    "frame_wall_ms": 15.862,
+    "gpu_ms": 0.967,
+    "grid": [
+      450,
+      310
+    ],
+    "moving": 0,
+    "name": "桂岛环水 · Moon Court",
+    "p95_ms": 19.145,
+    "renderer": "native",
+    "scene_seconds": [
+      0.743341,
+      15.0227708888889
+    ],
+    "soft_sort_ms": 0.0,
+    "splats": 223064.0,
+    "timed_frames": 900,
+    "window": [
+      900,
+      620
+    ],
+    "window_gpu_ms": 0.048
+  },
+  "runtime_controls": "C01 Forward+ controls · mirrored moon ΔR 0.365 · ring 57 changed grid cells · 8 s loop identical · live skin in both passes · native/GDGS · s02 round trip"
+}

@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="906" viewBox="0 0 1680 906">
+<style>text{font-family:system-ui,'Noto Sans CJK SC',sans-serif;fill:#edf1f7}.small{fill:#adbed4}
+        .mono{font-family:ui-monospace,monospace;letter-spacing:.04em}.dim{fill:#bcd8ea}.accent{fill:#eac889}</style>
+<rect width="1680" height="906" fill="#11192a"/>
+<text x="53" y="42" text-anchor="start" font-size="20" class="mono accent">C01-A01  /  OBJECT CAD  /  P04</text>
+<text x="53" y="90" text-anchor="start" font-size="40" class="">前入口台阶 · 单对象 CAD</text>
+<text x="53" y="125" text-anchor="start" font-size="18" class="small">24 件 · 五向同尺度投影 · 真值坐标与分件编号见 DXF</text>
+<rect x="53" y="151" width="512" height="326" rx="10" fill="#182237" stroke="#364966"/>
+<text x="73" y="179" text-anchor="start" font-size="17" class="">顶视  /  +Z</text>
+<text x="547" y="180" text-anchor="end" font-size="12" class="mono small">P04</text>
+<path d="M193.054,353.134 L383.986,353.134 L383.986,378.688 L193.054,378.688 Z" fill="#9ba8bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M193.054,327.580 L383.986,327.580 L383.986,353.134 L193.054,353.134 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M174.598,356.616 L193.188,356.616 L193.188,375.206 L174.598,375.206 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M383.852,356.616 L402.442,356.616 L402.442,375.206 L383.852,375.206 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M193.054,302.026 L383.986,302.026 L383.986,327.580 L193.054,327.580 Z" fill="#9ba8bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M193.054,272.132 L383.986,272.132 L383.986,302.026 L193.054,302.026 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M176.082,358.100 L191.704,358.100 L191.704,373.722 L176.082,373.722 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M385.336,358.100 L400.958,358.100 L400.958,373.722 L385.336,373.722 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M190.450,272.132 L190.450,378.688 L177.336,378.688 L177.336,272.132 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M399.704,272.132 L399.704,378.688 L386.590,378.688 L386.590,272.132 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M174.598,305.508 L193.188,305.508 L193.188,324.098 L174.598,324.098 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M383.852,305.508 L402.442,305.508 L402.442,324.098 L383.852,324.098 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M174.520,356.538 L193.266,356.538 L193.266,375.284 L174.520,375.284 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M383.774,356.538 L402.520,356.538 L402.520,375.284 L383.774,375.284 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M174.598,277.784 L193.188,277.784 L193.188,296.374 L174.598,296.374 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M383.852,277.784 L402.442,277.784 L402.442,296.374 L383.852,296.374 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M176.082,306.992 L191.704,306.992 L191.704,322.614 L176.082,322.614 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M385.336,306.992 L400.958,306.992 L400.958,322.614 L385.336,322.614 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M176.082,279.268 L191.704,279.268 L191.704,294.890 L176.082,294.890 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M385.336,279.268 L400.958,279.268 L400.958,294.890 L385.336,294.890 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M174.520,305.430 L193.266,305.430 L193.266,324.176 L174.520,324.176 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M383.774,305.430 L402.520,305.430 L402.520,324.176 L383.774,324.176 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M174.520,277.706 L193.266,277.706 L193.266,296.452 L174.520,296.452 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M383.774,277.706 L402.520,277.706 L402.520,296.452 L383.774,296.452 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<polyline points="174.52,378.69 174.52,413.69" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="402.52,378.69 402.52,413.69" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="174.52,408.69 402.52,408.69" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="170.52,412.69 178.52,404.69" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="398.52,412.69 406.52,404.69" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="288.52" y="402.6877871764507" text-anchor="middle" font-size="14" class="dim">2364.4</text>
+<polyline points="402.52,272.13 426.52,272.13" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="402.52,378.69 426.52,378.69" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="422.52,272.13 422.52,378.69" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="418.52,276.13 426.52,268.13" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="418.52,382.69 426.52,374.69" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="429.52" y="329.40999999999997" text-anchor="start" font-size="14" class="dim">1105</text>
+<rect x="588" y="151" width="512" height="326" rx="10" fill="#182237" stroke="#364966"/>
+<text x="608" y="179" text-anchor="start" font-size="17" class="">正视  /  −Y</text>
+<text x="1082" y="180" text-anchor="end" font-size="12" class="mono small">P04</text>
+<path d="M728.054,377.241 L728.054,319.383 L918.986,319.383 L918.986,377.241 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M711.082,319.383 L711.082,281.775 L726.704,281.775 L726.704,319.383 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M709.520,281.775 L709.520,273.579 L728.266,273.579 L728.266,281.775 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M709.598,319.383 L709.598,312.826 L728.188,312.826 L728.188,319.383 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M920.336,319.383 L920.336,281.775 L935.958,281.775 L935.958,319.383 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M918.774,281.775 L918.774,273.579 L937.520,273.579 L937.520,281.775 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M918.852,319.383 L918.852,312.826 L937.442,312.826 L937.442,319.383 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M728.054,377.241 L728.054,333.848 L918.986,333.848 L918.986,377.241 Z" fill="#9ba8bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M711.082,333.848 L711.082,296.240 L726.704,296.240 L726.704,333.848 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M709.520,296.240 L709.520,288.043 L728.266,288.043 L728.266,296.240 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M709.598,333.848 L709.598,327.290 L728.188,327.290 L728.188,333.848 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M920.336,333.848 L920.336,296.240 L935.958,296.240 L935.958,333.848 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M918.774,296.240 L918.774,288.043 L937.520,288.043 L937.520,296.240 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M918.852,333.848 L918.852,327.290 L937.442,327.290 L937.442,333.848 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M712.336,319.383 L712.336,307.619 L725.450,307.619 L725.450,319.383 L725.450,351.012 L725.450,362.777 L712.336,362.777 L712.336,351.012 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M921.590,319.383 L921.590,307.619 L934.704,307.619 L934.704,319.383 L934.704,351.012 L934.704,362.777 L921.590,362.777 L921.590,351.012 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M728.054,377.241 L728.054,348.312 L918.986,348.312 L918.986,377.241 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M728.054,377.241 L728.054,362.777 L918.986,362.777 L918.986,377.241 Z" fill="#9ba8bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M711.082,362.777 L711.082,325.169 L726.704,325.169 L726.704,362.777 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M709.520,325.169 L709.520,316.972 L728.266,316.972 L728.266,325.169 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M709.598,362.777 L709.598,356.220 L728.188,356.220 L728.188,362.777 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M920.336,362.777 L920.336,325.169 L935.958,325.169 L935.958,362.777 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M918.774,325.169 L918.774,316.972 L937.520,316.972 L937.520,325.169 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M918.852,362.777 L918.852,356.220 L937.442,356.220 L937.442,362.777 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<polyline points="709.52,377.24 709.52,412.24" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="937.52,377.24 937.52,412.24" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="709.52,407.24 937.52,407.24" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="705.52,411.24 713.52,403.24" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="933.52,411.24 941.52,403.24" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="823.52" y="401.241331416004" text-anchor="middle" font-size="14" class="dim">2364.4</text>
+<polyline points="937.52,273.58 961.52,273.58" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="937.52,377.24 961.52,377.24" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="957.52,273.58 957.52,377.24" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="953.52,277.58 961.52,269.58" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="953.52,381.24 961.52,373.24" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="964.52" y="329.40999999999997" text-anchor="start" font-size="14" class="dim">1075</text>
+<rect x="1123" y="151" width="512" height="326" rx="10" fill="#182237" stroke="#364966"/>
+<text x="1143" y="179" text-anchor="start" font-size="17" class="">背视  /  +Y</text>
+<text x="1617" y="180" text-anchor="end" font-size="12" class="mono small">P04</text>
+<path d="M1263.054,362.777 L1453.986,362.777 L1453.986,377.241 L1263.054,377.241 Z" fill="#9ba8bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1455.336,325.169 L1470.958,325.169 L1470.958,362.777 L1455.336,362.777 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1453.774,316.972 L1472.520,316.972 L1472.520,325.169 L1453.774,325.169 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1453.852,356.220 L1472.442,356.220 L1472.442,362.777 L1453.852,362.777 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1246.082,325.169 L1261.704,325.169 L1261.704,362.777 L1246.082,362.777 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1244.520,316.972 L1263.266,316.972 L1263.266,325.169 L1244.520,325.169 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1244.598,356.220 L1263.188,356.220 L1263.188,362.777 L1244.598,362.777 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1263.054,348.312 L1453.986,348.312 L1453.986,377.241 L1263.054,377.241 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1456.590,351.012 L1456.590,319.383 L1456.590,307.619 L1469.704,307.619 L1469.704,319.383 L1469.704,351.012 L1469.704,362.777 L1456.590,362.777 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1247.336,351.012 L1247.336,319.383 L1247.336,307.619 L1260.450,307.619 L1260.450,319.383 L1260.450,351.012 L1260.450,362.777 L1247.336,362.777 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1263.054,333.848 L1453.986,333.848 L1453.986,377.241 L1263.054,377.241 Z" fill="#9ba8bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1455.336,296.240 L1470.958,296.240 L1470.958,333.848 L1455.336,333.848 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1453.774,288.043 L1472.520,288.043 L1472.520,296.240 L1453.774,296.240 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1453.852,327.290 L1472.442,327.290 L1472.442,333.848 L1453.852,333.848 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1246.082,296.240 L1261.704,296.240 L1261.704,333.848 L1246.082,333.848 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1244.520,288.043 L1263.266,288.043 L1263.266,296.240 L1244.520,296.240 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1244.598,327.290 L1263.188,327.290 L1263.188,333.848 L1244.598,333.848 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1263.054,319.383 L1453.986,319.383 L1453.986,377.241 L1263.054,377.241 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1455.336,281.775 L1470.958,281.775 L1470.958,319.383 L1455.336,319.383 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1453.774,273.579 L1472.520,273.579 L1472.520,281.775 L1453.774,281.775 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1453.852,312.826 L1472.442,312.826 L1472.442,319.383 L1453.852,319.383 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1246.082,281.775 L1261.704,281.775 L1261.704,319.383 L1246.082,319.383 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1244.520,273.579 L1263.266,273.579 L1263.266,281.775 L1244.520,281.775 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1244.598,312.826 L1263.188,312.826 L1263.188,319.383 L1244.598,319.383 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<polyline points="1244.52,377.24 1244.52,412.24" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="1472.52,377.24 1472.52,412.24" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="1244.52,407.24 1472.52,407.24" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="1240.52,411.24 1248.52,403.24" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="1468.52,411.24 1476.52,403.24" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="1358.52" y="401.241331416004" text-anchor="middle" font-size="14" class="dim">2364.4</text>
+<polyline points="1472.52,273.58 1496.52,273.58" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="1472.52,377.24 1496.52,377.24" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="1492.52,273.58 1492.52,377.24" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="1488.52,277.58 1496.52,269.58" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="1488.52,381.24 1496.52,373.24" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="1499.52" y="329.40999999999997" text-anchor="start" font-size="14" class="dim">1075</text>
+<rect x="53" y="501" width="512" height="326" rx="10" fill="#182237" stroke="#364966"/>
+<text x="73" y="529" text-anchor="start" font-size="17" class="">左视  /  −X</text>
+<text x="547" y="530" text-anchor="end" font-size="12" class="mono small">P04</text>
+<path d="M321.210,675.169 L336.832,675.169 L336.832,712.777 L321.210,712.777 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M319.648,666.972 L338.394,666.972 L338.394,675.169 L319.648,675.169 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M319.726,706.220 L338.316,706.220 L338.316,712.777 L319.726,712.777 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M270.102,646.240 L285.724,646.240 L285.724,683.848 L270.102,683.848 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M268.540,638.043 L287.286,638.043 L287.286,646.240 L268.540,646.240 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M268.618,677.290 L287.208,677.290 L287.208,683.848 L268.618,683.848 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M242.378,631.775 L258.000,631.775 L258.000,669.383 L242.378,669.383 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M240.816,623.579 L259.562,623.579 L259.562,631.775 L240.816,631.775 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M240.894,662.826 L259.484,662.826 L259.484,669.383 L240.894,669.383 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M341.798,712.777 L235.242,669.383 L235.242,657.619 L341.798,701.012 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M316.244,712.777 L341.798,712.777 L341.798,727.241 L316.244,727.241 Z" fill="#9ba8bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M290.690,698.312 L316.244,698.312 L316.244,727.241 L290.690,727.241 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M265.136,683.848 L290.690,683.848 L290.690,727.241 L265.136,727.241 Z" fill="#9ba8bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M235.242,669.383 L265.136,669.383 L265.136,727.241 L235.242,727.241 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M321.210,675.169 L336.832,675.169 L336.832,712.777 L321.210,712.777 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M319.648,666.972 L338.394,666.972 L338.394,675.169 L319.648,675.169 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M319.726,706.220 L338.316,706.220 L338.316,712.777 L319.726,712.777 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M270.102,646.240 L285.724,646.240 L285.724,683.848 L270.102,683.848 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M268.540,638.043 L287.286,638.043 L287.286,646.240 L268.540,646.240 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M268.618,677.290 L287.208,677.290 L287.208,683.848 L268.618,683.848 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M242.378,631.775 L258.000,631.775 L258.000,669.383 L242.378,669.383 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M240.816,623.579 L259.562,623.579 L259.562,631.775 L240.816,631.775 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M240.894,662.826 L259.484,662.826 L259.484,669.383 L240.894,669.383 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M341.798,712.777 L235.242,669.383 L235.242,657.619 L341.798,701.012 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<polyline points="235.24,727.24 235.24,762.24" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="341.80,727.24 341.80,762.24" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="235.24,757.24 341.80,757.24" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="231.24,761.24 239.24,753.24" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="337.80,761.24 345.80,753.24" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="288.52" y="751.2413314160041" text-anchor="middle" font-size="14" class="dim">1105</text>
+<polyline points="341.80,623.58 365.80,623.58" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="341.80,727.24 365.80,727.24" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="361.80,623.58 361.80,727.24" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="357.80,627.58 365.80,619.58" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="357.80,731.24 365.80,723.24" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="368.7977871764507" y="679.41" text-anchor="start" font-size="14" class="dim">1075</text>
+<rect x="588" y="501" width="512" height="326" rx="10" fill="#182237" stroke="#364966"/>
+<text x="608" y="529" text-anchor="start" font-size="17" class="">右视  /  +X</text>
+<text x="1082" y="530" text-anchor="end" font-size="12" class="mono small">P04</text>
+<path d="M775.208,712.777 L775.208,675.169 L790.830,675.169 L790.830,712.777 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M773.646,675.169 L773.646,666.972 L792.392,666.972 L792.392,675.169 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M773.724,712.777 L773.724,706.220 L792.314,706.220 L792.314,712.777 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M826.316,683.848 L826.316,646.240 L841.938,646.240 L841.938,683.848 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M824.754,646.240 L824.754,638.043 L843.500,638.043 L843.500,646.240 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M824.832,683.848 L824.832,677.290 L843.422,677.290 L843.422,683.848 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M854.040,669.383 L854.040,631.775 L869.662,631.775 L869.662,669.383 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M852.478,631.775 L852.478,623.579 L871.224,623.579 L871.224,631.775 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M852.556,669.383 L852.556,662.826 L871.146,662.826 L871.146,669.383 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M770.242,701.012 L876.798,657.619 L876.798,669.383 L770.242,712.777 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M770.242,727.241 L770.242,712.777 L795.796,712.777 L795.796,727.241 Z" fill="#9ba8bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M795.796,727.241 L795.796,698.312 L821.350,698.312 L821.350,727.241 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M821.350,727.241 L821.350,683.848 L846.904,683.848 L846.904,727.241 Z" fill="#9ba8bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M846.904,727.241 L846.904,669.383 L876.798,669.383 L876.798,727.241 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M775.208,712.777 L775.208,675.169 L790.830,675.169 L790.830,712.777 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M773.646,675.169 L773.646,666.972 L792.392,666.972 L792.392,675.169 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M773.724,712.777 L773.724,706.220 L792.314,706.220 L792.314,712.777 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M826.316,683.848 L826.316,646.240 L841.938,646.240 L841.938,683.848 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M824.754,646.240 L824.754,638.043 L843.500,638.043 L843.500,646.240 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M824.832,683.848 L824.832,677.290 L843.422,677.290 L843.422,683.848 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M854.040,669.383 L854.040,631.775 L869.662,631.775 L869.662,669.383 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M852.478,631.775 L852.478,623.579 L871.224,623.579 L871.224,631.775 Z" fill="#b8c5d5" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M852.556,669.383 L852.556,662.826 L871.146,662.826 L871.146,669.383 Z" fill="#bac6d4" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M770.242,701.012 L876.798,657.619 L876.798,669.383 L770.242,712.777 Z" fill="#90a2bb" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<polyline points="770.24,727.24 770.24,762.24" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="876.80,727.24 876.80,762.24" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="770.24,757.24 876.80,757.24" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="766.24,761.24 774.24,753.24" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="872.80,761.24 880.80,753.24" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="823.52" y="751.2413314160041" text-anchor="middle" font-size="14" class="dim">1105</text>
+<polyline points="876.80,623.58 900.80,623.58" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="876.80,727.24 900.80,727.24" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="896.80,623.58 896.80,727.24" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="892.80,627.58 900.80,619.58" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="892.80,731.24 900.80,723.24" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="903.7977871764507" y="679.41" text-anchor="start" font-size="14" class="dim">1075</text>
+<rect x="1123" y="501" width="512" height="326" rx="10" fill="#182237" stroke="#364966"/>
+<text x="1147" y="539" text-anchor="start" font-size="24" class="">装配原点与接续</text>
+<text x="1147" y="581" text-anchor="start" font-size="17" class="small">X 右 · Y 后 · Z 上  /  mm</text>
+<text x="1147" y="610" text-anchor="start" font-size="16" class="dim">世界原点  (0, -5247.5, 460)</text>
+<text x="1147" y="641" text-anchor="start" font-size="18" class="dim">包围尺寸  2364.4 × 1105 × 1075</text>
+<text x="1147" y="682" text-anchor="start" font-size="16" class="small">四个踏板按正门轴 X0 排列。</text>
+<text x="1147" y="715" text-anchor="start" font-size="16" class="small">各级升 150，顶步接 Z1060 环道。</text>
+<text x="1147" y="748" text-anchor="start" font-size="16" class="small">开口宽 2160，踏板宽 1980。</text>
+<text x="53" y="872" text-anchor="start" font-size="18" class="small">轮廓来自冻结的 C01 几何。着色用于识别部件，真实遮挡可对照独立轴测。</text>
+</svg>

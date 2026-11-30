@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="906" viewBox="0 0 1680 906">
+<style>text{font-family:system-ui,'Noto Sans CJK SC',sans-serif;fill:#edf1f7}.small{fill:#adbed4}
+        .mono{font-family:ui-monospace,monospace;letter-spacing:.04em}.dim{fill:#bcd8ea}.accent{fill:#eac889}</style>
+<rect width="1680" height="906" fill="#11192a"/>
+<text x="53" y="42" text-anchor="start" font-size="20" class="mono accent">C01-A01  /  OBJECT CAD  /  P12</text>
+<text x="53" y="90" text-anchor="start" font-size="40" class="">檐下暖灯 · 单对象 CAD</text>
+<text x="53" y="125" text-anchor="start" font-size="18" class="small">4 件 · 五向同尺度投影 · 真值坐标与分件编号见 DXF</text>
+<rect x="53" y="151" width="512" height="326" rx="10" fill="#182237" stroke="#364966"/>
+<text x="73" y="179" text-anchor="start" font-size="17" class="">顶视  /  +Z</text>
+<text x="547" y="180" text-anchor="end" font-size="12" class="mono small">P12</text>
+<path d="M319.560,390.309 L221.110,350.532 L257.480,260.511 L355.930,300.288 Z" fill="#443c54" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M315.006,379.252 L232.065,345.742 L262.034,271.568 L344.975,305.078 Z" fill="#ffbc6d" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M319.560,390.309 L221.110,350.532 L257.480,260.511 L355.930,300.288 Z" fill="#443c54" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M291.028,332.306 L281.925,328.628 L286.012,318.514 L295.115,322.192 Z" fill="#61516b" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<polyline points="221.11,390.31 221.11,425.31" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="355.93,390.31 355.93,425.31" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="221.11,420.31 355.93,420.31" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="217.11,424.31 225.11,416.31" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="351.93,424.31 359.93,416.31" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="288.5200000000001" y="414.30876626305053" text-anchor="middle" font-size="14" class="dim">370.76</text>
+<polyline points="355.93,260.51 379.93,260.51" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="355.93,390.31 379.93,390.31" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="375.93,260.51 375.93,390.31" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="371.93,264.51 379.93,256.51" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="371.93,394.31 379.93,386.31" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="382.93048108646383" y="329.40999999999997" text-anchor="start" font-size="14" class="dim">356.94</text>
+<rect x="588" y="151" width="512" height="326" rx="10" fill="#182237" stroke="#364966"/>
+<text x="608" y="179" text-anchor="start" font-size="17" class="">正视  /  −Y</text>
+<text x="1082" y="180" text-anchor="end" font-size="12" class="mono small">P12</text>
+<path d="M797.034,305.592 L850.006,305.592 L879.975,305.592 L879.975,419.046 L850.006,419.046 L797.034,419.046 L767.065,419.046 L767.065,305.592 Z" fill="#ffbc6d" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M792.480,282.319 L854.560,282.319 L890.930,282.319 L890.930,305.592 L854.560,305.592 L792.480,305.592 L756.110,305.592 L756.110,282.319 Z" fill="#443c54" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M792.480,419.046 L854.560,419.046 L890.930,419.046 L890.930,439.410 L854.560,439.410 L792.480,439.410 L756.110,439.410 L756.110,419.046 Z" fill="#443c54" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M821.012,211.410 L826.028,211.410 L830.115,211.410 L830.115,282.319 L826.028,282.319 L821.012,282.319 L816.925,282.319 L816.925,211.410 Z" fill="#61516b" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<polyline points="756.11,439.41 756.11,474.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="890.93,439.41 890.93,474.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="756.11,469.41 890.93,469.41" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="752.11,473.41 760.11,465.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="886.93,473.41 894.93,465.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="823.5200000000001" y="463.40999999999997" text-anchor="middle" font-size="14" class="dim">370.76</text>
+<polyline points="890.93,211.41 914.93,211.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="890.93,439.41 914.93,439.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="910.93,211.41 910.93,439.41" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="906.93,215.41 914.93,207.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="906.93,443.41 914.93,435.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="917.9304810864638" y="329.40999999999997" text-anchor="start" font-size="14" class="dim">627</text>
+<rect x="1123" y="151" width="512" height="326" rx="10" fill="#182237" stroke="#364966"/>
+<text x="1143" y="179" text-anchor="start" font-size="17" class="">背视  /  +Y</text>
+<text x="1617" y="180" text-anchor="end" font-size="12" class="mono small">P12</text>
+<path d="M1332.034,305.592 L1385.006,305.592 L1414.975,305.592 L1414.975,419.046 L1385.006,419.046 L1332.034,419.046 L1302.065,419.046 L1302.065,305.592 Z" fill="#ffbc6d" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1327.480,282.319 L1389.560,282.319 L1425.930,282.319 L1425.930,305.592 L1389.560,305.592 L1327.480,305.592 L1291.110,305.592 L1291.110,282.319 Z" fill="#443c54" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1327.480,419.046 L1389.560,419.046 L1425.930,419.046 L1425.930,439.410 L1389.560,439.410 L1327.480,439.410 L1291.110,439.410 L1291.110,419.046 Z" fill="#443c54" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M1356.012,211.410 L1361.028,211.410 L1365.115,211.410 L1365.115,282.319 L1361.028,282.319 L1356.012,282.319 L1351.925,282.319 L1351.925,211.410 Z" fill="#61516b" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<polyline points="1291.11,439.41 1291.11,474.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="1425.93,439.41 1425.93,474.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="1291.11,469.41 1425.93,469.41" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="1287.11,473.41 1295.11,465.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="1421.93,473.41 1429.93,465.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="1358.52" y="463.40999999999997" text-anchor="middle" font-size="14" class="dim">370.76</text>
+<polyline points="1425.93,211.41 1449.93,211.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="1425.93,439.41 1449.93,439.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="1445.93,211.41 1445.93,439.41" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="1441.93,215.41 1449.93,207.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="1441.93,443.41 1449.93,435.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="1452.9304810864637" y="329.40999999999997" text-anchor="start" font-size="14" class="dim">627</text>
+<rect x="53" y="501" width="512" height="326" rx="10" fill="#182237" stroke="#364966"/>
+<text x="73" y="529" text-anchor="start" font-size="17" class="">左视  /  −X</text>
+<text x="547" y="530" text-anchor="end" font-size="12" class="mono small">P12</text>
+<path d="M268.188,655.592 L308.852,655.592 L342.362,655.592 L342.362,769.046 L308.852,769.046 L268.188,769.046 L234.678,769.046 L234.678,655.592 Z" fill="#ffbc6d" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M285.302,561.410 L291.738,561.410 L295.416,561.410 L295.416,632.319 L291.738,632.319 L285.302,632.319 L281.624,632.319 L281.624,561.410 Z" fill="#61516b" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M263.398,632.319 L313.642,632.319 L353.419,632.319 L353.419,655.592 L313.642,655.592 L263.398,655.592 L223.621,655.592 L223.621,632.319 Z" fill="#443c54" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M263.398,769.046 L313.642,769.046 L353.419,769.046 L353.419,789.410 L313.642,789.410 L263.398,789.410 L223.621,789.410 L223.621,769.046 Z" fill="#443c54" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<polyline points="223.62,789.41 223.62,824.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="353.42,789.41 353.42,824.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="223.62,819.41 353.42,819.41" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="219.62,823.41 227.62,815.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="349.42,823.41 357.42,815.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="288.52" y="813.41" text-anchor="middle" font-size="14" class="dim">356.94</text>
+<polyline points="353.42,561.41 377.42,561.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="353.42,789.41 377.42,789.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="373.42,561.41 373.42,789.41" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="369.42,565.41 377.42,557.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="369.42,793.41 377.42,785.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="380.41876626305054" y="679.41" text-anchor="start" font-size="14" class="dim">627</text>
+<rect x="588" y="501" width="512" height="326" rx="10" fill="#182237" stroke="#364966"/>
+<text x="608" y="529" text-anchor="start" font-size="17" class="">右视  /  +X</text>
+<text x="1082" y="530" text-anchor="end" font-size="12" class="mono small">P12</text>
+<path d="M798.398,632.319 L848.642,632.319 L888.419,632.319 L888.419,655.592 L848.642,655.592 L798.398,655.592 L758.621,655.592 L758.621,632.319 Z" fill="#443c54" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M798.398,769.046 L848.642,769.046 L888.419,769.046 L888.419,789.410 L848.642,789.410 L798.398,789.410 L758.621,789.410 L758.621,769.046 Z" fill="#443c54" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M803.188,655.592 L843.852,655.592 L877.362,655.592 L877.362,769.046 L843.852,769.046 L803.188,769.046 L769.678,769.046 L769.678,655.592 Z" fill="#ffbc6d" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<path d="M820.302,561.410 L826.738,561.410 L830.416,561.410 L830.416,632.319 L826.738,632.319 L820.302,632.319 L816.624,632.319 L816.624,561.410 Z" fill="#61516b" fill-rule="evenodd" stroke="#40516c" stroke-width=".68"/>
+<polyline points="758.62,789.41 758.62,824.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="888.42,789.41 888.42,824.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="758.62,819.41 888.42,819.41" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="754.62,823.41 762.62,815.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="884.42,823.41 892.42,815.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="823.52" y="813.41" text-anchor="middle" font-size="14" class="dim">356.94</text>
+<polyline points="888.42,561.41 912.42,561.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="888.42,789.41 912.42,789.41" fill="none" stroke="#526786" stroke-width="1"/>
+<polyline points="908.42,561.41 908.42,789.41" fill="none" stroke="#9bb9d0" stroke-width="1"/>
+<polyline points="904.42,565.41 912.42,557.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<polyline points="904.42,793.41 912.42,785.41" fill="none" stroke="#b7d5e8" stroke-width="1"/>
+<text x="915.4187662630505" y="679.41" text-anchor="start" font-size="14" class="dim">627</text>
+<rect x="1123" y="501" width="512" height="326" rx="10" fill="#182237" stroke="#364966"/>
+<text x="1147" y="539" text-anchor="start" font-size="24" class="">装配原点与接续</text>
+<text x="1147" y="581" text-anchor="start" font-size="17" class="small">X 右 · Y 后 · Z 上  /  mm</text>
+<text x="1147" y="610" text-anchor="start" font-size="16" class="dim">世界原点  (3113.107, 1328.214, 2449)</text>
+<text x="1147" y="641" text-anchor="start" font-size="18" class="dim">包围尺寸  370.76 × 356.94 × 627</text>
+<text x="1147" y="682" text-anchor="start" font-size="16" class="small">底座 → 发光罩 → 顶盖 → 吊杆。</text>
+<text x="1147" y="715" text-anchor="start" font-size="16" class="small">发光罩与结构件独立。</text>
+<text x="1147" y="748" text-anchor="start" font-size="16" class="small">装回小殿檐下，只保留这一处暖灯。</text>
+<text x="53" y="872" text-anchor="start" font-size="18" class="small">轮廓来自冻结的 C01 几何。着色用于识别部件，真实遮挡可对照独立轴测。</text>
+</svg>

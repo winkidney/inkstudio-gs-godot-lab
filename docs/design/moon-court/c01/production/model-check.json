@@ -1,0 +1,11 @@
+{
+  "blender": "5.2.2 LTS",
+  "scene": "C01-A01",
+  "design_collections": 13,
+  "original_part_ids": 468,
+  "editable_meshes": 531,
+  "max_origin_error_mm": 0.00025467031358937487,
+  "surface_samples": 230174,
+  "optical_part": "P02-001",
+  "surface_sha256": "e0c913795d1ec2e0329790cc2f22ab37a31c82627bbc947ec681d81a3ba22b6d"
+}

@@ -18,6 +18,7 @@ const CabinetRig := preload("res://ink_cabinet_rig.gd")
 const InkMask := preload("res://ink_mask_pass.gd")
 const InkGlassResolve := preload("res://ink_glass_resolve.gd")
 const InkGardenWater := preload("res://ink_garden_water.gd")
+const MoonCourt := preload("res://moon/moon_court.gd")
 const InkStuff := preload("res://realtime/ink_stuff.gd")
 const InkBurn := preload("res://realtime/ink_burn.gd")
 const InkIdol := preload("res://realtime/ink_idol.gd")
@@ -50,6 +51,7 @@ var glass_pass: InkMask
 var glass_resolve: InkGlassResolve
 var pix_pass: InkMask
 var garden_water: InkGardenWater
+var moon_court: MoonCourt
 var lab_root: Node3D
 var lab_runtime: Variant
 var external_fx: PixelFxStage
@@ -260,6 +262,9 @@ func _show(i: int) -> void:
 	if garden_water:
 		garden_water.clear()
 		garden_water = null
+	if moon_court:
+		moon_court.clear()
+		moon_court = null
 	if glass_resolve:
 		post.set_shader_parameter("glass_mask", null)
 		glass_resolve.close()
@@ -332,6 +337,10 @@ func _show(i: int) -> void:
 	# Sky/media first: splat materials built below copy these parameters.
 	var bg: Array = style.get("bg", [0, 0, 0])
 	_setup_sky(Color8(int(bg[0]), int(bg[1]), int(bg[2])))
+	if style.get("moonCourt") is Dictionary:
+		moon_court = MoonCourt.new(sub, style["moonCourt"])
+		moon_court.show_fx = not suppress_fx
+		moon_court.tick(float(style.get("t", 0.0)))
 	rain_materials.clear()
 	rain_ripple = InkRainRipple.new(dir, style) if style.get("rainRipple") is Dictionary else null
 	if moving:
@@ -693,9 +702,14 @@ func _apply_renderer() -> void:
 		var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
 		var boat := _splat_meshes(FileAccess.get_file_as_bytes(dir + "/water-boat.bin").to_float32_array(),
 			int(water["boat"]["rows"]), 1, int(water["boat"]["stride"]))
-		garden_water = InkGardenWater.new(self, sub, cam, dir, water, native_nodes, sprites, boat, style["bg"])
+		var reflected_skin: Array[MultiMeshInstance3D] = []
+		if moon_court:
+			reflected_skin.assign(skin_nodes)
+		garden_water = InkGardenWater.new(self, sub, cam, dir, water, native_nodes, sprites, boat, style["bg"], reflected_skin)
 	if garden_water:
 		garden_water.set_enabled(native)
+	if moon_court:
+		moon_court.mode(native)
 	var ao = style.get("ao")
 	ao_quad.visible = native and ao is Dictionary
 	if ao is Dictionary:
@@ -1051,9 +1065,11 @@ func _bone_position(rows: PackedVector4Array, i: int, p: Vector3) -> Vector3:
 	return Vector3(rows[i * 3].dot(v), rows[i * 3 + 1].dot(v), rows[i * 3 + 2].dot(v))
 
 func _skinning_enabled() -> bool:
-	return capture_dir == "" and (frames_out == "" or frame_request.get("posed", false))
+	return moon_court != null or (capture_dir == "" and (frames_out == "" or frame_request.get("posed", false)))
 
 func _active_bones() -> PackedVector4Array:
+	if moon_court:
+		return moon_court.bone_rows
 	if cabinet_rig:
 		return cabinet_rig.bone_rows
 	return bone_frames[maxi(0, bone_frame)] if not bone_frames.is_empty() else PackedVector4Array()
@@ -1188,6 +1204,12 @@ func _update_volume() -> void:
 		mat.set_shader_parameter("field_time", t)
 
 func _update_native_animation(t: float) -> void:
+	if moon_court and moon_court.tick(t):
+		for mat in media_mats:
+			if mat != sky_mat:
+				mat.set_shader_parameter("bone_rows", moon_court.bone_rows)
+		if garden_water:
+			garden_water.update_bones(moon_court.bone_rows)
 	if fourth_gate:
 		fourth_gate.update(t, cam)
 	if gear_lantern:
@@ -1381,6 +1403,12 @@ func _exit_tree() -> void:
 		lab_runtime = null
 	if glass_resolve:
 		glass_resolve.close()
+	if moon_court:
+		if garden_water:
+			garden_water.clear()
+			garden_water = null
+		moon_court.clear()
+		moon_court = null
 
 func _save_capture(stem: String) -> bool:
 	if get_viewport().get_texture().get_image().save_png(capture_dir.path_join(stem + ".png")) == OK:
@@ -1461,6 +1489,10 @@ func _capture_frames() -> void:
 		if not soft_sorts.is_empty() and (cam.global_transform != sorted_from or _soft_motion_dirty()):
 			_sort_soft()
 		await RenderingServer.frame_post_draw
+		# The optical resolve reads a rendered mirror texture. The first draw
+		# of a new C01 viewport allocates it, so record the settled first tick.
+		if moon_court and output["frames"].is_empty():
+			await RenderingServer.frame_post_draw
 		var file := "f%04d.png" % output["frames"].size()
 		var img := get_viewport().get_texture().get_image()
 		if img == null or img.save_png(frames_out.path_join(file)) != OK:
@@ -1542,7 +1574,7 @@ func _bench() -> void:
 		var gpu := 0.0
 		var cpu := 0.0
 		var window_gpu := 0.0
-		var frames := 480 if lab_runtime != null else 120
+		var frames := 900 if moon_court else (480 if lab_runtime != null else 120)
 		var wall_samples := PackedFloat64Array()
 		wall_samples.resize(frames)
 		var first_scene_time := _scene_time()

@@ -1,0 +1,2840 @@
+{
+  "schema": 2,
+  "design": "C01-A01",
+  "blender": "5.2.2 LTS",
+  "cad_sha256": "ce76b3ed2046999a28c83a55857b2524c45bbe427e7e4e01f8cdba7beb6f4435",
+  "surface_sha256": "e0c913795d1ec2e0329790cc2f22ab37a31c82627bbc947ec681d81a3ba22b6d",
+  "splat_rows": 230174,
+  "stride": 14,
+  "parts": [
+    {
+      "id": "P01-001",
+      "group": "P01",
+      "source": "circular_lower_base",
+      "rows": 12647
+    },
+    {
+      "id": "P01-002",
+      "group": "P01",
+      "source": "circular_upper_coping",
+      "rows": 12167
+    },
+    {
+      "id": "P02-001",
+      "group": "P02",
+      "source": "water_surface_datum",
+      "rows": 0
+    },
+    {
+      "id": "P03-001",
+      "group": "P03",
+      "source": "waterfront_annulus",
+      "rows": 14292
+    },
+    {
+      "id": "P03-002",
+      "group": "P03",
+      "source": "pool_0_post_0",
+      "rows": 56
+    },
+    {
+      "id": "P03-003",
+      "group": "P03",
+      "source": "pool_0_post_0_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-004",
+      "group": "P03",
+      "source": "pool_0_post_0_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-005",
+      "group": "P03",
+      "source": "pool_0_post_1",
+      "rows": 56
+    },
+    {
+      "id": "P03-006",
+      "group": "P03",
+      "source": "pool_0_post_1_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-007",
+      "group": "P03",
+      "source": "pool_0_post_1_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-008",
+      "group": "P03",
+      "source": "pool_0_post_2",
+      "rows": 56
+    },
+    {
+      "id": "P03-009",
+      "group": "P03",
+      "source": "pool_0_post_2_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-010",
+      "group": "P03",
+      "source": "pool_0_post_2_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-011",
+      "group": "P03",
+      "source": "pool_0_post_3",
+      "rows": 56
+    },
+    {
+      "id": "P03-012",
+      "group": "P03",
+      "source": "pool_0_post_3_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-013",
+      "group": "P03",
+      "source": "pool_0_post_3_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-014",
+      "group": "P03",
+      "source": "pool_0_post_4",
+      "rows": 56
+    },
+    {
+      "id": "P03-015",
+      "group": "P03",
+      "source": "pool_0_post_4_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-016",
+      "group": "P03",
+      "source": "pool_0_post_4_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-017",
+      "group": "P03",
+      "source": "pool_0_post_5",
+      "rows": 56
+    },
+    {
+      "id": "P03-018",
+      "group": "P03",
+      "source": "pool_0_post_5_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-019",
+      "group": "P03",
+      "source": "pool_0_post_5_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-020",
+      "group": "P03",
+      "source": "pool_0_rail_0",
+      "rows": 124
+    },
+    {
+      "id": "P03-021",
+      "group": "P03",
+      "source": "pool_0_plinth_0",
+      "rows": 91
+    },
+    {
+      "id": "P03-022",
+      "group": "P03",
+      "source": "pool_0_rail_1",
+      "rows": 124
+    },
+    {
+      "id": "P03-023",
+      "group": "P03",
+      "source": "pool_0_plinth_1",
+      "rows": 91
+    },
+    {
+      "id": "P03-024",
+      "group": "P03",
+      "source": "pool_0_rail_2",
+      "rows": 124
+    },
+    {
+      "id": "P03-025",
+      "group": "P03",
+      "source": "pool_0_plinth_2",
+      "rows": 91
+    },
+    {
+      "id": "P03-026",
+      "group": "P03",
+      "source": "pool_0_rail_3",
+      "rows": 124
+    },
+    {
+      "id": "P03-027",
+      "group": "P03",
+      "source": "pool_0_plinth_3",
+      "rows": 91
+    },
+    {
+      "id": "P03-028",
+      "group": "P03",
+      "source": "pool_0_rail_4",
+      "rows": 124
+    },
+    {
+      "id": "P03-029",
+      "group": "P03",
+      "source": "pool_0_plinth_4",
+      "rows": 91
+    },
+    {
+      "id": "P03-030",
+      "group": "P03",
+      "source": "pool_1_post_0",
+      "rows": 56
+    },
+    {
+      "id": "P03-031",
+      "group": "P03",
+      "source": "pool_1_post_0_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-032",
+      "group": "P03",
+      "source": "pool_1_post_0_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-033",
+      "group": "P03",
+      "source": "pool_1_post_1",
+      "rows": 56
+    },
+    {
+      "id": "P03-034",
+      "group": "P03",
+      "source": "pool_1_post_1_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-035",
+      "group": "P03",
+      "source": "pool_1_post_1_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-036",
+      "group": "P03",
+      "source": "pool_1_post_2",
+      "rows": 56
+    },
+    {
+      "id": "P03-037",
+      "group": "P03",
+      "source": "pool_1_post_2_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-038",
+      "group": "P03",
+      "source": "pool_1_post_2_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-039",
+      "group": "P03",
+      "source": "pool_1_post_3",
+      "rows": 56
+    },
+    {
+      "id": "P03-040",
+      "group": "P03",
+      "source": "pool_1_post_3_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-041",
+      "group": "P03",
+      "source": "pool_1_post_3_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-042",
+      "group": "P03",
+      "source": "pool_1_post_4",
+      "rows": 56
+    },
+    {
+      "id": "P03-043",
+      "group": "P03",
+      "source": "pool_1_post_4_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-044",
+      "group": "P03",
+      "source": "pool_1_post_4_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-045",
+      "group": "P03",
+      "source": "pool_1_post_5",
+      "rows": 56
+    },
+    {
+      "id": "P03-046",
+      "group": "P03",
+      "source": "pool_1_post_5_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-047",
+      "group": "P03",
+      "source": "pool_1_post_5_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-048",
+      "group": "P03",
+      "source": "pool_1_post_6",
+      "rows": 56
+    },
+    {
+      "id": "P03-049",
+      "group": "P03",
+      "source": "pool_1_post_6_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-050",
+      "group": "P03",
+      "source": "pool_1_post_6_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-051",
+      "group": "P03",
+      "source": "pool_1_post_7",
+      "rows": 56
+    },
+    {
+      "id": "P03-052",
+      "group": "P03",
+      "source": "pool_1_post_7_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-053",
+      "group": "P03",
+      "source": "pool_1_post_7_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-054",
+      "group": "P03",
+      "source": "pool_1_post_8",
+      "rows": 56
+    },
+    {
+      "id": "P03-055",
+      "group": "P03",
+      "source": "pool_1_post_8_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-056",
+      "group": "P03",
+      "source": "pool_1_post_8_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-057",
+      "group": "P03",
+      "source": "pool_1_rail_0",
+      "rows": 124
+    },
+    {
+      "id": "P03-058",
+      "group": "P03",
+      "source": "pool_1_plinth_0",
+      "rows": 91
+    },
+    {
+      "id": "P03-059",
+      "group": "P03",
+      "source": "pool_1_rail_1",
+      "rows": 124
+    },
+    {
+      "id": "P03-060",
+      "group": "P03",
+      "source": "pool_1_plinth_1",
+      "rows": 91
+    },
+    {
+      "id": "P03-061",
+      "group": "P03",
+      "source": "pool_1_rail_2",
+      "rows": 124
+    },
+    {
+      "id": "P03-062",
+      "group": "P03",
+      "source": "pool_1_plinth_2",
+      "rows": 91
+    },
+    {
+      "id": "P03-063",
+      "group": "P03",
+      "source": "pool_1_rail_3",
+      "rows": 124
+    },
+    {
+      "id": "P03-064",
+      "group": "P03",
+      "source": "pool_1_plinth_3",
+      "rows": 91
+    },
+    {
+      "id": "P03-065",
+      "group": "P03",
+      "source": "pool_1_rail_4",
+      "rows": 124
+    },
+    {
+      "id": "P03-066",
+      "group": "P03",
+      "source": "pool_1_plinth_4",
+      "rows": 91
+    },
+    {
+      "id": "P03-067",
+      "group": "P03",
+      "source": "pool_1_rail_5",
+      "rows": 124
+    },
+    {
+      "id": "P03-068",
+      "group": "P03",
+      "source": "pool_1_plinth_5",
+      "rows": 91
+    },
+    {
+      "id": "P03-069",
+      "group": "P03",
+      "source": "pool_1_rail_6",
+      "rows": 124
+    },
+    {
+      "id": "P03-070",
+      "group": "P03",
+      "source": "pool_1_plinth_6",
+      "rows": 91
+    },
+    {
+      "id": "P03-071",
+      "group": "P03",
+      "source": "pool_1_rail_7",
+      "rows": 124
+    },
+    {
+      "id": "P03-072",
+      "group": "P03",
+      "source": "pool_1_plinth_7",
+      "rows": 91
+    },
+    {
+      "id": "P03-073",
+      "group": "P03",
+      "source": "pool_2_post_0",
+      "rows": 56
+    },
+    {
+      "id": "P03-074",
+      "group": "P03",
+      "source": "pool_2_post_0_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-075",
+      "group": "P03",
+      "source": "pool_2_post_0_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-076",
+      "group": "P03",
+      "source": "pool_2_post_1",
+      "rows": 56
+    },
+    {
+      "id": "P03-077",
+      "group": "P03",
+      "source": "pool_2_post_1_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-078",
+      "group": "P03",
+      "source": "pool_2_post_1_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-079",
+      "group": "P03",
+      "source": "pool_2_post_2",
+      "rows": 56
+    },
+    {
+      "id": "P03-080",
+      "group": "P03",
+      "source": "pool_2_post_2_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-081",
+      "group": "P03",
+      "source": "pool_2_post_2_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-082",
+      "group": "P03",
+      "source": "pool_2_rail_0",
+      "rows": 132
+    },
+    {
+      "id": "P03-083",
+      "group": "P03",
+      "source": "pool_2_plinth_0",
+      "rows": 97
+    },
+    {
+      "id": "P03-084",
+      "group": "P03",
+      "source": "pool_2_rail_1",
+      "rows": 132
+    },
+    {
+      "id": "P03-085",
+      "group": "P03",
+      "source": "pool_2_plinth_1",
+      "rows": 97
+    },
+    {
+      "id": "P03-086",
+      "group": "P03",
+      "source": "outer_0_post_0",
+      "rows": 56
+    },
+    {
+      "id": "P03-087",
+      "group": "P03",
+      "source": "outer_0_post_0_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-088",
+      "group": "P03",
+      "source": "outer_0_post_0_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-089",
+      "group": "P03",
+      "source": "outer_0_post_1",
+      "rows": 56
+    },
+    {
+      "id": "P03-090",
+      "group": "P03",
+      "source": "outer_0_post_1_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-091",
+      "group": "P03",
+      "source": "outer_0_post_1_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-092",
+      "group": "P03",
+      "source": "outer_0_post_2",
+      "rows": 56
+    },
+    {
+      "id": "P03-093",
+      "group": "P03",
+      "source": "outer_0_post_2_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-094",
+      "group": "P03",
+      "source": "outer_0_post_2_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-095",
+      "group": "P03",
+      "source": "outer_0_post_3",
+      "rows": 56
+    },
+    {
+      "id": "P03-096",
+      "group": "P03",
+      "source": "outer_0_post_3_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-097",
+      "group": "P03",
+      "source": "outer_0_post_3_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-098",
+      "group": "P03",
+      "source": "outer_0_post_4",
+      "rows": 56
+    },
+    {
+      "id": "P03-099",
+      "group": "P03",
+      "source": "outer_0_post_4_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-100",
+      "group": "P03",
+      "source": "outer_0_post_4_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-101",
+      "group": "P03",
+      "source": "outer_0_post_5",
+      "rows": 56
+    },
+    {
+      "id": "P03-102",
+      "group": "P03",
+      "source": "outer_0_post_5_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-103",
+      "group": "P03",
+      "source": "outer_0_post_5_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-104",
+      "group": "P03",
+      "source": "outer_0_post_6",
+      "rows": 56
+    },
+    {
+      "id": "P03-105",
+      "group": "P03",
+      "source": "outer_0_post_6_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-106",
+      "group": "P03",
+      "source": "outer_0_post_6_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-107",
+      "group": "P03",
+      "source": "outer_0_post_7",
+      "rows": 56
+    },
+    {
+      "id": "P03-108",
+      "group": "P03",
+      "source": "outer_0_post_7_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-109",
+      "group": "P03",
+      "source": "outer_0_post_7_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-110",
+      "group": "P03",
+      "source": "outer_0_rail_0",
+      "rows": 112
+    },
+    {
+      "id": "P03-111",
+      "group": "P03",
+      "source": "outer_0_plinth_0",
+      "rows": 82
+    },
+    {
+      "id": "P03-112",
+      "group": "P03",
+      "source": "outer_0_rail_1",
+      "rows": 112
+    },
+    {
+      "id": "P03-113",
+      "group": "P03",
+      "source": "outer_0_plinth_1",
+      "rows": 82
+    },
+    {
+      "id": "P03-114",
+      "group": "P03",
+      "source": "outer_0_rail_2",
+      "rows": 112
+    },
+    {
+      "id": "P03-115",
+      "group": "P03",
+      "source": "outer_0_plinth_2",
+      "rows": 82
+    },
+    {
+      "id": "P03-116",
+      "group": "P03",
+      "source": "outer_0_rail_3",
+      "rows": 112
+    },
+    {
+      "id": "P03-117",
+      "group": "P03",
+      "source": "outer_0_plinth_3",
+      "rows": 82
+    },
+    {
+      "id": "P03-118",
+      "group": "P03",
+      "source": "outer_0_rail_4",
+      "rows": 112
+    },
+    {
+      "id": "P03-119",
+      "group": "P03",
+      "source": "outer_0_plinth_4",
+      "rows": 82
+    },
+    {
+      "id": "P03-120",
+      "group": "P03",
+      "source": "outer_0_rail_5",
+      "rows": 112
+    },
+    {
+      "id": "P03-121",
+      "group": "P03",
+      "source": "outer_0_plinth_5",
+      "rows": 82
+    },
+    {
+      "id": "P03-122",
+      "group": "P03",
+      "source": "outer_0_rail_6",
+      "rows": 112
+    },
+    {
+      "id": "P03-123",
+      "group": "P03",
+      "source": "outer_0_plinth_6",
+      "rows": 82
+    },
+    {
+      "id": "P03-124",
+      "group": "P03",
+      "source": "outer_1_post_0",
+      "rows": 56
+    },
+    {
+      "id": "P03-125",
+      "group": "P03",
+      "source": "outer_1_post_0_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-126",
+      "group": "P03",
+      "source": "outer_1_post_0_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-127",
+      "group": "P03",
+      "source": "outer_1_post_1",
+      "rows": 56
+    },
+    {
+      "id": "P03-128",
+      "group": "P03",
+      "source": "outer_1_post_1_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-129",
+      "group": "P03",
+      "source": "outer_1_post_1_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-130",
+      "group": "P03",
+      "source": "outer_1_post_2",
+      "rows": 56
+    },
+    {
+      "id": "P03-131",
+      "group": "P03",
+      "source": "outer_1_post_2_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-132",
+      "group": "P03",
+      "source": "outer_1_post_2_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-133",
+      "group": "P03",
+      "source": "outer_1_post_3",
+      "rows": 56
+    },
+    {
+      "id": "P03-134",
+      "group": "P03",
+      "source": "outer_1_post_3_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-135",
+      "group": "P03",
+      "source": "outer_1_post_3_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-136",
+      "group": "P03",
+      "source": "outer_1_post_4",
+      "rows": 56
+    },
+    {
+      "id": "P03-137",
+      "group": "P03",
+      "source": "outer_1_post_4_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-138",
+      "group": "P03",
+      "source": "outer_1_post_4_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-139",
+      "group": "P03",
+      "source": "outer_1_post_5",
+      "rows": 56
+    },
+    {
+      "id": "P03-140",
+      "group": "P03",
+      "source": "outer_1_post_5_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-141",
+      "group": "P03",
+      "source": "outer_1_post_5_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-142",
+      "group": "P03",
+      "source": "outer_1_post_6",
+      "rows": 56
+    },
+    {
+      "id": "P03-143",
+      "group": "P03",
+      "source": "outer_1_post_6_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-144",
+      "group": "P03",
+      "source": "outer_1_post_6_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-145",
+      "group": "P03",
+      "source": "outer_1_post_7",
+      "rows": 56
+    },
+    {
+      "id": "P03-146",
+      "group": "P03",
+      "source": "outer_1_post_7_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-147",
+      "group": "P03",
+      "source": "outer_1_post_7_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-148",
+      "group": "P03",
+      "source": "outer_1_post_8",
+      "rows": 56
+    },
+    {
+      "id": "P03-149",
+      "group": "P03",
+      "source": "outer_1_post_8_cap",
+      "rows": 30
+    },
+    {
+      "id": "P03-150",
+      "group": "P03",
+      "source": "outer_1_post_8_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P03-151",
+      "group": "P03",
+      "source": "outer_1_rail_0",
+      "rows": 112
+    },
+    {
+      "id": "P03-152",
+      "group": "P03",
+      "source": "outer_1_plinth_0",
+      "rows": 82
+    },
+    {
+      "id": "P03-153",
+      "group": "P03",
+      "source": "outer_1_rail_1",
+      "rows": 112
+    },
+    {
+      "id": "P03-154",
+      "group": "P03",
+      "source": "outer_1_plinth_1",
+      "rows": 82
+    },
+    {
+      "id": "P03-155",
+      "group": "P03",
+      "source": "outer_1_rail_2",
+      "rows": 112
+    },
+    {
+      "id": "P03-156",
+      "group": "P03",
+      "source": "outer_1_plinth_2",
+      "rows": 82
+    },
+    {
+      "id": "P03-157",
+      "group": "P03",
+      "source": "outer_1_rail_3",
+      "rows": 112
+    },
+    {
+      "id": "P03-158",
+      "group": "P03",
+      "source": "outer_1_plinth_3",
+      "rows": 82
+    },
+    {
+      "id": "P03-159",
+      "group": "P03",
+      "source": "outer_1_rail_4",
+      "rows": 112
+    },
+    {
+      "id": "P03-160",
+      "group": "P03",
+      "source": "outer_1_plinth_4",
+      "rows": 82
+    },
+    {
+      "id": "P03-161",
+      "group": "P03",
+      "source": "outer_1_rail_5",
+      "rows": 112
+    },
+    {
+      "id": "P03-162",
+      "group": "P03",
+      "source": "outer_1_plinth_5",
+      "rows": 82
+    },
+    {
+      "id": "P03-163",
+      "group": "P03",
+      "source": "outer_1_rail_6",
+      "rows": 112
+    },
+    {
+      "id": "P03-164",
+      "group": "P03",
+      "source": "outer_1_plinth_6",
+      "rows": 82
+    },
+    {
+      "id": "P03-165",
+      "group": "P03",
+      "source": "outer_1_rail_7",
+      "rows": 112
+    },
+    {
+      "id": "P03-166",
+      "group": "P03",
+      "source": "outer_1_plinth_7",
+      "rows": 82
+    },
+    {
+      "id": "P04-001",
+      "group": "P04",
+      "source": "entry_tread_1",
+      "rows": 232
+    },
+    {
+      "id": "P04-002",
+      "group": "P04",
+      "source": "stair_post_-1_0",
+      "rows": 48
+    },
+    {
+      "id": "P04-003",
+      "group": "P04",
+      "source": "stair_post_-1_0_cap",
+      "rows": 30
+    },
+    {
+      "id": "P04-004",
+      "group": "P04",
+      "source": "stair_post_-1_0_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P04-005",
+      "group": "P04",
+      "source": "stair_post_1_0",
+      "rows": 48
+    },
+    {
+      "id": "P04-006",
+      "group": "P04",
+      "source": "stair_post_1_0_cap",
+      "rows": 30
+    },
+    {
+      "id": "P04-007",
+      "group": "P04",
+      "source": "stair_post_1_0_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P04-008",
+      "group": "P04",
+      "source": "entry_tread_2",
+      "rows": 332
+    },
+    {
+      "id": "P04-009",
+      "group": "P04",
+      "source": "entry_tread_3",
+      "rows": 382
+    },
+    {
+      "id": "P04-010",
+      "group": "P04",
+      "source": "stair_post_-1_2",
+      "rows": 48
+    },
+    {
+      "id": "P04-011",
+      "group": "P04",
+      "source": "stair_post_-1_2_cap",
+      "rows": 30
+    },
+    {
+      "id": "P04-012",
+      "group": "P04",
+      "source": "stair_post_-1_2_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P04-013",
+      "group": "P04",
+      "source": "stair_post_1_2",
+      "rows": 48
+    },
+    {
+      "id": "P04-014",
+      "group": "P04",
+      "source": "stair_post_1_2_cap",
+      "rows": 30
+    },
+    {
+      "id": "P04-015",
+      "group": "P04",
+      "source": "stair_post_1_2_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P04-016",
+      "group": "P04",
+      "source": "entry_tread_4",
+      "rows": 540
+    },
+    {
+      "id": "P04-017",
+      "group": "P04",
+      "source": "stair_post_-1_3",
+      "rows": 48
+    },
+    {
+      "id": "P04-018",
+      "group": "P04",
+      "source": "stair_post_-1_3_cap",
+      "rows": 30
+    },
+    {
+      "id": "P04-019",
+      "group": "P04",
+      "source": "stair_post_-1_3_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P04-020",
+      "group": "P04",
+      "source": "stair_post_1_3",
+      "rows": 48
+    },
+    {
+      "id": "P04-021",
+      "group": "P04",
+      "source": "stair_post_1_3_cap",
+      "rows": 30
+    },
+    {
+      "id": "P04-022",
+      "group": "P04",
+      "source": "stair_post_1_3_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P04-023",
+      "group": "P04",
+      "source": "flanking_stringer_-1",
+      "rows": 120
+    },
+    {
+      "id": "P04-024",
+      "group": "P04",
+      "source": "flanking_stringer_1",
+      "rows": 120
+    },
+    {
+      "id": "P05-001",
+      "group": "P05",
+      "source": "irregular_island_socket",
+      "rows": 3433
+    },
+    {
+      "id": "P05-002",
+      "group": "P05",
+      "source": "island_turf_cap",
+      "rows": 2546
+    },
+    {
+      "id": "P05-003",
+      "group": "P05",
+      "source": "bridge_landing_curb",
+      "rows": 108
+    },
+    {
+      "id": "P05-004",
+      "group": "P05",
+      "source": "island_paver_1",
+      "rows": 86
+    },
+    {
+      "id": "P05-005",
+      "group": "P05",
+      "source": "island_paver_2",
+      "rows": 67
+    },
+    {
+      "id": "P05-006",
+      "group": "P05",
+      "source": "island_paver_3",
+      "rows": 79
+    },
+    {
+      "id": "P05-007",
+      "group": "P05",
+      "source": "island_paver_4",
+      "rows": 65
+    },
+    {
+      "id": "P05-008",
+      "group": "P05",
+      "source": "island_paver_5",
+      "rows": 88
+    },
+    {
+      "id": "P05-009",
+      "group": "P05",
+      "source": "island_paver_6",
+      "rows": 86
+    },
+    {
+      "id": "P05-010",
+      "group": "P05",
+      "source": "island_paver_7",
+      "rows": 67
+    },
+    {
+      "id": "P05-011",
+      "group": "P05",
+      "source": "island_paver_8",
+      "rows": 76
+    },
+    {
+      "id": "P06-001",
+      "group": "P06",
+      "source": "bridge_arch_deck",
+      "rows": 1696
+    },
+    {
+      "id": "P06-002",
+      "group": "P06",
+      "source": "bridge_-1_post_0",
+      "rows": 48
+    },
+    {
+      "id": "P06-003",
+      "group": "P06",
+      "source": "bridge_-1_post_0_cap",
+      "rows": 30
+    },
+    {
+      "id": "P06-004",
+      "group": "P06",
+      "source": "bridge_-1_post_0_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P06-005",
+      "group": "P06",
+      "source": "bridge_-1_post_1",
+      "rows": 48
+    },
+    {
+      "id": "P06-006",
+      "group": "P06",
+      "source": "bridge_-1_post_1_cap",
+      "rows": 30
+    },
+    {
+      "id": "P06-007",
+      "group": "P06",
+      "source": "bridge_-1_post_1_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P06-008",
+      "group": "P06",
+      "source": "bridge_-1_post_2",
+      "rows": 48
+    },
+    {
+      "id": "P06-009",
+      "group": "P06",
+      "source": "bridge_-1_post_2_cap",
+      "rows": 30
+    },
+    {
+      "id": "P06-010",
+      "group": "P06",
+      "source": "bridge_-1_post_2_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P06-011",
+      "group": "P06",
+      "source": "bridge_-1_post_3",
+      "rows": 48
+    },
+    {
+      "id": "P06-012",
+      "group": "P06",
+      "source": "bridge_-1_post_3_cap",
+      "rows": 30
+    },
+    {
+      "id": "P06-013",
+      "group": "P06",
+      "source": "bridge_-1_post_3_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P06-014",
+      "group": "P06",
+      "source": "bridge_-1_post_4",
+      "rows": 48
+    },
+    {
+      "id": "P06-015",
+      "group": "P06",
+      "source": "bridge_-1_post_4_cap",
+      "rows": 30
+    },
+    {
+      "id": "P06-016",
+      "group": "P06",
+      "source": "bridge_-1_post_4_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P06-017",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_0_94",
+      "rows": 36
+    },
+    {
+      "id": "P06-018",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_0_327",
+      "rows": 36
+    },
+    {
+      "id": "P06-019",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_1_94",
+      "rows": 36
+    },
+    {
+      "id": "P06-020",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_1_327",
+      "rows": 36
+    },
+    {
+      "id": "P06-021",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_2_94",
+      "rows": 28
+    },
+    {
+      "id": "P06-022",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_2_327",
+      "rows": 28
+    },
+    {
+      "id": "P06-023",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_3_94",
+      "rows": 28
+    },
+    {
+      "id": "P06-024",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_3_327",
+      "rows": 28
+    },
+    {
+      "id": "P06-025",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_4_94",
+      "rows": 28
+    },
+    {
+      "id": "P06-026",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_4_327",
+      "rows": 28
+    },
+    {
+      "id": "P06-027",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_5_94",
+      "rows": 28
+    },
+    {
+      "id": "P06-028",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_5_327",
+      "rows": 28
+    },
+    {
+      "id": "P06-029",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_6_94",
+      "rows": 36
+    },
+    {
+      "id": "P06-030",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_6_327",
+      "rows": 36
+    },
+    {
+      "id": "P06-031",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_7_94",
+      "rows": 36
+    },
+    {
+      "id": "P06-032",
+      "group": "P06",
+      "source": "bridge_-1_swept_rail_7_327",
+      "rows": 36
+    },
+    {
+      "id": "P06-033",
+      "group": "P06",
+      "source": "bridge_1_post_0",
+      "rows": 48
+    },
+    {
+      "id": "P06-034",
+      "group": "P06",
+      "source": "bridge_1_post_0_cap",
+      "rows": 30
+    },
+    {
+      "id": "P06-035",
+      "group": "P06",
+      "source": "bridge_1_post_0_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P06-036",
+      "group": "P06",
+      "source": "bridge_1_post_1",
+      "rows": 48
+    },
+    {
+      "id": "P06-037",
+      "group": "P06",
+      "source": "bridge_1_post_1_cap",
+      "rows": 30
+    },
+    {
+      "id": "P06-038",
+      "group": "P06",
+      "source": "bridge_1_post_1_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P06-039",
+      "group": "P06",
+      "source": "bridge_1_post_2",
+      "rows": 48
+    },
+    {
+      "id": "P06-040",
+      "group": "P06",
+      "source": "bridge_1_post_2_cap",
+      "rows": 30
+    },
+    {
+      "id": "P06-041",
+      "group": "P06",
+      "source": "bridge_1_post_2_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P06-042",
+      "group": "P06",
+      "source": "bridge_1_post_3",
+      "rows": 48
+    },
+    {
+      "id": "P06-043",
+      "group": "P06",
+      "source": "bridge_1_post_3_cap",
+      "rows": 30
+    },
+    {
+      "id": "P06-044",
+      "group": "P06",
+      "source": "bridge_1_post_3_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P06-045",
+      "group": "P06",
+      "source": "bridge_1_post_4",
+      "rows": 48
+    },
+    {
+      "id": "P06-046",
+      "group": "P06",
+      "source": "bridge_1_post_4_cap",
+      "rows": 30
+    },
+    {
+      "id": "P06-047",
+      "group": "P06",
+      "source": "bridge_1_post_4_shoe",
+      "rows": 30
+    },
+    {
+      "id": "P06-048",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_0_94",
+      "rows": 36
+    },
+    {
+      "id": "P06-049",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_0_327",
+      "rows": 36
+    },
+    {
+      "id": "P06-050",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_1_94",
+      "rows": 36
+    },
+    {
+      "id": "P06-051",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_1_327",
+      "rows": 36
+    },
+    {
+      "id": "P06-052",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_2_94",
+      "rows": 28
+    },
+    {
+      "id": "P06-053",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_2_327",
+      "rows": 28
+    },
+    {
+      "id": "P06-054",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_3_94",
+      "rows": 28
+    },
+    {
+      "id": "P06-055",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_3_327",
+      "rows": 28
+    },
+    {
+      "id": "P06-056",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_4_94",
+      "rows": 28
+    },
+    {
+      "id": "P06-057",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_4_327",
+      "rows": 28
+    },
+    {
+      "id": "P06-058",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_5_94",
+      "rows": 28
+    },
+    {
+      "id": "P06-059",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_5_327",
+      "rows": 28
+    },
+    {
+      "id": "P06-060",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_6_94",
+      "rows": 36
+    },
+    {
+      "id": "P06-061",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_6_327",
+      "rows": 36
+    },
+    {
+      "id": "P06-062",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_7_94",
+      "rows": 36
+    },
+    {
+      "id": "P06-063",
+      "group": "P06",
+      "source": "bridge_1_swept_rail_7_327",
+      "rows": 36
+    },
+    {
+      "id": "P07-001",
+      "group": "P07",
+      "source": "west_base",
+      "rows": 2778
+    },
+    {
+      "id": "P07-002",
+      "group": "P07",
+      "source": "west_cap",
+      "rows": 2182
+    },
+    {
+      "id": "P07-003",
+      "group": "P07",
+      "source": "west_column_-539.6_0",
+      "rows": 270
+    },
+    {
+      "id": "P07-004",
+      "group": "P07",
+      "source": "west_shoe_-539.6_0",
+      "rows": 42
+    },
+    {
+      "id": "P07-005",
+      "group": "P07",
+      "source": "west_column_-539.6_1",
+      "rows": 270
+    },
+    {
+      "id": "P07-006",
+      "group": "P07",
+      "source": "west_shoe_-539.6_1",
+      "rows": 42
+    },
+    {
+      "id": "P07-007",
+      "group": "P07",
+      "source": "west_column_-539.6_2",
+      "rows": 270
+    },
+    {
+      "id": "P07-008",
+      "group": "P07",
+      "source": "west_shoe_-539.6_2",
+      "rows": 42
+    },
+    {
+      "id": "P07-009",
+      "group": "P07",
+      "source": "west_column_-539.6_3",
+      "rows": 270
+    },
+    {
+      "id": "P07-010",
+      "group": "P07",
+      "source": "west_shoe_-539.6_3",
+      "rows": 42
+    },
+    {
+      "id": "P07-011",
+      "group": "P07",
+      "source": "west_column_-539.6_4",
+      "rows": 270
+    },
+    {
+      "id": "P07-012",
+      "group": "P07",
+      "source": "west_shoe_-539.6_4",
+      "rows": 42
+    },
+    {
+      "id": "P07-013",
+      "group": "P07",
+      "source": "west_eave_beam_-539.6",
+      "rows": 630
+    },
+    {
+      "id": "P07-014",
+      "group": "P07",
+      "source": "west_guard_-539.6_1215",
+      "rows": 368
+    },
+    {
+      "id": "P07-015",
+      "group": "P07",
+      "source": "west_guard_-539.6_1635",
+      "rows": 368
+    },
+    {
+      "id": "P07-016",
+      "group": "P07",
+      "source": "west_column_539.6_0",
+      "rows": 270
+    },
+    {
+      "id": "P07-017",
+      "group": "P07",
+      "source": "west_shoe_539.6_0",
+      "rows": 42
+    },
+    {
+      "id": "P07-018",
+      "group": "P07",
+      "source": "west_column_539.6_1",
+      "rows": 270
+    },
+    {
+      "id": "P07-019",
+      "group": "P07",
+      "source": "west_shoe_539.6_1",
+      "rows": 42
+    },
+    {
+      "id": "P07-020",
+      "group": "P07",
+      "source": "west_column_539.6_2",
+      "rows": 270
+    },
+    {
+      "id": "P07-021",
+      "group": "P07",
+      "source": "west_shoe_539.6_2",
+      "rows": 42
+    },
+    {
+      "id": "P07-022",
+      "group": "P07",
+      "source": "west_column_539.6_3",
+      "rows": 270
+    },
+    {
+      "id": "P07-023",
+      "group": "P07",
+      "source": "west_shoe_539.6_3",
+      "rows": 42
+    },
+    {
+      "id": "P07-024",
+      "group": "P07",
+      "source": "west_column_539.6_4",
+      "rows": 270
+    },
+    {
+      "id": "P07-025",
+      "group": "P07",
+      "source": "west_shoe_539.6_4",
+      "rows": 42
+    },
+    {
+      "id": "P07-026",
+      "group": "P07",
+      "source": "west_eave_beam_539.6",
+      "rows": 630
+    },
+    {
+      "id": "P07-027",
+      "group": "P07",
+      "source": "west_guard_539.6_1215",
+      "rows": 368
+    },
+    {
+      "id": "P07-028",
+      "group": "P07",
+      "source": "west_guard_539.6_1635",
+      "rows": 368
+    },
+    {
+      "id": "P07-029",
+      "group": "P07",
+      "source": "return_base",
+      "rows": 1644
+    },
+    {
+      "id": "P07-030",
+      "group": "P07",
+      "source": "return_cap",
+      "rows": 1230
+    },
+    {
+      "id": "P07-031",
+      "group": "P07",
+      "source": "return_column_-573.8_0",
+      "rows": 246
+    },
+    {
+      "id": "P07-032",
+      "group": "P07",
+      "source": "return_shoe_-573.8_0",
+      "rows": 42
+    },
+    {
+      "id": "P07-033",
+      "group": "P07",
+      "source": "return_column_-573.8_1",
+      "rows": 246
+    },
+    {
+      "id": "P07-034",
+      "group": "P07",
+      "source": "return_shoe_-573.8_1",
+      "rows": 42
+    },
+    {
+      "id": "P07-035",
+      "group": "P07",
+      "source": "return_column_-573.8_2",
+      "rows": 246
+    },
+    {
+      "id": "P07-036",
+      "group": "P07",
+      "source": "return_shoe_-573.8_2",
+      "rows": 42
+    },
+    {
+      "id": "P07-037",
+      "group": "P07",
+      "source": "return_eave_beam_-573.8",
+      "rows": 330
+    },
+    {
+      "id": "P07-038",
+      "group": "P07",
+      "source": "return_guard_-573.8_1215",
+      "rows": 176
+    },
+    {
+      "id": "P07-039",
+      "group": "P07",
+      "source": "return_guard_-573.8_1635",
+      "rows": 176
+    },
+    {
+      "id": "P07-040",
+      "group": "P07",
+      "source": "return_column_573.8_0",
+      "rows": 246
+    },
+    {
+      "id": "P07-041",
+      "group": "P07",
+      "source": "return_shoe_573.8_0",
+      "rows": 42
+    },
+    {
+      "id": "P07-042",
+      "group": "P07",
+      "source": "return_column_573.8_1",
+      "rows": 246
+    },
+    {
+      "id": "P07-043",
+      "group": "P07",
+      "source": "return_shoe_573.8_1",
+      "rows": 42
+    },
+    {
+      "id": "P07-044",
+      "group": "P07",
+      "source": "return_column_573.8_2",
+      "rows": 246
+    },
+    {
+      "id": "P07-045",
+      "group": "P07",
+      "source": "return_shoe_573.8_2",
+      "rows": 42
+    },
+    {
+      "id": "P07-046",
+      "group": "P07",
+      "source": "return_eave_beam_573.8",
+      "rows": 330
+    },
+    {
+      "id": "P07-047",
+      "group": "P07",
+      "source": "return_guard_573.8_1215",
+      "rows": 176
+    },
+    {
+      "id": "P07-048",
+      "group": "P07",
+      "source": "return_guard_573.8_1635",
+      "rows": 176
+    },
+    {
+      "id": "P08-001",
+      "group": "P08",
+      "source": "hall_base",
+      "rows": 3406
+    },
+    {
+      "id": "P08-002",
+      "group": "P08",
+      "source": "hall_cap",
+      "rows": 2750
+    },
+    {
+      "id": "P08-003",
+      "group": "P08",
+      "source": "column_-980.0_0",
+      "rows": 208
+    },
+    {
+      "id": "P08-004",
+      "group": "P08",
+      "source": "column_-980.0_1",
+      "rows": 208
+    },
+    {
+      "id": "P08-005",
+      "group": "P08",
+      "source": "column_-980.0_2",
+      "rows": 208
+    },
+    {
+      "id": "P08-006",
+      "group": "P08",
+      "source": "column_-980.0_3",
+      "rows": 208
+    },
+    {
+      "id": "P08-007",
+      "group": "P08",
+      "source": "column_-980.0_4",
+      "rows": 208
+    },
+    {
+      "id": "P08-008",
+      "group": "P08",
+      "source": "foot_beam_-980.0",
+      "rows": 382
+    },
+    {
+      "id": "P08-009",
+      "group": "P08",
+      "source": "upper_beam_-980.0",
+      "rows": 474
+    },
+    {
+      "id": "P08-010",
+      "group": "P08",
+      "source": "column_980.0_0",
+      "rows": 208
+    },
+    {
+      "id": "P08-011",
+      "group": "P08",
+      "source": "column_980.0_1",
+      "rows": 208
+    },
+    {
+      "id": "P08-012",
+      "group": "P08",
+      "source": "column_980.0_2",
+      "rows": 208
+    },
+    {
+      "id": "P08-013",
+      "group": "P08",
+      "source": "column_980.0_3",
+      "rows": 208
+    },
+    {
+      "id": "P08-014",
+      "group": "P08",
+      "source": "column_980.0_4",
+      "rows": 208
+    },
+    {
+      "id": "P08-015",
+      "group": "P08",
+      "source": "foot_beam_980.0",
+      "rows": 382
+    },
+    {
+      "id": "P08-016",
+      "group": "P08",
+      "source": "upper_beam_980.0",
+      "rows": 474
+    },
+    {
+      "id": "P08-017",
+      "group": "P08",
+      "source": "side_wall_-1",
+      "rows": 1192
+    },
+    {
+      "id": "P08-018",
+      "group": "P08",
+      "source": "side_high_beam_-1",
+      "rows": 318
+    },
+    {
+      "id": "P08-019",
+      "group": "P08",
+      "source": "side_art_frame_-1",
+      "rows": 82
+    },
+    {
+      "id": "P08-020",
+      "group": "P08",
+      "source": "side_art_upper_frame_-1",
+      "rows": 82
+    },
+    {
+      "id": "P08-021",
+      "group": "P08",
+      "source": "side_wall_1",
+      "rows": 1192
+    },
+    {
+      "id": "P08-022",
+      "group": "P08",
+      "source": "side_high_beam_1",
+      "rows": 318
+    },
+    {
+      "id": "P08-023",
+      "group": "P08",
+      "source": "side_art_frame_1",
+      "rows": 82
+    },
+    {
+      "id": "P08-024",
+      "group": "P08",
+      "source": "side_art_upper_frame_1",
+      "rows": 82
+    },
+    {
+      "id": "P08-025",
+      "group": "P08",
+      "source": "rear_wall",
+      "rows": 1694
+    },
+    {
+      "id": "P08-026",
+      "group": "P08",
+      "source": "front_panel_0",
+      "rows": 350
+    },
+    {
+      "id": "P08-027",
+      "group": "P08",
+      "source": "lattice_vertical_0_-163",
+      "rows": 74
+    },
+    {
+      "id": "P08-028",
+      "group": "P08",
+      "source": "lattice_vertical_0_0",
+      "rows": 74
+    },
+    {
+      "id": "P08-029",
+      "group": "P08",
+      "source": "lattice_vertical_0_163",
+      "rows": 74
+    },
+    {
+      "id": "P08-030",
+      "group": "P08",
+      "source": "lattice_horizontal_0_1430",
+      "rows": 30
+    },
+    {
+      "id": "P08-031",
+      "group": "P08",
+      "source": "lattice_horizontal_0_1840",
+      "rows": 30
+    },
+    {
+      "id": "P08-032",
+      "group": "P08",
+      "source": "lattice_horizontal_0_2000",
+      "rows": 30
+    },
+    {
+      "id": "P08-033",
+      "group": "P08",
+      "source": "lattice_horizontal_0_2400",
+      "rows": 30
+    },
+    {
+      "id": "P08-034",
+      "group": "P08",
+      "source": "lattice_horizontal_0_2850",
+      "rows": 30
+    },
+    {
+      "id": "P08-035",
+      "group": "P08",
+      "source": "front_panel_1",
+      "rows": 350
+    },
+    {
+      "id": "P08-036",
+      "group": "P08",
+      "source": "lattice_vertical_1_-163",
+      "rows": 74
+    },
+    {
+      "id": "P08-037",
+      "group": "P08",
+      "source": "lattice_vertical_1_0",
+      "rows": 74
+    },
+    {
+      "id": "P08-038",
+      "group": "P08",
+      "source": "lattice_vertical_1_163",
+      "rows": 74
+    },
+    {
+      "id": "P08-039",
+      "group": "P08",
+      "source": "lattice_horizontal_1_1430",
+      "rows": 30
+    },
+    {
+      "id": "P08-040",
+      "group": "P08",
+      "source": "lattice_horizontal_1_1840",
+      "rows": 30
+    },
+    {
+      "id": "P08-041",
+      "group": "P08",
+      "source": "lattice_horizontal_1_2000",
+      "rows": 30
+    },
+    {
+      "id": "P08-042",
+      "group": "P08",
+      "source": "lattice_horizontal_1_2400",
+      "rows": 30
+    },
+    {
+      "id": "P08-043",
+      "group": "P08",
+      "source": "lattice_horizontal_1_2850",
+      "rows": 30
+    },
+    {
+      "id": "P08-044",
+      "group": "P08",
+      "source": "front_panel_2",
+      "rows": 350
+    },
+    {
+      "id": "P08-045",
+      "group": "P08",
+      "source": "lattice_vertical_2_-163",
+      "rows": 74
+    },
+    {
+      "id": "P08-046",
+      "group": "P08",
+      "source": "lattice_vertical_2_0",
+      "rows": 74
+    },
+    {
+      "id": "P08-047",
+      "group": "P08",
+      "source": "lattice_vertical_2_163",
+      "rows": 74
+    },
+    {
+      "id": "P08-048",
+      "group": "P08",
+      "source": "lattice_horizontal_2_1430",
+      "rows": 30
+    },
+    {
+      "id": "P08-049",
+      "group": "P08",
+      "source": "lattice_horizontal_2_1840",
+      "rows": 30
+    },
+    {
+      "id": "P08-050",
+      "group": "P08",
+      "source": "lattice_horizontal_2_2000",
+      "rows": 30
+    },
+    {
+      "id": "P08-051",
+      "group": "P08",
+      "source": "lattice_horizontal_2_2400",
+      "rows": 30
+    },
+    {
+      "id": "P08-052",
+      "group": "P08",
+      "source": "lattice_horizontal_2_2850",
+      "rows": 30
+    },
+    {
+      "id": "P08-053",
+      "group": "P08",
+      "source": "front_panel_3",
+      "rows": 350
+    },
+    {
+      "id": "P08-054",
+      "group": "P08",
+      "source": "lattice_vertical_3_-163",
+      "rows": 74
+    },
+    {
+      "id": "P08-055",
+      "group": "P08",
+      "source": "lattice_vertical_3_0",
+      "rows": 74
+    },
+    {
+      "id": "P08-056",
+      "group": "P08",
+      "source": "lattice_vertical_3_163",
+      "rows": 74
+    },
+    {
+      "id": "P08-057",
+      "group": "P08",
+      "source": "lattice_horizontal_3_1430",
+      "rows": 30
+    },
+    {
+      "id": "P08-058",
+      "group": "P08",
+      "source": "lattice_horizontal_3_1840",
+      "rows": 30
+    },
+    {
+      "id": "P08-059",
+      "group": "P08",
+      "source": "lattice_horizontal_3_2000",
+      "rows": 30
+    },
+    {
+      "id": "P08-060",
+      "group": "P08",
+      "source": "lattice_horizontal_3_2400",
+      "rows": 30
+    },
+    {
+      "id": "P08-061",
+      "group": "P08",
+      "source": "lattice_horizontal_3_2850",
+      "rows": 30
+    },
+    {
+      "id": "P09-001",
+      "group": "P09",
+      "source": "west_eaves",
+      "rows": 19068
+    },
+    {
+      "id": "P09-002",
+      "group": "P09",
+      "source": "west_ridge",
+      "rows": 416
+    },
+    {
+      "id": "P09-003",
+      "group": "P09",
+      "source": "west_ridge_tip_-1",
+      "rows": 24
+    },
+    {
+      "id": "P09-004",
+      "group": "P09",
+      "source": "west_ridge_tip_1",
+      "rows": 24
+    },
+    {
+      "id": "P09-005",
+      "group": "P09",
+      "source": "return_eaves",
+      "rows": 10280
+    },
+    {
+      "id": "P09-006",
+      "group": "P09",
+      "source": "return_ridge",
+      "rows": 216
+    },
+    {
+      "id": "P09-007",
+      "group": "P09",
+      "source": "return_ridge_tip_-1",
+      "rows": 24
+    },
+    {
+      "id": "P09-008",
+      "group": "P09",
+      "source": "return_ridge_tip_1",
+      "rows": 24
+    },
+    {
+      "id": "P09-009",
+      "group": "P09",
+      "source": "hall_eaves",
+      "rows": 20896
+    },
+    {
+      "id": "P09-010",
+      "group": "P09",
+      "source": "hall_ridge",
+      "rows": 328
+    },
+    {
+      "id": "P09-011",
+      "group": "P09",
+      "source": "hall_ridge_tip_-1",
+      "rows": 32
+    },
+    {
+      "id": "P09-012",
+      "group": "P09",
+      "source": "hall_ridge_tip_1",
+      "rows": 32
+    },
+    {
+      "id": "P10-001",
+      "group": "P10",
+      "source": "trunk_0",
+      "rows": 2204
+    },
+    {
+      "id": "P10-002",
+      "group": "P10",
+      "source": "trunk_joint_0",
+      "rows": 344
+    },
+    {
+      "id": "P10-003",
+      "group": "P10",
+      "source": "trunk_1",
+      "rows": 2126
+    },
+    {
+      "id": "P10-004",
+      "group": "P10",
+      "source": "trunk_joint_1",
+      "rows": 310
+    },
+    {
+      "id": "P10-005",
+      "group": "P10",
+      "source": "trunk_2",
+      "rows": 2095
+    },
+    {
+      "id": "P10-006",
+      "group": "P10",
+      "source": "trunk_joint_2",
+      "rows": 282
+    },
+    {
+      "id": "P10-007",
+      "group": "P10",
+      "source": "trunk_3",
+      "rows": 2071
+    },
+    {
+      "id": "P10-008",
+      "group": "P10",
+      "source": "trunk_joint_3",
+      "rows": 261
+    },
+    {
+      "id": "P10-009",
+      "group": "P10",
+      "source": "trunk_4",
+      "rows": 2051
+    },
+    {
+      "id": "P10-010",
+      "group": "P10",
+      "source": "trunk_joint_4",
+      "rows": 201
+    },
+    {
+      "id": "P10-011",
+      "group": "P10",
+      "source": "branch_0",
+      "rows": 776
+    },
+    {
+      "id": "P10-012",
+      "group": "P10",
+      "source": "branch_1",
+      "rows": 712
+    },
+    {
+      "id": "P10-013",
+      "group": "P10",
+      "source": "branch_2",
+      "rows": 721
+    },
+    {
+      "id": "P10-014",
+      "group": "P10",
+      "source": "branch_3",
+      "rows": 261
+    },
+    {
+      "id": "P10-015",
+      "group": "P10",
+      "source": "branch_4",
+      "rows": 269
+    },
+    {
+      "id": "P10-016",
+      "group": "P10",
+      "source": "branch_5",
+      "rows": 258
+    },
+    {
+      "id": "P10-017",
+      "group": "P10",
+      "source": "branch_6",
+      "rows": 253
+    },
+    {
+      "id": "P10-018",
+      "group": "P10",
+      "source": "branch_7",
+      "rows": 252
+    },
+    {
+      "id": "P10-019",
+      "group": "P10",
+      "source": "branch_8",
+      "rows": 248
+    },
+    {
+      "id": "P10-020",
+      "group": "P10",
+      "source": "canopy_mass_00",
+      "rows": 2918
+    },
+    {
+      "id": "P10-021",
+      "group": "P10",
+      "source": "canopy_mass_01",
+      "rows": 2932
+    },
+    {
+      "id": "P10-022",
+      "group": "P10",
+      "source": "canopy_mass_02",
+      "rows": 3004
+    },
+    {
+      "id": "P10-023",
+      "group": "P10",
+      "source": "canopy_mass_03",
+      "rows": 2840
+    },
+    {
+      "id": "P10-024",
+      "group": "P10",
+      "source": "canopy_mass_04",
+      "rows": 2856
+    },
+    {
+      "id": "P10-025",
+      "group": "P10",
+      "source": "canopy_mass_05",
+      "rows": 2862
+    },
+    {
+      "id": "P10-026",
+      "group": "P10",
+      "source": "canopy_mass_06",
+      "rows": 2962
+    },
+    {
+      "id": "P10-027",
+      "group": "P10",
+      "source": "canopy_mass_07",
+      "rows": 2829
+    },
+    {
+      "id": "P10-028",
+      "group": "P10",
+      "source": "canopy_mass_08",
+      "rows": 2912
+    },
+    {
+      "id": "P10-029",
+      "group": "P10",
+      "source": "canopy_mass_09",
+      "rows": 2988
+    },
+    {
+      "id": "P10-030",
+      "group": "P10",
+      "source": "canopy_mass_10",
+      "rows": 2852
+    },
+    {
+      "id": "P10-031",
+      "group": "P10",
+      "source": "canopy_mass_11",
+      "rows": 2830
+    },
+    {
+      "id": "P11-001",
+      "group": "P11",
+      "source": "rabbit_body",
+      "rows": 780
+    },
+    {
+      "id": "P11-002",
+      "group": "P11",
+      "source": "rabbit_head",
+      "rows": 780
+    },
+    {
+      "id": "P11-003",
+      "group": "P11",
+      "source": "rabbit_haunch",
+      "rows": 780
+    },
+    {
+      "id": "P11-004",
+      "group": "P11",
+      "source": "rabbit_tail",
+      "rows": 780
+    },
+    {
+      "id": "P11-005",
+      "group": "P11",
+      "source": "ear_-1",
+      "rows": 780
+    },
+    {
+      "id": "P11-006",
+      "group": "P11",
+      "source": "foot_-1",
+      "rows": 780
+    },
+    {
+      "id": "P11-007",
+      "group": "P11",
+      "source": "eye_-1",
+      "rows": 780
+    },
+    {
+      "id": "P11-008",
+      "group": "P11",
+      "source": "ear_1",
+      "rows": 780
+    },
+    {
+      "id": "P11-009",
+      "group": "P11",
+      "source": "foot_1",
+      "rows": 780
+    },
+    {
+      "id": "P11-010",
+      "group": "P11",
+      "source": "eye_1",
+      "rows": 780
+    },
+    {
+      "id": "P12-001",
+      "group": "P12",
+      "source": "amber_diffuser",
+      "rows": 1076
+    },
+    {
+      "id": "P12-002",
+      "group": "P12",
+      "source": "lantern_cap",
+      "rows": 248
+    },
+    {
+      "id": "P12-003",
+      "group": "P12",
+      "source": "lantern_foot",
+      "rows": 236
+    },
+    {
+      "id": "P12-004",
+      "group": "P12",
+      "source": "lantern_hanger",
+      "rows": 36
+    },
+    {
+      "id": "P13-001",
+      "group": "P13",
+      "source": "rock_01",
+      "rows": 363
+    },
+    {
+      "id": "P13-002",
+      "group": "P13",
+      "source": "rock_plant_0_0",
+      "rows": 780
+    },
+    {
+      "id": "P13-003",
+      "group": "P13",
+      "source": "rock_plant_0_1",
+      "rows": 780
+    },
+    {
+      "id": "P13-004",
+      "group": "P13",
+      "source": "rock_plant_0_2",
+      "rows": 780
+    },
+    {
+      "id": "P13-005",
+      "group": "P13",
+      "source": "rock_02",
+      "rows": 400
+    },
+    {
+      "id": "P13-006",
+      "group": "P13",
+      "source": "rock_plant_1_0",
+      "rows": 780
+    },
+    {
+      "id": "P13-007",
+      "group": "P13",
+      "source": "rock_plant_1_1",
+      "rows": 780
+    },
+    {
+      "id": "P13-008",
+      "group": "P13",
+      "source": "rock_plant_1_2",
+      "rows": 780
+    },
+    {
+      "id": "P13-009",
+      "group": "P13",
+      "source": "rock_03",
+      "rows": 354
+    },
+    {
+      "id": "P13-010",
+      "group": "P13",
+      "source": "rock_plant_2_0",
+      "rows": 780
+    },
+    {
+      "id": "P13-011",
+      "group": "P13",
+      "source": "rock_plant_2_1",
+      "rows": 780
+    },
+    {
+      "id": "P13-012",
+      "group": "P13",
+      "source": "rock_plant_2_2",
+      "rows": 780
+    },
+    {
+      "id": "P13-013",
+      "group": "P13",
+      "source": "rock_04",
+      "rows": 239
+    },
+    {
+      "id": "P13-014",
+      "group": "P13",
+      "source": "rock_plant_3_0",
+      "rows": 780
+    },
+    {
+      "id": "P13-015",
+      "group": "P13",
+      "source": "rock_plant_3_1",
+      "rows": 780
+    },
+    {
+      "id": "P13-016",
+      "group": "P13",
+      "source": "rock_plant_3_2",
+      "rows": 780
+    },
+    {
+      "id": "P13-017",
+      "group": "P13",
+      "source": "rock_05",
+      "rows": 308
+    },
+    {
+      "id": "P13-018",
+      "group": "P13",
+      "source": "rock_plant_4_0",
+      "rows": 780
+    },
+    {
+      "id": "P13-019",
+      "group": "P13",
+      "source": "rock_plant_4_1",
+      "rows": 780
+    },
+    {
+      "id": "P13-020",
+      "group": "P13",
+      "source": "rock_plant_4_2",
+      "rows": 780
+    },
+    {
+      "id": "P13-021",
+      "group": "P13",
+      "source": "rock_06",
+      "rows": 269
+    },
+    {
+      "id": "P13-022",
+      "group": "P13",
+      "source": "rock_plant_5_0",
+      "rows": 780
+    },
+    {
+      "id": "P13-023",
+      "group": "P13",
+      "source": "rock_plant_5_1",
+      "rows": 780
+    },
+    {
+      "id": "P13-024",
+      "group": "P13",
+      "source": "rock_plant_5_2",
+      "rows": 780
+    },
+    {
+      "id": "P13-025",
+      "group": "P13",
+      "source": "rock_07",
+      "rows": 198
+    },
+    {
+      "id": "P13-026",
+      "group": "P13",
+      "source": "rock_plant_6_0",
+      "rows": 780
+    },
+    {
+      "id": "P13-027",
+      "group": "P13",
+      "source": "rock_plant_6_1",
+      "rows": 780
+    },
+    {
+      "id": "P13-028",
+      "group": "P13",
+      "source": "rock_plant_6_2",
+      "rows": 780
+    },
+    {
+      "id": "P13-029",
+      "group": "P13",
+      "source": "rock_08",
+      "rows": 161
+    },
+    {
+      "id": "P13-030",
+      "group": "P13",
+      "source": "rock_plant_7_0",
+      "rows": 780
+    },
+    {
+      "id": "P13-031",
+      "group": "P13",
+      "source": "rock_plant_7_1",
+      "rows": 780
+    },
+    {
+      "id": "P13-032",
+      "group": "P13",
+      "source": "rock_plant_7_2",
+      "rows": 780
+    },
+    {
+      "id": "P13-033",
+      "group": "P13",
+      "source": "rock_09",
+      "rows": 507
+    },
+    {
+      "id": "P13-034",
+      "group": "P13",
+      "source": "rock_10",
+      "rows": 240
+    },
+    {
+      "id": "P13-035",
+      "group": "P13",
+      "source": "rock_11",
+      "rows": 315
+    }
+  ],
+  "rectangular_rows": {
+    "P01": 2400,
+    "P03": 12563,
+    "P04": 2254,
+    "P05": 907,
+    "P06": 3020,
+    "P07": 16778,
+    "P08": 17878,
+    "P09": 9508
+  },
+  "facet_rows": {
+    "P01": 22414,
+    "P03": 11952,
+    "P04": 120,
+    "P05": 5794,
+    "P06": 780,
+    "P09": 41856,
+    "P13": 22074,
+    "P10": 50480
+  },
+  "posed_components": []
+}

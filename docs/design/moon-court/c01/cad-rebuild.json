@@ -1,0 +1,222 @@
+{
+  "version": "C01-A01 object CAD/1",
+  "source_mesh_sha256": "ce76b3ed2046999a28c83a55857b2524c45bbe427e7e4e01f8cdba7beb6f4435",
+  "source_datum_sha256": "2cf15f085a177b8d880372a474722e839d924ad1538d19d2584833e20e1eca4b",
+  "unchanged_concept_sha256": "79995f0f5cc8668c7f1bdf0482d9776f07c83b88864431e5785342374c6f96e9",
+  "ezdxf": "1.4.3",
+  "objects": {
+    "P01": {
+      "parts": 2,
+      "functional_groups": 2,
+      "unique_explode_offsets": 2,
+      "max_assembled_world_reconstruction_error_mm": 0.0,
+      "max_exploded_reverse_error_mm": 0.0,
+      "object_projection_entities": 68,
+      "object_axis_dimensions_mm": [
+        12000.0,
+        12000.0,
+        460.0
+      ],
+      "object_dxf_readbacks": 3,
+      "part_dxf_readbacks": 2,
+      "leaf_represented_as_single_piece": false
+    },
+    "P02": {
+      "parts": 1,
+      "functional_groups": 1,
+      "unique_explode_offsets": 1,
+      "max_assembled_world_reconstruction_error_mm": 0.0,
+      "max_exploded_reverse_error_mm": 0.0,
+      "object_projection_entities": 61,
+      "object_axis_dimensions_mm": [
+        9360.0,
+        9360.0,
+        16.0
+      ],
+      "object_dxf_readbacks": 3,
+      "part_dxf_readbacks": 1,
+      "leaf_represented_as_single_piece": true
+    },
+    "P03": {
+      "parts": 166,
+      "functional_groups": 3,
+      "unique_explode_offsets": 166,
+      "max_assembled_world_reconstruction_error_mm": 9.094947017729282e-13,
+      "max_exploded_reverse_error_mm": 9.094947017729282e-13,
+      "object_projection_entities": 896,
+      "object_axis_dimensions_mm": [
+        11200.0,
+        11094.630823369385,
+        1230.0000000000002
+      ],
+      "object_dxf_readbacks": 3,
+      "part_dxf_readbacks": 166,
+      "leaf_represented_as_single_piece": false
+    },
+    "P04": {
+      "parts": 24,
+      "functional_groups": 3,
+      "unique_explode_offsets": 10,
+      "max_assembled_world_reconstruction_error_mm": 0.0,
+      "max_exploded_reverse_error_mm": 0.0,
+      "object_projection_entities": 175,
+      "object_axis_dimensions_mm": [
+        2364.4,
+        1105.0,
+        1075.0
+      ],
+      "object_dxf_readbacks": 3,
+      "part_dxf_readbacks": 24,
+      "leaf_represented_as_single_piece": false
+    },
+    "P05": {
+      "parts": 11,
+      "functional_groups": 4,
+      "unique_explode_offsets": 11,
+      "max_assembled_world_reconstruction_error_mm": 2.2737367544323206e-13,
+      "max_exploded_reverse_error_mm": 2.2737367544323206e-13,
+      "object_projection_entities": 110,
+      "object_axis_dimensions_mm": [
+        4275.0,
+        2998.0,
+        616.0
+      ],
+      "object_dxf_readbacks": 3,
+      "part_dxf_readbacks": 11,
+      "leaf_represented_as_single_piece": false
+    },
+    "P06": {
+      "parts": 63,
+      "functional_groups": 3,
+      "unique_explode_offsets": 11,
+      "max_assembled_world_reconstruction_error_mm": 0.0,
+      "max_exploded_reverse_error_mm": 2.2737367544323206e-13,
+      "object_projection_entities": 371,
+      "object_axis_dimensions_mm": [
+        2777.2000000000003,
+        1087.1999999999998,
+        1616.0
+      ],
+      "object_dxf_readbacks": 3,
+      "part_dxf_readbacks": 63,
+      "leaf_represented_as_single_piece": false
+    },
+    "P07": {
+      "parts": 48,
+      "functional_groups": 6,
+      "unique_explode_offsets": 18,
+      "max_assembled_world_reconstruction_error_mm": 2.2737367544323206e-13,
+      "max_exploded_reverse_error_mm": 9.094947017729282e-13,
+      "object_projection_entities": 295,
+      "object_axis_dimensions_mm": [
+        6275.054552248567,
+        3107.3493778255233,
+        2325.0
+      ],
+      "object_dxf_readbacks": 3,
+      "part_dxf_readbacks": 48,
+      "leaf_represented_as_single_piece": false
+    },
+    "P08": {
+      "parts": 61,
+      "functional_groups": 6,
+      "unique_explode_offsets": 13,
+      "max_assembled_world_reconstruction_error_mm": 2.2737367544323206e-13,
+      "max_exploded_reverse_error_mm": 9.094947017729282e-13,
+      "object_projection_entities": 360,
+      "object_axis_dimensions_mm": [
+        4262.969571987231,
+        3757.3613780341802,
+        2640.0
+      ],
+      "object_dxf_readbacks": 3,
+      "part_dxf_readbacks": 61,
+      "leaf_represented_as_single_piece": false
+    },
+    "P09": {
+      "parts": 12,
+      "functional_groups": 3,
+      "unique_explode_offsets": 12,
+      "max_assembled_world_reconstruction_error_mm": 0.0,
+      "max_exploded_reverse_error_mm": 4.547473508864641e-13,
+      "object_projection_entities": 115,
+      "object_axis_dimensions_mm": [
+        9706.838026290803,
+        4083.38476831242,
+        2224.75
+      ],
+      "object_dxf_readbacks": 3,
+      "part_dxf_readbacks": 12,
+      "leaf_represented_as_single_piece": false
+    },
+    "P10": {
+      "parts": 31,
+      "functional_groups": 3,
+      "unique_explode_offsets": 31,
+      "max_assembled_world_reconstruction_error_mm": 4.547473508864641e-13,
+      "max_exploded_reverse_error_mm": 4.547473508864641e-13,
+      "object_projection_entities": 323,
+      "object_axis_dimensions_mm": [
+        4330.0,
+        1847.077677083684,
+        3475.0610103967683
+      ],
+      "object_dxf_readbacks": 3,
+      "part_dxf_readbacks": 31,
+      "leaf_represented_as_single_piece": false
+    },
+    "P11": {
+      "parts": 10,
+      "functional_groups": 6,
+      "unique_explode_offsets": 10,
+      "max_assembled_world_reconstruction_error_mm": 0.0,
+      "max_exploded_reverse_error_mm": 0.0,
+      "object_projection_entities": 183,
+      "object_axis_dimensions_mm": [
+        479.4913161159277,
+        259.86603234123254,
+        567.7102269291659
+      ],
+      "object_dxf_readbacks": 3,
+      "part_dxf_readbacks": 10,
+      "leaf_represented_as_single_piece": false
+    },
+    "P12": {
+      "parts": 4,
+      "functional_groups": 4,
+      "unique_explode_offsets": 4,
+      "max_assembled_world_reconstruction_error_mm": 0.0,
+      "max_exploded_reverse_error_mm": 0.0,
+      "object_projection_entities": 75,
+      "object_axis_dimensions_mm": [
+        370.75764597555053,
+        356.94321444677826,
+        627.0
+      ],
+      "object_dxf_readbacks": 3,
+      "part_dxf_readbacks": 4,
+      "leaf_represented_as_single_piece": false
+    },
+    "P13": {
+      "parts": 35,
+      "functional_groups": 3,
+      "unique_explode_offsets": 35,
+      "max_assembled_world_reconstruction_error_mm": 2.2737367544323206e-13,
+      "max_exploded_reverse_error_mm": 9.094947017729282e-13,
+      "object_projection_entities": 354,
+      "object_axis_dimensions_mm": [
+        11723.0,
+        5966.150098532573,
+        1400.0
+      ],
+      "object_dxf_readbacks": 3,
+      "part_dxf_readbacks": 35,
+      "leaf_represented_as_single_piece": false
+    }
+  },
+  "object_count": 13,
+  "minimum_part_count": 468,
+  "validated_dxf_count": 507,
+  "dimensioned_drawing_count": 481,
+  "dxf_audit_errors": 0
+}

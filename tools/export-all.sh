@@ -20,6 +20,7 @@ SCENES=(
   "s12 idol 1.6"
   "s13 stuff 2"
   "s14 scenes/fx-courtyard.js 0"
+  "s15 scenes/moon-court.js 0"
 )
 pids=()
 for row in "${SCENES[@]}"; do

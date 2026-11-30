@@ -1,0 +1,77 @@
+{
+  "initial_port": {
+    "initial": {
+      "hero": 0.9816559139784946,
+      "s15-side": 0.9906810035842294,
+      "s15-back": 0.9976774193548387,
+      "s15-top": 0.9864802867383513
+    },
+    "adjustment_a": {
+      "hero": 0.963326164874552,
+      "s15-side": 0.9759354838709677,
+      "s15-back": 0.9952616487455197,
+      "s15-top": 0.9725949820788531
+    },
+    "accepted_b": {
+      "hero": 0.9580143369175628,
+      "s15-side": 0.9687598566308244,
+      "s15-back": 0.9893906810035842,
+      "s15-top": 0.9755125448028674
+    },
+    "floor": 0.95,
+    "hero_target": 0.98,
+    "metric_compares_ink_native_to_godot_not_concept_art": true
+  },
+  "initial_port_cycle": {
+    "ticks": 241,
+    "hz": 30,
+    "seconds": 8,
+    "mean_match32": 0.9563988161632386,
+    "worst": {
+      "tick": 45,
+      "match32": 0.95615770609319
+    },
+    "loop_start_and_end_sha256": {
+      "ink": "8cd58c411a4431770579a860640af932b75e33abfc41c9e3a6ac08abae95625f",
+      "godot": "321ceb3f338dc7d65412e5c8829eec97f3972a603c05a6e2dae78db3cdb1faf7"
+    },
+    "contact_ticks": {
+      "water": 97,
+      "island_without_ripple": 183
+    },
+    "source_and_runtime_evaluate_independently": true
+  },
+  "first_readability_trial": {
+    "static_hero": 0.9573476702508961,
+    "silhouettes": {
+      "rail": {
+        "old": {
+          "cad_cells": 5629,
+          "cell_iou": 0.6394410996251279,
+          "coverage": 1.0,
+          "outside_cad": 3174
+        },
+        "structure": {
+          "cad_cells": 5629,
+          "cell_iou": 0.8176,
+          "coverage": 0.9985787884171256,
+          "outside_cad": 1246
+        }
+      },
+      "walk": {
+        "old": {
+          "cad_cells": 9572,
+          "cell_iou": 0.8270975546530718,
+          "coverage": 1.0,
+          "outside_cad": 2001
+        },
+        "structure": {
+          "cad_cells": 9572,
+          "cell_iou": 0.9679376959643977,
+          "coverage": 0.9997910572503134,
+          "outside_cad": 315
+        }
+      }
+    }
+  }
+}

@@ -6,6 +6,7 @@ var cameras: Array[Camera3D] = []
 var plane_y: Array
 var boat_meshes: Array
 var edge_meshes: Array[MultiMeshInstance3D] = []
+var animated_mirrors: Array[ShaderMaterial] = []
 var boat_rest: Array[PackedFloat32Array] = []
 var boat_at: Vector3
 var last_time := -INF
@@ -14,7 +15,8 @@ var quad: MeshInstance3D
 var enabled := false
 
 func _init(parent: Node, stage: SubViewport, camera: Camera3D, dir: String, info: Dictionary,
-		native: Array[MultiMeshInstance3D], sprites: MeshInstance3D, boat: Array, bg: Array) -> void:
+		native: Array[MultiMeshInstance3D], sprites: MeshInstance3D, boat: Array, bg: Array,
+		animated: Array[MultiMeshInstance3D] = []) -> void:
 	plane_y = info["planes"]
 	boat_meshes = boat[0]
 	var p: Array = info["boat"]["origin"]
@@ -51,6 +53,7 @@ func _init(parent: Node, stage: SubViewport, camera: Camera3D, dir: String, info
 		edge_meshes.append(edge)
 	if sprites:
 		capture_geometry.append(sprites)
+	capture_geometry.append_array(animated)
 	for i in plane_y.size():
 		var mask := 1 << (i + 3)
 		var pass_view := SubViewport.new()
@@ -84,6 +87,8 @@ func _init(parent: Node, stage: SubViewport, camera: Camera3D, dir: String, info
 			clip.set_shader_parameter("ink_clip_y", true)
 			clip.set_shader_parameter("ink_min_y", float(plane_y[i]) + .001)
 			instance.material_override = clip
+			if src in animated:
+				animated_mirrors.append(clip)
 			pass_view.add_child(instance)
 		material.set_shader_parameter("reflect%d" % i, pass_view.get_texture())
 	quad = MeshInstance3D.new()
@@ -123,6 +128,10 @@ func sync(source: Camera3D, size: Vector2i) -> void:
 
 func _mirror(v: Vector3) -> Vector3:
 	return Vector3(v.x, -v.y, v.z)
+
+func update_bones(rows: PackedVector4Array) -> void:
+	for mat in animated_mirrors:
+		mat.set_shader_parameter("bone_rows", rows)
 
 func update(t: float) -> void:
 	if not enabled or t == last_time:
