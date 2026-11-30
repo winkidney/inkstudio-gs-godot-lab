@@ -24,6 +24,7 @@
 | s15 | moon-court | 圆形月宫、桂岛、玉兔与实时池水反射 |
 | s16 | rome-colosseum | 椭圆拱廊、残墙断面与实时拱影 |
 | s17 | kukulcan | 九层金字塔、阶梯侧壁与实时羽蛇日照 |
+| s18 | rock-sakura-shrine | 石阶、斜岩、小木社与单株春樱箱庭 |
 
 ## 运行
 
@@ -45,6 +46,8 @@ godot --path godot                          # 打开场景浏览器
 单独打开月宫可用 `godot --path godot -- --only s15 --still`。Native 保留实时倒影、落花涟漪和玉兔动作，GDGS 用于静态对照。[月宫定稿、CAD 和生产模型](docs/design/moon-court/c01/README.md)。
 
 单独查看世界奇观可用 `godot --path godot -- --only s16,s17 --still`。Native 每次从建筑几何求日照，GDGS 用于同机位定格。两景保留毫米制逐件 CAD 与可编辑 Blender 装配。[世界奇观生产与质检](docs/design/world-wonders/production/README.md)。
+
+单独查看岩樱参道可用 `godot --path godot -- --only s18 --still`。场景使用第一稿紧凑构图和固定春日，左键拖拽环绕时可看到独立的远山层。[预览、完整 CAD、Blender 和质检](docs/design/rock-sakura-shrine/production/README.md)。
 
 ## 结果
 

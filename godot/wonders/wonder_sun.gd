@@ -17,8 +17,10 @@ var _buffers: Array[RID] = []
 var _count := 0
 var _period := 240
 var _spec: Dictionary
+var _fixed := false
 var _closed := false
 var _prev_tick := -1
+var _prev_enabled := true
 var enabled := true
 
 
@@ -52,15 +54,17 @@ func configure(dir: String, info: Dictionary, static_rows: int) -> bool:
 	_count = static_rows
 	_spec = info["sun"]
 	_period = int(_spec["period"])
+	_fixed = float(_spec["azimuth_sweep"]) == 0.0 and float(_spec["altitude_sweep"]) == 0.0
 	RenderingServer.call_on_render_thread(_setup.bind(spirv, [points, nodes, faces]))
 	return true
 
 
 func tick(value: int) -> void:
-	var phase := posmod(value, _period)
-	if _closed or phase == _prev_tick:
+	var phase := 0 if _fixed else posmod(value, _period)
+	if _closed or (phase == _prev_tick and enabled == _prev_enabled):
 		return
 	_prev_tick = phase
+	_prev_enabled = enabled
 	var sun := direction(_spec, phase)
 	var bytes := PackedFloat32Array([sun.x, sun.y, sun.z, _count if enabled else -_count]).to_byte_array()
 	RenderingServer.call_on_render_thread(_dispatch.bind(bytes))

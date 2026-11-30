@@ -26,7 +26,10 @@ TWO_PI=2*math.pi
 
 def load_cad(scene):
     design={'s16':'W01-A01','s17':'W02-A01'}[scene]
-    work=ROOT/'records/world-wonders/cad'/design
+    return read_audited_cad(ROOT/'records/world-wonders/cad'/design)
+
+
+def read_audited_cad(work):
     b=(work/'mesh.json').read_bytes(); data=json.loads(b)
     proof=json.loads((work/'verification.json').read_text())
     if proof['geometry_sha256']!=sha256(b).hexdigest() or proof['dxf_errors'] or proof['max_roundtrip_mm']>.01:
@@ -344,7 +347,10 @@ def build(scene_id,preview=False):
 
 def verify(scene_id):
     data,digest=load_cad(scene_id)
-    here=ROOT/'records/world-wonders/model'/data['design']
+    verify_assembly(data,digest,ROOT/'records/world-wonders/model'/data['design'])
+
+
+def verify_assembly(data,digest,here):
     objects={}
     for obj in bpy.context.scene.objects:
         if obj.type=='MESH':

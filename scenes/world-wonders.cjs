@@ -16,8 +16,7 @@ const PALETTE = [
   0x9b6b72,0xb37e7e,0xc88878,0xde9379,0xe9a281,0xeeb28b,
 ];
 
-function readModel(id) {
-  const dir = path.join(__dirname, 'world-wonders-data', id);
+function readModel(id, dir = path.join(__dirname,'world-wonders-data',id)) {
   const model = JSON.parse(fs.readFileSync(path.join(dir,'model.json'), 'utf8'));
   if (model.schema !== 1 || model.stride !== 14 || model.scene !== id || model.depth >= 31 ||
       model.sun.period !== 240 || model.sun.hz !== 30 ||
@@ -54,29 +53,47 @@ function ridge(name, radius, height, color, phase, amplitude) {
   return { id:name,radius,height,image:{width:w,height:h,pixels},opacity:1 };
 }
 
+function surfaceAssembly(kit, seed, palette, geometry, presentation) {
+  const { model, surface, nodes, triangles } = geometry;
+  const B = kit.makeBuilder(seed,palette,{ initialCapacity:model.rows });
+  for (const part of model.parts) {
+    const first = B.count();
+    for (let j=part.row;j<part.row+part.rows;j++) {
+      const k=j*14, rgb=surface[k+12]>>>0;
+      B.dab(surface[k],surface[k+1],surface[k+2],surface.subarray(k+3,k+6),surface.subarray(k+6,k+9),
+        surface[k+9],surface[k+10],surface[k+11],[rgb&255,rgb>>>8&255,rgb>>>16&255],2.70);
+    }
+    B.describeSplats(first,B.count(),{object:part.id,material:part.material});
+  }
+  if (B.count() !== model.rows) throw new Error('CAD surface rows must be one-to-one');
+  const cam = model.camera, rad = Math.PI/180;
+  const world = B.finish({
+    cam:{target:[0,cam.target_y,0],dist:cam.distance,yaw:cam.yaw_deg*rad,pitch:cam.pitch_deg*rad,
+        ortho:true,fov:2*Math.atan(cam.size/(2*cam.distance)),sway:0},
+    ...presentation,
+  });
+  const fixed = model.sun.azimuth_sweep === 0 && model.sun.altitude_sweep === 0;
+  let prev = -1;
+  const draw = (tick, enabled=true) => relight(world.data,surface,nodes,triangles,model.sun,tick,enabled);
+  world.wonderSun = {model,surface,nodes,triangles,draw};
+  world.anim = {update(_dt,t) {
+    const tick = fixed ? 0 : Math.round(t * model.sun.hz) % model.sun.period;
+    if (prev !== tick) { draw(tick); prev=tick; }
+  }};
+  world.anim.update(0,0);
+  return world;
+}
+
 function exactScene(id, kit) {
-  const { model, surface, nodes, triangles } = readModel(id);
+  const geometry = readModel(id);
+  const { model } = geometry;
   const rome = id === 's16';
   return {
     id:rome ? 'rome-colosseum' : 'kukulcan', name:model.name, seed:rome ? 1601 : 1701,
     build(seed) {
-      const B = kit.makeBuilder(seed, PALETTE, { initialCapacity: model.rows });
-      for (const part of model.parts) {
-        const first = B.count();
-        for (let j=part.row;j<part.row+part.rows;j++) {
-          const k=j*14, rgb=surface[k+12]>>>0;
-          B.dab(surface[k],surface[k+1],surface[k+2],surface.subarray(k+3,k+6),surface.subarray(k+6,k+9),
-            surface[k+9],surface[k+10],surface[k+11],[rgb&255,rgb>>>8&255,rgb>>>16&255],2.70);
-        }
-        B.describeSplats(first,B.count(),{object:part.id,material:part.material});
-      }
-      if (B.count() !== model.rows) throw new Error('wonder surface rows must be one-to-one');
-      const cam = model.camera, rad = Math.PI / 180;
       const bg = rome ? [73,57,82] : [49,63,77];
-      const world = B.finish({
+      return surfaceAssembly(kit,seed,PALETTE,geometry,{
         bg, radius:11.4, detail:24, dither:0.012,
-        cam:{target:[0,cam.target_y,0],dist:cam.distance,yaw:cam.yaw_deg*rad,pitch:cam.pitch_deg*rad,
-          ortho:true,fov:2*Math.atan(cam.size/(2*cam.distance)),sway:0},
         look:{pixel:true,native:true,splatCoverage:'continuous',horizonBands:{
           camera:{yaw:[-180,180],pitch:[-90,90]},
           bands:rome ? [ridge('rome-far',123,[-280,194],[102,77,110],.95,.028),
@@ -87,18 +104,8 @@ function exactScene(id, kit) {
         skyEnvironment:{defaults:{zenith:rome?'#7c688b':'#827687',horizon:rome?'#ba807a':'#cd9a80',
           ground:rome?'#352c42':'#283949',sunStrength:0,daylight:.22}},
       });
-      world.wonderSun = {model, surface, nodes, triangles};
-      let prev = -1;
-      const draw = (tick, enabled=true) => relight(world.data,surface,nodes,triangles,model.sun,tick,enabled);
-      world.anim = {update(_dt,t) {
-        const tick = Math.round(t * model.sun.hz) % model.sun.period;
-        if (prev !== tick) { draw(tick); prev=tick; }
-      }};
-      world.wonderSun.draw = draw;
-      world.anim.update(0,0);
-      return world;
     },
   };
 }
 
-module.exports = { exactScene, readModel };
+module.exports = { exactScene, readModel, surfaceAssembly };

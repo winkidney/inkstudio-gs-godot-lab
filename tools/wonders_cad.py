@@ -47,7 +47,7 @@ def bounds(parts):
     v=np.concatenate([p['world'] for p in parts]); return v.min(0),v.max(0)
 
 
-def checked_pieces(design):
+def checked_pieces(design, palette):
     groups={g:[] for g in design.groups}
     for p in design.parts:
         v=np.asarray(p['v'])*1000.; f=np.asarray(p['f'])
@@ -59,7 +59,8 @@ def checked_pieces(design):
         lo=v.min(0); hi=v.max(0)
         center=(lo+hi)/2; origin=center.copy(); origin[2]=lo[2]
         p1={k:x for k,x in p.items() if k not in ('v','f')}
-        p1.update(world=v,faces=f,center=center,origin=origin,local=v-origin,size=hi-lo)
+        p1.update(world=v,faces=f,center=center,origin=origin,local=v-origin,size=hi-lo,
+                  color=palette[p['material']])
         groups[p['object']].append(p1)
     for i,parts in enumerate(groups.values()):
         lo,hi=bounds(parts); center=(lo+hi)/2
@@ -73,7 +74,7 @@ def checked_pieces(design):
 
 def add_mesh(space,p,shift=(0,0,0)):
     mesh=space.add_mesh()
-    mesh.rgb=tuple(bytes.fromhex(COLORS[p['material']]))
+    mesh.rgb=tuple(bytes.fromhex(p['color']))
     with mesh.edit_data() as data:
         data.vertices.extend((p['local']+np.asarray(shift)).tolist())
         data.faces.extend(p['faces'].tolist())
@@ -166,7 +167,7 @@ def panel(lines,parts,xyz,box,scale,title,dimensions=True):
         shape=v[p['faces']]; depth=shape[:,:,2].mean(1); xy=shape[:,:,:2].copy()
         front=(xy[:,1,0]-xy[:,0,0])*(xy[:,2,1]-xy[:,0,1])-(xy[:,1,1]-xy[:,0,1])*(xy[:,2,0]-xy[:,0,0])
         # Shading by projected orientation also separates bevels in the assembly views.
-        color=tuple(bytes.fromhex(COLORS[p['material']]))
+        color=tuple(bytes.fromhex(p['color']))
         rg=np.cross(shape[:,1]-shape[:,0],shape[:,2]-shape[:,0])
         mag=np.linalg.norm(rg,axis=1)
         shade=.67+.26*np.abs(rg[:,2])/np.maximum(mag,1.e-10)
@@ -238,13 +239,17 @@ def index(dirpath,d,groups,parts):
 
 
 def build(scene,out,geometry_only=False):
-    d=BUILDERS[scene](); h=sha256((CONCEPTS/d.concept).read_bytes()).hexdigest()
-    if APPROVED[scene]!=h:
+    build_design(scene, BUILDERS[scene](), out, CONCEPTS, APPROVED[scene], COLORS, geometry_only)
+
+
+def build_design(scene,d,out,concepts,approved_sha,palette,geometry_only=False):
+    h=sha256((concepts/d.concept).read_bytes()).hexdigest()
+    if approved_sha!=h:
         raise ValueError(f'locked concept changed: {d.concept}')
     base=out/d.code; base.mkdir(parents=True,exist_ok=True)
-    groups=checked_pieces(d); parts=[p for pp in groups.values() for p in pp]
+    groups=checked_pieces(d,palette); parts=[p for pp in groups.values() for p in pp]
     geo={'schema':1,'scene':scene,'design':d.code,'name':d.title,'concept':d.concept,
-         'concept_sha256':h,'camera':d.cam,'size_m':d.size,'objects':d.groups,'materials':COLORS,'parts':d.parts}
+         'concept_sha256':h,'camera':d.cam,'size_m':d.size,'objects':d.groups,'materials':palette,'parts':d.parts}
     src=base/'mesh.json'; write_json(src,geo)
     frozen=sha256(src.read_bytes()).hexdigest()
     if geometry_only:

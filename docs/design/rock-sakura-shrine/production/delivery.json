@@ -1,0 +1,97 @@
+{
+  "design": "R01-A01",
+  "mesh_sha256": "18dc3070874c6fa18f4b8a699ca52ffa138105523c9b664b6e5bbd7ba3e7adf8",
+  "match32": {
+    "s18": 0.9931827956989248,
+    "s18-side": 0.997168458781362,
+    "s18-back": 0.9980071684587813,
+    "s18-top": 0.9938566308243728
+  },
+  "camera_edge_margin_xy_px": {
+    "hero": [
+      58.187,
+      27.945
+    ],
+    "s18-side": [
+      168.566,
+      8.504
+    ],
+    "s18-back": [
+      58.187,
+      43.277
+    ],
+    "s18-top": [
+      117.955,
+      28.09
+    ]
+  },
+  "stair_path": {
+    "P04": {
+      "treads": 5,
+      "center_lane_probes": 10,
+      "tread_tops_m": [
+        0.826,
+        0.992,
+        1.158,
+        1.324,
+        1.49
+      ]
+    },
+    "P06": {
+      "treads": 9,
+      "center_lane_probes": 18,
+      "tread_tops_m": [
+        1.7088889,
+        1.9277778,
+        2.1466667,
+        2.3655556,
+        2.5844444,
+        2.8033333,
+        3.0222222,
+        3.2411111,
+        3.46
+      ]
+    }
+  },
+  "sun_changed_art_cells": 50439,
+  "sun_changed_art_cells_over_32": 46802,
+  "bench": {
+    "aux_gpu_ms": {},
+    "cpu_ms": 0.118,
+    "fps": 73.1377602536092,
+    "frame_wall_ms": 13.673,
+    "gpu_ms": 2.459,
+    "grid": [
+      450,
+      310
+    ],
+    "moving": 0,
+    "name": "岩樱参道",
+    "p95_ms": 15.768,
+    "renderer": "native",
+    "scene_seconds": [
+      0.585384777777778,
+      12.8928666666666
+    ],
+    "soft_sort_ms": 0.0,
+    "splats": 140585.0,
+    "timed_frames": 900,
+    "window": [
+      900,
+      620
+    ],
+    "window_gpu_ms": 0.236
+  },
+  "selftest_scenes": 18,
+  "identical_native_sun_samples": [
+    0,
+    30,
+    60,
+    90,
+    120,
+    150,
+    180,
+    210,
+    240
+  ]
+}

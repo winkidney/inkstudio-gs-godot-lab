@@ -23,6 +23,7 @@ SCENES=(
   "s15 scenes/moon-court.js 0"
   "s16 scenes/rome-colosseum.js 0"
   "s17 scenes/kukulcan.js 0"
+  "s18 scenes/rock-sakura-shrine.js 0"
 )
 pids=()
 for row in "${SCENES[@]}"; do
