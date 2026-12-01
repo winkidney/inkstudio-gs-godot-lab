@@ -44,3 +44,9 @@ python3 -I -B tools/showreel.py compare "$take_a" "$take_b" "$report_json"
 ## 第二批镜头
 
 第二批按镜头的 `performance` 明确选择。`fx_clock` 控制演出相位，单位为秒，从镜头零帧起独立于 `clock`。支持固定相位另拍机位。普通浏览、原对拍及未选择这些演出的时间轴继续走旧场景。
+
+| 镜头 | 演出名 | 独立时间轴 |
+| --- | --- | --- |
+| s16 拱影扫过、火把接力 | `arena_daynight` | [斗兽场日夜](../tools/showreel-arena-daynight.json) |
+
+斗兽场四个点火短音效在 f148、f170、f192、f214 依次触发，无持续燃烧音。素材来自 [工程音效清单](../godot/audio/showreel/manifest.json)，可用 `python3 -I -B tools/torch_sfx.py <已创建的输出目录>` 复建。

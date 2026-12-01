@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "fps": 60,
+  "grid": [480, 270],
+  "shots": [
+    {
+      "id": "s16-arches-to-firelight",
+      "scene": "s16",
+      "seed": 1601,
+      "performance": "arena_daynight",
+      "frames": 348,
+      "clock": {"start": 0, "rate": 1},
+      "fx_clock": {"start": 0, "rate": 1},
+      "camera": [{"frame": 0, "yaw": -6, "pitch": 4, "zoom": 1.190199894718669, "pan": [-0.0296237614223574, 0.3151621243604916, -0.18703706855078117]}],
+      "events": [
+        {"frame": 148, "kind": "sound_clip", "clip": "torch-ignite-a", "gain_db": -10, "pan": -0.324},
+        {"frame": 170, "kind": "sound_clip", "clip": "torch-ignite-b", "gain_db": -10, "pan": -0.160},
+        {"frame": 192, "kind": "sound_clip", "clip": "torch-ignite-c", "gain_db": -10, "pan": 0.149},
+        {"frame": 214, "kind": "sound_clip", "clip": "torch-ignite-d", "gain_db": -10, "pan": 0.327}
+      ]
+    }
+  ]
+}

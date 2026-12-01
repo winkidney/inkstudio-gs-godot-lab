@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dywoqpcqj4s1h"
+path="res://.godot/imported/arena_daynight_sun.glsl-4931ad978d9ce1312eba5639009d0e19.res"
+
+[deps]
+
+source_file="res://wonders/arena_daynight_sun.glsl"
+dest_files=["res://.godot/imported/arena_daynight_sun.glsl-4931ad978d9ce1312eba5639009d0e19.res"]
+
+[params]
+

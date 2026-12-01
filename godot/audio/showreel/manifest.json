@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "source": "B 站助手按阿毛要求程序生成（torch_sfx.py，v3）",
+  "generator": "tools/torch_sfx.py",
+  "clips": {
+    "torch-ignite-a": "1f282f6d9e4963998336794e2e6a2d24e8333ca400f94bbb76295e61fb37a13a",
+    "torch-ignite-b": "fd2a00a3328be06f47c2695e4a00fa468b8afccfff5e984b71d2848a8745c1d0",
+    "torch-ignite-c": "3dd9921d09866fdf0c7b8e3819bedb805c74f3c02c835a4fa4fb8af6c6ff6f8a",
+    "torch-ignite-d": "071bc49ce6c7ae2be5e29902efb31ffb9642d4067fd842d4d32fdf6c972e9b96"
+  }
+}
