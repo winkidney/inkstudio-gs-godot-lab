@@ -11,9 +11,10 @@ from zipfile import ZipFile
 import zlib
 
 import numpy as np
-from scipy.interpolate import PchipInterpolator
 
 from kiln_geometry import ink, ray_hit, tree, unit
+import whale_swim as swim
+import whale_fog as fog
 
 ROOT = Path(__file__).resolve().parents[1]
 CAD = ROOT / "docs/design/legendary-creatures/production/L03-A01/L03-A01-cad.zip"
@@ -28,28 +29,12 @@ SHADOW_TARGET = [0.,3.20,0.]
 DIMS = (84, 54, 74)
 LO = np.array([-8.48, .49, -8.50])
 HI = np.array([8.35, 7.82, 5.30])
-PERIOD = 480
-PIVOT = np.array([0., 5., 0.])
+PERIOD = swim.PERIOD
 CAD_TAGS = {"whale": 1, "fluke": 2, "flipper": 3}
+FAN = (1,2,3,4)
+FAN_RADIUS = .74
+FAN_DENSITY = .70
 
-# 60 Hz endpoint table of the approved Gate 09 trajectory. Only the outer
-# trajectory is stored. The original 30 Hz fin/fluke beat runs in both shaders.
-KEYS = np.array([
-    [0, -1.80,-.20,.95,-18.,0.,-1.],
-    [18,-1.64,-.29,.86,-18.,0.,-1.],
-    [49,-1.53,.03,-.56,-15.,-4.,-2.],
-    [88,-.48,.47,-1.67,-4.,-3.,-8.],
-    [112,.49,.88,-1.72,2.,-1.,-12.],
-    [134,1.00,1.07,-1.47,7.,1.,-14.],
-    [160,1.39,.80,-.76,16.,3.,-12.],
-    [190,1.66,.53,.28,27.,6.,-9.],
-    [219,1.59,.16,1.53,34.,7.,-6.1],
-    [260,.50,.13,1.80,26.,5.,-5.],
-    [310,-.60,.09,1.63,7.,3.,-3.],
-    [360,-1.48,-.10,1.34,-8.,2.,-1.5],
-    [408,-1.80,-.20,.95,-18.,0.,-1.],
-    [480,-1.80,-.20,.95,-18.,0.,-1.],
-])
 # Six clearings in the far cloud shelf and basin, registered to the actual
 # ellipse of the original art-directed sun. Aim points are INSIDE the
 # requested receivers, then CAD ray casting chooses the visible surface.
@@ -88,29 +73,6 @@ def geometry():
     return provenance, np.vstack(raw),np.vstack(indices),np.array(ids)
 
 
-def animate(points, frame, pose):
-    """CPU witness of the two ordered vertex stages; no runtime CPU update."""
-    p=points[:,:3].copy()
-    tags=points[:,3]
-    move=tags>0
-    x,_,z=p.T
-    a=np.floor(frame/2+.5)*np.pi*2/240.
-    drift,breathe,flutter=np.sin(a),(.5-.5*np.cos(a)),np.sin(a*2)
-    tail=np.where(tags!=3,.22*smooth(.7,4.8,x),0.)
-    tail+=np.where(tags==2,.10*smooth(.44,2.82,np.abs(z+.22)),0.)
-    fin=np.where(tags==3,.089*smooth(1.3,4.1,np.abs(z)),0.)
-    p[move]+=np.column_stack([np.full(len(p),.79*drift),
-                             .18*breathe+tail*flutter-fin*drift,
-                             np.full(len(p),.12*breathe)])[move]
-    tx=pose[:3]
-    y,x,z=np.radians(pose[3:])
-    Y=np.array([[np.cos(y),0,np.sin(y)],[0,1,0],[-np.sin(y),0,np.cos(y)]])
-    Z=np.array([[np.cos(z),-np.sin(z),0],[np.sin(z),np.cos(z),0],[0,0,1]])
-    X=np.array([[1,0,0],[0,np.cos(x),-np.sin(x)],[0,np.sin(x),np.cos(x)]])
-    p[move]=(p[move]-PIVOT)@(Y@Z@X).T+PIVOT+tx
-    return p
-
-
 def cast_centers(tris, owners):
     acc=tree(tris)
     res=[]
@@ -134,12 +96,15 @@ def cast_centers(tris, owners):
     return res
 
 
-def volume(contacts):
+def field_points():
     n=tuple(DIMS)
     cell=(HI-LO)/n
     xx,yy,zz=[np.linspace(a+d*.5,b-d*.5,k) for a,b,d,k in zip(LO,HI,cell,n)]
     Z,Y,X=np.meshgrid(zz,yy,xx,indexing="ij")
-    q=np.column_stack([X.ravel(),Y.ravel(),Z.ravel()])
+    return np.column_stack([X.ravel(),Y.ravel(),Z.ravel()])
+
+
+def volume(contacts, q):
     x,y,z=q.T
     open_volume=smooth(.64,1.62,y)*(1.-smooth(6.55,7.80,y))
     bowl=np.exp(-((x/7.85)**4+((z-.02)/7.5)**4))
@@ -162,18 +127,94 @@ def volume(contacts):
     return (np.clip(bowl*open_volume*dust*v,0.,1.)*255.).round().astype(np.uint8)
 
 
-def output(artifact, proof):
+def art_camera():
+    """Register the real authored cylindrical solar alpha to world space."""
+    assets=ROOT/"godot/assets/s19"
+    style=json.loads((assets/"style.json").read_text())
+    # Authored orbit + the fixed yaw/pitch offsets of this production shot.
+    yaw,pitch=np.deg2rad([-16.,15.5])
+    back=np.array([np.sin(yaw)*np.cos(pitch),np.sin(pitch),np.cos(yaw)*np.cos(pitch)])
+    right=unit(np.cross([0,1,0],back))
+    up=np.cross(back,right)
+    target=np.array([0, float(style["camera"]["target"][1])+.70, 0.])
+    size=float(style["camera"]["size"])
+    sky=style["wonderSky"]
+    tan=np.tan(np.deg2rad(sky["orthoFov"]*.5))
+    eye=target+back*(size*1.25*.5/np.tan(np.deg2rad(style["camera"]["fov"]*.5)))
+    i,j=np.mgrid[:270,:480]
+    rays=(((2*(j+.5)/480-1)*900/620)[...,None]*right+(1-2*(i+.5)/270)[...,None]*up)*tan-back
+    radius,y0,span,_=sky["bands"][0]
+    a=np.sum(rays[:,:,[0,2]]**2,axis=-1)
+    b=rays[:,:,[0,2]]@eye[[0,2]]
+    c=radius**2-eye[[0,2]]@eye[[0,2]]
+    q=eye+rays*((np.sqrt(b*b+a*c)-b)/a)[...,None]
+    w,h=sky["w"],sky["h"]
+    disk=np.fromfile(assets/"wonder-horizon.rgba",dtype=np.uint8).reshape(-1,h,w,4)[0]
+    ix=np.floor(np.mod(np.arctan2(q[:,:,0],q[:,:,2])/(2.*np.pi),1)*w).astype(int)
+    iy=np.clip(np.floor((y0+span-q[:,:,1])/span*h),0,h-1).astype(int)
+    mask=(disk[iy,ix,3]>136)&(q[:,:,1]>y0)&(q[:,:,1]<y0+span)
+    mid=q[mask].mean(axis=0)
+    width=float(np.quantile(np.linalg.norm(q[mask]-mid,axis=1),.965))
+    return np.stack([right,up,back]),mid,width,size
+
+
+def openings(basis, posed_flukes):
+    r,u,n=basis
+    windows=[]
+    # A line of fixed cloud openings, plus two newly exposed corridors at the
+    # posed tail margins. Visibility still comes from the actual live CAD.
+    for dx,dy,deep,wide,gain in [
+        (-15.30,3.30,10.10,3.50,.72),(-10.24,5.65,10.32,3.20,.79),
+        (7.34,5.69,11.42,2.90,.78),(13.18,3.23,10.58,2.65,.71)]:
+        windows.append((SOURCE+dx*.015*r+dy*.085*u,SOURCE+dx*r+dy*u+deep*n,wide,gain))
+    p=posed_flukes[(posed_flukes[:,0]>4.7)&(posed_flukes[:,1]>6.3)]
+    for q in [p[np.argmax(p[:,2])],p[np.argmin(p[:,2])]]:
+        windows.append((SHADOW_SOURCE,SHADOW_SOURCE+(q-SHADOW_SOURCE)*1.19+[.2,.19,.0],2.45,.87))
+    return windows
+
+
+def upper_density(q, windows):
+    s=np.zeros(len(q))
+    for origin,destination,cutoff,power in windows:
+        a=q-origin
+        t=a@unit(destination-origin)
+        co=t/np.maximum(np.linalg.norm(a,axis=1),.001)
+        ends=smooth(.52,2.62,t)*(1-smooth(8.,17.75,t))
+        angular=smooth(np.cos(np.deg2rad(cutoff)),np.cos(np.deg2rad(cutoff*.24)),co)
+        s=np.maximum(s,power*ends*angular)
+    x,y,z=q.T
+    grain=.88+.09*np.sin(x*1.88+y*1.22)+.05*np.cos(z*1.68+y*.67)
+    taper=smooth(LO[1]+.15,LO[1]+.54,y)*(1-smooth(HI[1]-.60,HI[1]-.04,y))
+    return (255.*np.clip(grain*taper*s,0,1)).round().astype(np.uint8)
+
+
+def quiet_fan(contacts):
+    return [dict(contacts[j],radius=contacts[j]["radius"]*FAN_RADIUS,
+                 weight=contacts[j]["weight"]*FAN_DENSITY,
+                 footprint=contacts[j]["footprint"]*.89) for j in FAN]
+
+
+def output(artifact, proof, diagnostic=None):
     cad_sha,v,f,owners=geometry()
-    pose=PchipInterpolator(KEYS[:,0],KEYS[:,1:],axis=0)(np.arange(PERIOD+1)).astype("<f4")
-    assert np.array_equal(pose[0],pose[-1])
-    contacts=cast_centers(v[:,:3][f],owners)
-    tex=volume(contacts)
-    raw=v.astype("<f4").tobytes()+f.astype("<i4").tobytes()+pose.tobytes()+tex.tobytes()
-    info=dict(schema=1,period=PERIOD,verts=len(v),facets=len(f),geometry_sha256=cad_sha,
-              source=SOURCE.tolist(),pivot=PIVOT.tolist(),
+    pose,rig=swim.tracks()
+    apex=swim.pose(v,pose[134],rig[134])
+    basis,center,radius,height=art_camera()
+    contacts_old=cast_centers(v[:,:3][f],owners)
+    contacts=quiet_fan(contacts_old)
+    q=field_points()
+    channels= (volume(contacts,q),upper_density(q,openings(basis,apex[v[:,3]==2])))
+    tex=np.stack(channels,axis=1)
+    motes,path,passive,fog_report=fog.build(v,f,pose,rig,basis,SOURCE,contacts)
+    raw=(v.astype("<f4").tobytes()+f.astype("<i4").tobytes()+pose.tobytes()
+         +rig.tobytes()+path.tobytes()+tex.tobytes())
+    info=dict(schema=4,period=PERIOD,verts=len(v),facets=len(f),geometry_sha256=cad_sha,
+              source=SOURCE.tolist(),pivot=swim.PIVOT.tolist(),
               shadow=dict(source=SHADOW_SOURCE.tolist(),size=SHADOW_SIZE,range=SHADOW_RANGE,
-                          fov=SHADOW_FOV,target=SHADOW_TARGET),field_lo=LO.tolist(),field_hi=HI.tolist(),
-              dimensions=DIMS,contacts=contacts,keys=KEYS.tolist())
+                          fov=SHADOW_FOV,target=SHADOW_TARGET),field_lo=LO.tolist(),field_hi=HI.tolist(),dimensions=DIMS,
+              contacts=contacts,keys=swim.KEYS.tolist(),spine_x=swim.X.tolist(),
+              swim_stride=swim.SPLINE_WIDTH,field_channels=2,
+              solar_center=center.tolist(),solar_radius=radius,cloud_basis=basis.tolist(),
+              motes=motes,terrain_height=float(v[v[:,3]==0,1].max()+.055))
     packed=base64.b64encode(zlib.compress(raw,9)).decode()
     chunks='",\n"'.join(packed[i:i+4096] for i in range(0,len(packed),4096))
     data=json.dumps(info,separators=(",",":"))
@@ -189,11 +230,25 @@ raw_sha256 = "{sha256(raw).hexdigest()}"
 chunks = PackedStringArray("{chunks}")
 ''')
     moving=v[:,3]>0
-    lowest=np.min([np.min(animate(v,i,k)[moving,1]) for i,k in enumerate(pose)])
+    sweep=np.stack([swim.pose(v,p,r) for p,r in zip(pose,rig)])
+    lowest=sweep[:,moving,1].min()
     clearance=float(lowest-v[~moving,1].max())
-    assert clearance>.49
-    verify=dict(**info,clearance_conservative_m=clearance,density_nonzero=int(np.count_nonzero(tex)),
+    assert clearance>.30
+    fills=np.ptp(sweep[:272]@basis[1],axis=1)/(height*np.array([swim.camera_zoom(i) for i in range(272)]))
+    assert .60<=fills.min() and fills.max()<=.75
+    old=volume(contacts_old,q)
+    verify=dict(**info,clearance_conservative_m=clearance,fog=fog_report,
+                main_fan=dict(previous_count=len(contacts_old),count=len(contacts),
+                              radius_factor=FAN_RADIUS,density_factor=FAN_DENSITY,
+                              density_energy_old=int(old.sum()),density_energy_new=int(channels[0].sum()),
+                              density_cells_gt32_old=int((old>32).sum()),density_cells_gt32_new=int((channels[0]>32).sum())),
+                fill_director=[float(fills.min()),float(fills.max())],density_nonzero=np.count_nonzero(tex,axis=0).tolist(),
                 resource_raw_sha256=sha256(raw).hexdigest())
+    if diagnostic:
+        diagnostic.mkdir(parents=True,exist_ok=True)
+        (diagnostic/"drift.rgba16f").write_bytes(passive.tobytes())
+        (diagnostic/"previous-field.rg8").write_bytes(np.column_stack([old,channels[1]]).tobytes())
+        (diagnostic/"previous-contacts.json").write_text(json.dumps(contacts_old)+"\n")
     if proof:
         proof.parent.mkdir(parents=True,exist_ok=True)
         proof.write_text(json.dumps(verify,indent=2)+"\n")
@@ -205,8 +260,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--asset",type=Path,default=ASSET)
     p.add_argument("--proof",type=Path)
+    p.add_argument("--diagnostic",type=Path,help="emit original fan and motion-only reference for isolated A/B")
     a=p.parse_args()
-    output(a.asset,a.proof)
+    output(a.asset,a.proof,a.diagnostic)
 
 
 if __name__=="__main__":

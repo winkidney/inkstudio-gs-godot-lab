@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shad
 #include "res://legendary/whale_eclipse_visibility.gdshaderinc"
 // The isolated script installs the original lighthouse include with exactly
 // one direct-light visibility hook. All integration/last-step code is reused.
+uniform vec2 whale_density_mix = vec2(0.0); // lower fan, upper cloud gaps
 #include "res://ink_media.gdshaderinc"
 
 uniform sampler2D prior_color : hint_screen_texture, filter_nearest, repeat_disable;
@@ -13,6 +14,7 @@ uniform vec2 whale_solar_size = vec2(1.0);
 uniform vec4 whale_solar_band;
 uniform vec3 whale_sky_eye;
 uniform float whale_solar_tangent = .34432761329;
+#include "res://legendary/whale_eclipse_cloud.gdshaderinc"
 
 void vertex() { POSITION = vec4(VERTEX.xy,1.0,1.0); }
 
@@ -50,9 +52,13 @@ void fragment() {
 	float disk = !hit && whale_phase.x > .02 ? disk_coverage(ndc,INV_VIEW_MATRIX) : 0.0;
 	vec3 grade = hit ? (animal ? vec3(.95,.96,.97) : vec3(1.0)) : vec3(.872,.887,.941);
 	base *= mix(vec3(1.0), grade, whale_phase.x * (1.0-disk));
-	if (whale_phase.y > .006) {
+	if (whale_density_mix.x + whale_density_mix.y > .006) {
+		if (!hit && disk_coverage(ndc,INV_VIEW_MATRIX)<.13) {
+			float veil=swim_cirrus(eye,direction)*min(1.0,whale_density_mix.y*2.1);
+			base=mix(base,base*vec3(.82,.83,.91),veil*.64);
+		}
 		vec4 fog = ink_media(eye,direction,stop,36.0);
-		base = mix(base, base*fog.a+fog.rgb, whale_phase.y);
+		base = base*fog.a+fog.rgb;
 	}
 	if (animal && whale_phase.x > .15) {
 		// A hard one-cell edge, read from actual depth. The chosen neighbour
@@ -67,6 +73,7 @@ void fragment() {
 			base = mix(base,vec3(.997,.800,.488),edge*allowed*whale_phase.x*.72);
 		}
 	}
+	base=swim_subcell_glow(base,uv,ndc,d,hit,animal,INV_VIEW_MATRIX,INV_PROJECTION_MATRIX,VIEWPORT_SIZE);
 	ALBEDO = clamp(base,0.0,1.0);
 	ALPHA = 1.0;
 }

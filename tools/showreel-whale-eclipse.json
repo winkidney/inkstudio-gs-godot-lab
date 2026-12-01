@@ -8,9 +8,19 @@
       "scene": "s19",
       "performance": "whale_eclipse",
       "seed": 1901,
-      "frames": 480,
+      "frames": 272,
       "clock": {"start": 0.0, "rate": 1.0},
-      "camera": [{"frame": 0, "yaw": 0, "pitch": -3, "zoom": 1.25, "pan": [0, 0.70, 0]}]
+      "camera": [
+        {"frame": 0, "yaw": 0, "pitch": -3, "zoom": 1.179, "pan": [0, 0.70, 0]},
+        {"frame": 28, "yaw": 0, "pitch": -3, "zoom": 1.150, "pan": [0, 0.70, 0]},
+        {"frame": 44, "yaw": 0, "pitch": -3, "zoom": 1.164, "pan": [0, 0.70, 0]},
+        {"frame": 76, "yaw": 0, "pitch": -3, "zoom": 1.255, "pan": [0, 0.70, 0]},
+        {"frame": 111, "yaw": 0, "pitch": -3, "zoom": 1.296, "pan": [0, 0.70, 0]},
+        {"frame": 155, "yaw": 0, "pitch": -3, "zoom": 1.296, "pan": [0, 0.70, 0]},
+        {"frame": 204, "yaw": 0, "pitch": -3, "zoom": 1.270, "pan": [0, 0.70, 0]},
+        {"frame": 235, "yaw": 0, "pitch": -3, "zoom": 1.25, "pan": [0, 0.70, 0]},
+        {"frame": 265, "yaw": 0, "pitch": -3, "zoom": 1.26, "pan": [0, 0.70, 0]}
+      ]
     }
   ]
 }
