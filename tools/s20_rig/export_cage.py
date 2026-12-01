@@ -53,7 +53,10 @@ def at_u(t):
     return CAD_REST if t <= 0. else pack(motion.pose_at_authored(t)[0])
 
 def at_sec(t):
-    return at_u(float(motion.warp(t)))
+    lead = motion.warp(t)
+    if lead <= 0.:
+        return CAD_REST
+    return pack(motion.pose_at_authored(lead, motion.warp(t-motion.FOLLOW_SECONDS))[0])
 
 def group(t, A, s, B, depth=0):
     errs, candidates=ccd.scan(A.astype(float),B.astype(float))
