@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "fps": 60,
+  "grid": [480, 270],
+  "shots": [
+    {
+      "id": "s15-moon-fireworks",
+      "scene": "s15",
+      "seed": 1501,
+      "performance": "moon_fireworks",
+      "frames": 288,
+      "clock": {"start": 0, "rate": 0},
+      "camera": [{"frame": 0, "yaw": 0, "pitch": 5.5, "zoom": 1.18, "pan": [0, 1.24, 0]}],
+      "events": [
+        {"frame": 24, "kind": "sound", "effect": "explosions/firework-burst", "phase": "full", "gain_db": -5},
+        {"frame": 48, "kind": "sound", "effect": "explosions/firework-burst", "phase": "full", "gain_db": -9}
+      ]
+    },
+    {
+      "id": "s16-arena-lightning",
+      "scene": "s16",
+      "seed": 1601,
+      "performance": "arena_lightning",
+      "frames": 246,
+      "clock": {"start": 0, "rate": 0},
+      "camera": [{"frame": 0, "yaw": -6, "pitch": 2, "zoom": 1.13, "pan": [0, 0.89, 0]}],
+      "events": [
+        {"frame": 36, "kind": "sound", "effect": "lightning/lightning-strike", "phase": "full", "gain_db": -3}
+      ]
+    },
+    {
+      "id": "s17-summit-cast",
+      "scene": "s17",
+      "seed": 1701,
+      "performance": "summit_cast",
+      "frames": 288,
+      "clock": {"start": 45, "rate": 0},
+      "camera": [{"frame": 0, "yaw": 4, "pitch": -6, "zoom": 1.08, "pan": [0, 1.56, 0]}],
+      "events": [
+        {"frame": 32, "kind": "sound", "effect": "arcane/magic-circle-cast", "phase": "full", "gain_db": -4}
+      ]
+    }
+  ]
+}

@@ -6,7 +6,10 @@ const FPS := 60
 const OUTPUT := Vector2i(1920, 1080)
 const SFX := "res://addons/pixelfx_particles/sfx/"
 const PREROLL := 4
-const PERFORMANCES := {"kiln_breath": ["s20", "kilnPerformance"], "shrine_seasons": ["s18", "shrineSeasons"]}
+const PERFORMANCES := {
+	"kiln_breath": ["s20", "kilnPerformance"], "shrine_seasons": ["s18", "shrineSeasons"],
+	"moon_fireworks": ["s15", "linkedFx"], "arena_lightning": ["s16", "linkedFx"], "summit_cast": ["s17", "linkedFx"],
+}
 
 var grid: Vector2i
 var out_dir: String
@@ -48,10 +51,14 @@ func load_timeline(path: String, destination: String, scenes: Array[String]) -> 
 		var performance: Variant = shot.get("performance", "")
 		if not performance is String:
 			return "%s: this performance is not available in the imported scene" % shot.id
+		var linked := false
 		if performance != "":
 			var program: Array = PERFORMANCES.get(performance, [])
 			if program.is_empty() or shot.scene != program[0] or not style.get(program[1], false):
 				return "%s: this performance is not available in the imported scene" % shot.id
+			linked = program[1] == "linkedFx"
+			if linked and style[program[1]] != performance:
+				return "%s: this linked program does not match the scene" % shot.id
 		var clock: Variant = shot.get("clock", {})
 		if not clock is Dictionary or not _number(clock.get("start", 0)) or not _number(clock.get("rate", 1)):
 			return "%s: expected a finite scene clock" % shot.id
@@ -59,6 +66,13 @@ func load_timeline(path: String, destination: String, scenes: Array[String]) -> 
 		var rate := float(clock.get("rate", 1))
 		if start < 0.0 or rate < 0.0 or not is_finite(start + rate * float(shot.frames) / FPS):
 			return "%s: scene time must be finite and nondecreasing" % shot.id
+		var fx_clock: Variant = shot.get("fx_clock", {})
+		if (shot.has("fx_clock") and not linked) or not fx_clock is Dictionary or not _number(fx_clock.get("start", 0)) or not _number(fx_clock.get("rate", 1)):
+			return "%s: invalid linked effect clock" % shot.id
+		var fx_start := float(fx_clock.get("start", 0))
+		var fx_rate := float(fx_clock.get("rate", 1))
+		if fx_start < 0.0 or fx_rate < 0.0 or not is_finite(fx_start + fx_rate * float(shot.frames) / FPS):
+			return "%s: linked effect time must be finite and nondecreasing" % shot.id
 		var keys := _camera_keys(shot)
 		if keys.is_empty():
 			return "%s: invalid camera keys or eight-direction orbit" % shot.id
@@ -68,7 +82,7 @@ func load_timeline(path: String, destination: String, scenes: Array[String]) -> 
 		used[shot.id] = true
 		shots.append({"id": shot.id, "scene": shot.scene, "seed": int(shot.seed), "frames": int(shot.frames),
 			"scene_index": scenes.find(shot.scene), "start": start, "rate": rate, "keys": keys, "events": events,
-			"performance": performance})
+			"performance": performance, "fx_start": fx_start, "fx_rate": fx_rate})
 	return ""
 
 
@@ -193,7 +207,7 @@ func record(browser: Node) -> void:
 	for shot in shots:
 		browser.reel_performance = shot.performance
 		browser._show(shot.scene_index)
-		browser._showreel_step(shot.start, camera_at(shot.keys, 0))
+		browser._showreel_step(shot.start, camera_at(shot.keys, 0), shot.fx_start)
 		for i in PREROLL:
 			await RenderingServer.frame_post_draw
 			if not _fixed_clock(browser):
@@ -206,7 +220,7 @@ func record(browser: Node) -> void:
 		var next := 0
 		for local in int(shot.frames):
 			var pose := camera_at(shot.keys, local)
-			browser._showreel_step(shot.start + shot.rate * local / FPS, pose)
+			browser._showreel_step(shot.start + shot.rate * local / FPS, pose, shot.fx_start + shot.fx_rate * local / FPS)
 			while next < shot.events.size() and shot.events[next].frame == local:
 				var cue: Dictionary = shot.events[next].duplicate()
 				cue["local_frame"] = local

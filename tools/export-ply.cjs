@@ -13,6 +13,7 @@ const { exportStuff } = require('./ink-stuff.cjs');
 const { cabinetDefinition } = require('./ink-cabinet.cjs');
 const { exportKilnAssets } = require('./export-kiln-assets.cjs');
 const { exportShrineSeasons } = require('./export-shrine-seasons.cjs');
+const { exportLinkedFx } = require('./export-linked-fx.cjs');
 
 const args = process.argv.slice(2);
 const flag = (name, def) => {
@@ -725,6 +726,7 @@ const kilnPerformance = !SOFT && scene.id === 'kiln-guardian-dragon' && T === 0 
   exportKilnAssets(root, outDir, rows.length, wonder?.model);
 const shrineSeasons = !SOFT && scene.id === 'rock-sakura-shrine' && T === 0 &&
   exportShrineSeasons(root, outDir, rows.length, wonder?.model);
+const linkedFx = !SOFT && T === 0 ? exportLinkedFx(root, outDir, scene.id, native.length / DYN_STRIDE) : '';
 const style = {
   source: sceneInput, id: scene.id, name: scene.name, seed: scene.seed, t: T, count: rows.length, skipped,
   bg: world.bg, pal: finalPal.slice(0, 63).map(hex), palName: world.palName, pixel: frame.px ?? 3,
@@ -785,6 +787,7 @@ const style = {
   ...(shrineSeasons ? { shrineSeasons } : {}),
   ...(legendary && !SOFT ? { legendaryMotion:{schema:legendary.schema,kind:legendary.kind,hz:legendary.hz,period:legendary.period} } : {}),
   ...(kilnPerformance ? { kilnPerformance } : {}),
+  ...(linkedFx ? { linkedFx } : {}),
   ...(wonder ? { wonderSun: Object.fromEntries(['schema','geometry_sha256','rows','nodes','triangles','depth','sun']
     .map(k => [k,wonder.model[k]])) } : {}),
   ...(wonderSky ? { wonderSky } : {}),

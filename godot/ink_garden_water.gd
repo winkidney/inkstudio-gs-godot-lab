@@ -7,6 +7,7 @@ var plane_y: Array
 var boat_meshes: Array
 var edge_meshes: Array[MultiMeshInstance3D] = []
 var animated_mirrors: Array[ShaderMaterial] = []
+var native_mirrors: Array[ShaderMaterial] = []
 var boat_rest: Array[PackedFloat32Array] = []
 var boat_at: Vector3
 var last_time := -INF
@@ -87,8 +88,10 @@ func _init(parent: Node, stage: SubViewport, camera: Camera3D, dir: String, info
 			clip.set_shader_parameter("ink_clip_y", true)
 			clip.set_shader_parameter("ink_min_y", float(plane_y[i]) + .001)
 			instance.material_override = clip
-			if src in animated:
+			if src is MultiMeshInstance3D and src in animated:
 				animated_mirrors.append(clip)
+			if src is MultiMeshInstance3D and src in native:
+				native_mirrors.append(clip)
 			pass_view.add_child(instance)
 		material.set_shader_parameter("reflect%d" % i, pass_view.get_texture())
 	quad = MeshInstance3D.new()

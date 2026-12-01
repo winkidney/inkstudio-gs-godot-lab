@@ -5,6 +5,7 @@
 #include "res://ink_media.gdshaderinc"
 #include "res://ink_splat_motion.gdshaderinc"
 #include "res://legendary/legendary_motion.gdshaderinc"
+#include "res://fx/linked_fx_light.gdshaderinc"
 #ifdef INK_KILN_PERFORMANCE
 #include "res://legendary/kiln_motion.gdshaderinc"
 #endif
@@ -106,6 +107,7 @@ void vertex() {
 		opacity = smoothstep(INSTANCE_CUSTOM.x - 0.04, INSTANCE_CUSTOM.x + 0.06, shrine_snow_fill);
 	}
 #endif
+	COLOR.rgb = ink_linked_fx_light(COLOR.rgb, INSTANCE_ID);
 	if (render_motion_rows > 0 && refl < 0 && rain_coat < 0 && kind != 12.0 && kind != 13.0) {
 		int i = int(INSTANCE_CUSTOM.x + 0.5) - 1;
 		if (i >= 0 && i < render_motion_rows) {

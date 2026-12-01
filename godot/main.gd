@@ -27,6 +27,7 @@ const InkStuff := preload("res://realtime/ink_stuff.gd")
 const InkBurn := preload("res://realtime/ink_burn.gd")
 const InkIdol := preload("res://realtime/ink_idol.gd")
 const PixelFxStage := preload("res://fx/pixel_fx_stage.gd")
+const LinkedFxRuntime := preload("res://fx/linked_fx_runtime.gd")
 const ShowreelDirector := preload("res://showreel/director.gd")
 const PIX_OWNER := preload("res://ink_pix_owner.gdshader")
 
@@ -63,6 +64,9 @@ var wonder_sun: InkWonderSun
 var kiln_performance: KilnPerformance
 var legendary_tick := -1
 var reel_performance := ""
+var reel_linked_seconds := 0.0
+var live_linked_program := ""
+var linked_fx: LinkedFxRuntime
 var lab_root: Node3D
 var lab_runtime: Variant
 var external_fx: PixelFxStage
@@ -165,6 +169,13 @@ func _ready() -> void:
 	if oi >= 0 and oi + 1 < argv.size():
 		var keep := argv[oi + 1].split(",")
 		scenes = scenes.filter(func(x): return keep.has(x))
+	var link_arg := argv.find("--linked-fx")
+	if link_arg >= 0:
+		if link_arg + 1 >= argv.size() or not LinkedFxRuntime.FRAMES.has(argv[link_arg + 1]) or scenes.size() != 1 or frames_out != "" or capture_dir != "":
+			push_error("--linked-fx needs a linked program and one imported --only scene")
+			get_tree().quit(2)
+			return
+		live_linked_program = argv[link_arg + 1]
 	var reel_arg := argv.find("--showreel")
 	if reel_arg >= 0:
 		set_process(false)
@@ -200,7 +211,7 @@ func _configure_showreel(argv: PackedStringArray, at: int) -> bool:
 	if at + 2 >= argv.size() or renderer != "native":
 		push_error("--showreel requires a timeline, an output directory and the native renderer")
 		return false
-	for option in ["--capture", "--frames", "--tour", "--bench", "--selftest", "--gallery", "--pixel", "--fx", "--fx-act"]:
+	for option in ["--capture", "--frames", "--tour", "--bench", "--selftest", "--gallery", "--pixel", "--fx", "--fx-act", "--linked-fx"]:
 		if argv.has(option):
 			push_error("--showreel cannot be combined with " + option)
 			return false
@@ -306,6 +317,14 @@ func _show(i: int) -> void:
 	var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
 	style = JSON.parse_string(FileAccess.get_file_as_string(dir + "/style.json"))
 	legendary_tick = -1
+	reel_linked_seconds = 0.0
+	if linked_fx:
+		linked_fx.clear()
+		linked_fx = null
+	if live_linked_program != "" and style.get("linkedFx", "") != live_linked_program:
+		push_error("This scene has not imported the requested linked PixelFX program")
+		get_tree().quit(2)
+		return
 	if lab_runtime != null:
 		lab_runtime.clear()
 		lab_runtime = null
@@ -756,6 +775,8 @@ func _apply_renderer() -> void:
 	var native := renderer == "native"
 	var kiln := _wants_performance("kilnPerformance", "kiln_breath")
 	var seasonal := _wants_performance("shrineSeasons", "shrine_seasons")
+	var link_program := reel_performance if reel else live_linked_program
+	var link_now: bool = native and not suppress_fx and link_program != "" and style.get("linkedFx", "") == link_program
 	if lab_root:
 		lab_root.visible = native
 	post.set_shader_parameter("burn_dusk", lab_runtime.dusk if native and lab_runtime is InkBurn else 0.0)
@@ -826,6 +847,16 @@ func _apply_renderer() -> void:
 		garden_water = InkGardenWater.new(_pass_host(), sub, cam, dir, water, native_nodes, sprites, boat, style["bg"], reflected_skin)
 	if garden_water:
 		garden_water.set_enabled(native)
+	if link_now and not linked_fx:
+		var fx := LinkedFxRuntime.new()
+		var dir := "%s/%s/linked-fx" % [ASSET_DIR, scenes[index]]
+		if not fx.configure(link_program, dir, self, sub, native_nodes, garden_water):
+			push_error("Could not load linked PixelFX program " + link_program)
+			get_tree().quit(2)
+			return
+		linked_fx = fx
+	if linked_fx:
+		linked_fx.set_enabled(link_now)
 	if moon_court:
 		moon_court.mode(native)
 	if falling_sakura:
@@ -1090,8 +1121,9 @@ func _pass_host() -> Node:
 	# stage that samples them, not on a sibling's previous render.
 	return sub if reel else self
 
-func _showreel_step(seconds: float, pose: Dictionary) -> void:
+func _showreel_step(seconds: float, pose: Dictionary, fx_seconds := 0.0) -> void:
 	elapsed = seconds
+	reel_linked_seconds = fx_seconds
 	user_yaw = deg_to_rad(pose.yaw)
 	user_pitch = deg_to_rad(pose.pitch)
 	user_zoom = pose.zoom
@@ -1393,7 +1425,10 @@ func _update_native_animation(t: float) -> void:
 	if falling_sakura:
 		falling_sakura.tick(petal_time, cam)
 	if wonder_sun and renderer == "native":
-		wonder_sun.tick(roundi(t*TICK_HZ) if frames_out != "" else floori(t*TICK_HZ + 1e-7), suppress_fx, t if reel else -1.0)
+		var director_minutes := t if reel else -1.0
+		if not reel and live_linked_program == "summit_cast":
+			director_minutes = float(style.wonderSun.sun.director_path.hero_minute) + 32.0
+		wonder_sun.tick(roundi(t*TICK_HZ) if frames_out != "" else floori(t*TICK_HZ + 1e-7), suppress_fx, director_minutes)
 	if kiln_performance and renderer == "native":
 		kiln_performance.tick(t, cam)
 	if moon_court and moon_court.tick(t):
@@ -1408,6 +1443,8 @@ func _update_native_animation(t: float) -> void:
 		gear_lantern.update(t, cam)
 	if cabinet_smoke:
 		cabinet_smoke.update(t, cam)
+	if linked_fx and renderer == "native":
+		linked_fx.tick(reel_linked_seconds if reel else elapsed, cam)
 
 func _bind_wonder_sun(colors: Texture2DRD) -> void:
 	for n in native_nodes:
@@ -1785,8 +1822,10 @@ func _bench() -> void:
 		var gpu := 0.0
 		var cpu := 0.0
 		var window_gpu := 0.0
-		var full_loop: bool = wonder_sun != null or style.get("kilnPerformance", false) == true
+		var full_loop: bool = wonder_sun != null or style.get("kilnPerformance", false) == true or live_linked_program != ""
 		var cycle_seconds := ShrineSeasons.PERIOD if style.get("shrineSeasons", false) == true else 8.0
+		if live_linked_program != "":
+			cycle_seconds = float(LinkedFxRuntime.FRAMES[live_linked_program]) / 60.0
 		var minimum_frames := 900 if moon_court or full_loop else (480 if lab_runtime != null else 120)
 		var wall_samples := PackedFloat64Array()
 		var first_scene_time := _scene_time()
