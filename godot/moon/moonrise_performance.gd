@@ -126,7 +126,7 @@ func configure(app: Node) -> bool:
 	_make_petals()
 	_water.set_moonrise_sources(true)
 	_active = true
-	if not _hall.configure(_base, _stage, _pool, _water, _cam):
+	if not _hall.configure(_base, _stage, _pool, _water, _cam, app._stage_program_name() == "moonrise_orbit"):
 		push_error("Moonrise hall requires the verified C01 window, surface and wet data")
 		clear()
 		return false

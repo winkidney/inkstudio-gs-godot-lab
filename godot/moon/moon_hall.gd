@@ -28,7 +28,8 @@ var _original: Array[Material] = []
 var _corners := PackedVector3Array()
 var _view_state: Array = []
 var _frame := -1
-var _insert := false
+var _insert := 0.0
+var _orbit_insert := false
 
 
 static func phase(frame: int) -> Vector4:
@@ -71,7 +72,8 @@ func _load_texture(p: Dictionary, file: String, width: int, height: int) -> Imag
 	return ImageTexture.create_from_image(Image.create_from_data(width,height,false,Image.FORMAT_RGBA8,data))
 
 
-func configure(base: MultiMeshInstance3D, stage: SubViewport, pool: SubViewport, optics: Variant, camera: Camera3D) -> bool:
+func configure(base: MultiMeshInstance3D, stage: SubViewport, pool: SubViewport, optics: Variant, camera: Camera3D, orbit_insert := false) -> bool:
+	_orbit_insert = orbit_insert
 	var p: Variant = JSON.parse_string(FileAccess.get_file_as_string(HALL_ROOT.path_join("hall-light.json")))
 	if not p is Dictionary or int(p.get("schema",0))!=1 or p.get("design")!="C01-A01" or int(p.get("width",0))!=512 \
 		or int(p.get("native_rows",0))!=base.multimesh.instance_count or p.get("textures",[]).size()!=2:
@@ -155,9 +157,26 @@ func seek(f: int, petals: PackedVector4Array) -> void:
 	sync_camera()
 
 
-func _camera_is_insert() -> bool:
-	return _camera.projection == Camera3D.PROJECTION_ORTHOGONAL \
-		and is_island_insert(_frame,_camera.size,_camera.global_position,_camera.global_basis.z)
+func _camera_is_insert() -> float:
+	if _camera.projection != Camera3D.PROJECTION_ORTHOGONAL:
+		return 0.0
+	if not _orbit_insert:
+		return 1.0 if is_island_insert(_frame,_camera.size,_camera.global_position,_camera.global_basis.z) else 0.0
+	# Carry the existing island contrast continuously through the slow push.
+	# This does not touch window paper, lunar light or the wide exterior.
+	var f := float(_frame)
+	var scene_weight := smoothstep(101.0, 138.0, f) * (1.0 - smoothstep(222.0, 279.0, f))
+	var framing := 1.0 - smoothstep(3.70, 6.80, _camera.size)
+	var facing := smoothstep(.94, .99, _camera.global_basis.z.dot(INSERT_BACK))
+	return scene_weight * framing * facing
+
+
+func _insert_gain(gain: float) -> float:
+	if _insert == 0.0:
+		return 1.0
+	if _insert == 1.0:
+		return gain
+	return lerpf(1.0,gain,_insert)
 
 
 func _apply_lighting(f: int) -> void:
@@ -167,18 +186,18 @@ func _apply_lighting(f: int) -> void:
 	var rising := 2.*smoothstep(0.,float(RISE_END),float(f))
 	# Keep the warm paper in the actual hall. Reduce the secondary light,
 	# wet spill and reflected glow only for the verified rabbit insert.
-	var reflected := lamps * INSERT_MIRROR_PAPER_GAIN if _insert else lamps
+	var reflected := lamps * _insert_gain(INSERT_MIRROR_PAPER_GAIN)
 	for mat in _mats:
 		mat.set_shader_parameter("hall_moon_power",lunar)
 		mat.set_shader_parameter("hall_moon_phase",rising)
 		mat.set_shader_parameter("hall_lamps",lamps)
 		# Scale after receiver saturation, or four windows can still wash the island out.
-		mat.set_shader_parameter("hall_receiver_scale",INSERT_SURFACE_GAIN if _insert else 1.0)
+		mat.set_shader_parameter("hall_receiver_scale",_insert_gain(INSERT_SURFACE_GAIN))
 		mat.set_shader_parameter("hall_paper",reflected if mat == _mirror else lamps)
 		mat.set_shader_parameter("hall_rock",rock)
-	_air_mat.set_shader_parameter("gain",lamps * INSERT_AIR_GAIN if _insert else lamps)
+	_air_mat.set_shader_parameter("gain",lamps * _insert_gain(INSERT_AIR_GAIN))
 	_air.visible = lamps.length_squared() > .00001
-	_water.set_shader_parameter("hall_water_lamps",lamps * INSERT_WET_GAIN if _insert else lamps)
+	_water.set_shader_parameter("hall_water_lamps",lamps * _insert_gain(INSERT_WET_GAIN))
 	_water.set_shader_parameter("hall_water_rock",rock)
 
 
@@ -227,4 +246,4 @@ func clear() -> void:
 	_corners.clear()
 	_view_state.clear()
 	_frame = -1
-	_insert = false
+	_insert = 0.0
