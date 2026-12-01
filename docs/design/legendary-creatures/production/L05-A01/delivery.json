@@ -1,0 +1,62 @@
+{
+  "id": "L05-A01",
+  "mesh_sha256": "cb4701d5d481eb374afa0fa76012cb6e0300ff07a751819db377a41515ac3898",
+  "parts": 174,
+  "objects": 10,
+  "dxf": 207,
+  "max_blender_error_mm": 0.0004685302732454488,
+  "match32": {
+    "s20": 0.9980430107526882,
+    "s20-side": 0.9988960573476703,
+    "s20-back": 0.9986379928315412,
+    "s20-top": 0.9972616487455197
+  },
+  "camera_margin_px": {
+    "hero": 20.84625748963142,
+    "s20-side": 22.624918936435023,
+    "s20-back": 21.112689037980815,
+    "s20-top": 48.1332062387229
+  },
+  "motion_minimum": {
+    "tick": 35,
+    "match32": 0.997741935483871
+  },
+  "motion_frames": 241,
+  "changed_art_cells": 8657,
+  "geometry_probes": {
+    "clear_front_coal_rays": 52,
+    "warm_receivers": 4222,
+    "warm_chest_and_neck_rows": 39,
+    "first_open_xz_m": [
+      1.63,
+      1.1937499999999999
+    ]
+  },
+  "bench": {
+    "aux_gpu_ms": {},
+    "cpu_ms": 0.147,
+    "fps": 69.6594049832945,
+    "frame_wall_ms": 14.356,
+    "gpu_ms": 2.57,
+    "grid": [
+      450,
+      310
+    ],
+    "moving": 0,
+    "name": "守窯龍",
+    "p95_ms": 17.397,
+    "renderer": "native",
+    "scene_seconds": [
+      0.57381174074074,
+      13.493071
+    ],
+    "soft_sort_ms": 0.0,
+    "splats": 65521.0,
+    "timed_frames": 900,
+    "window": [
+      900,
+      620
+    ],
+    "window_gpu_ms": 0.286
+  }
+}

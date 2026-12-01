@@ -50,6 +50,7 @@ if (world.anim && (T > 0 || scene.id === 'stuff')) {
 world.waterDemo?.update(T);
 const moonCourt = world.moonCourt ?? null;
 const shrinePetals = world.shrinePetals ?? null;
+const legendary = world.legendaryMotion ?? null;
 const wonder = !SOFT ? world.wonderSun : null;
 // Only the assembly enters the PLY / native CAD and BVH index. The recipe
 // is evaluated on the scene clock and rendered as separate depth-tested rows.
@@ -58,7 +59,7 @@ const n = moonCourt?.firstFX ?? shrinePetals?.firstFX ?? world.count;
 // frame, the native rows keep rest data + bone indices so Godot can skin them on the GPU.
 // Stuff's authored reveal hides every row on its first tick. Keep the unhidden
 // rest model for the static GDGS comparison, while Ink scores the reveal frame.
-const rest = Float32Array.from((scene.id === 'stuff' ? world.anim.base : world.data).subarray(0, n * 16));
+const rest = Float32Array.from((scene.id === 'stuff' ? world.anim.base : (legendary?.rest ?? world.data)).subarray(0, n * 16));
 const boatIds = new Set();
 const boat = [];
 let gardenWater = null;
@@ -542,7 +543,8 @@ for (let i = 0; i < n; i++) {
     }
     const out = boatIds.has(i) ? boat : native;
     const row = [d[o], d[o + 1], d[o + 2], density, raw[0], raw[1], raw[2],
-      d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind + nativeFlags, motionIndex, 0, pixId];
+      d[o + 4], d[o + 5], d[o + 6], d[o + 8], d[o + 9], d[o + 10], kind + nativeFlags, motionIndex,
+      legendary?.tags[i] ?? 0, legendary?.heat?.[i] ?? pixId];
     if (out === boat) {
       const [ox, oy, oz] = gardenWater.boat.origin;
       const a = T * .28, angle = .3 - a, c = Math.cos(angle), s = Math.sin(angle);
@@ -774,6 +776,7 @@ const style = {
   gardenWater,
   ...(moonCourt ? { moonCourt } : {}),
   ...(shrinePetals && !SOFT ? { shrinePetals } : {}),
+  ...(legendary && !SOFT ? { legendaryMotion:{schema:legendary.schema,kind:legendary.kind,hz:legendary.hz,period:legendary.period} } : {}),
   ...(wonder ? { wonderSun: Object.fromEntries(['schema','geometry_sha256','rows','nodes','triangles','depth','sun']
     .map(k => [k,wonder.model[k]])) } : {}),
   ...(wonderSky ? { wonderSky } : {}),

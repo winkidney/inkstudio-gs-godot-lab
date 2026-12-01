@@ -56,6 +56,7 @@ var garden_water: InkGardenWater
 var moon_court: MoonCourt
 var falling_sakura: FallingSakura
 var wonder_sun: InkWonderSun
+var legendary_tick := -1
 var lab_root: Node3D
 var lab_runtime: Variant
 var external_fx: PixelFxStage
@@ -250,6 +251,7 @@ func _show(i: int) -> void:
 	index = posmod(i, scenes.size())
 	var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
 	style = JSON.parse_string(FileAccess.get_file_as_string(dir + "/style.json"))
+	legendary_tick = -1
 	if lab_runtime != null:
 		lab_runtime.clear()
 		lab_runtime = null
@@ -719,6 +721,10 @@ func _apply_renderer() -> void:
 		solar.enabled = not OS.get_cmdline_user_args().has("--wonder-no-sun")
 		solar.texture_ready.connect(_bind_wonder_sun)
 		solar.tick(roundi(float(style.get("t", 0.0)) * TICK_HZ))
+	if native and style.get("legendaryMotion") is Dictionary:
+		legendary_tick = -1
+		for n in native_nodes:
+			(n.material_override as ShaderMaterial).set_shader_parameter("legendary_kind", int(style["legendaryMotion"]["kind"]))
 	if native and not garden_water and style.get("gardenWater") is Dictionary:
 		var water: Dictionary = style["gardenWater"]
 		var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
@@ -1253,6 +1259,16 @@ func _update_volume() -> void:
 		mat.set_shader_parameter("field_time", t)
 
 func _update_native_animation(t: float) -> void:
+	if renderer == "native" and style.get("legendaryMotion") is Dictionary:
+		var p: Dictionary = style["legendaryMotion"]
+		var period := int(p["period"])
+		var at := 0 if suppress_fx else posmod(roundi(t * float(p["hz"])), period)
+		if at != legendary_tick:
+			legendary_tick = at
+			var a := TAU * float(at) / period
+			var drive := Vector3(sin(a), 0.5 - 0.5 * cos(a), sin(a * 2.0))
+			for n in native_nodes:
+				(n.material_override as ShaderMaterial).set_shader_parameter("legendary_beat", drive)
 	if falling_sakura:
 		falling_sakura.tick(t, cam)
 	if wonder_sun and renderer == "native":
@@ -1437,6 +1453,12 @@ func _capture_all() -> void:
 				# Leave room around the entire cutaway in the orthographic top view.
 				if v[2] == "top" and style.has("wonderSun"):
 					user_zoom = 1.47 if style.get("id") == "kukulcan" else 1.18
+				elif v[2] == "side" and style.has("legendaryMotion"):
+					# Side elevation of a tall object spans more of the
+					# image than its hero, especially the guardian's horn.
+					user_zoom = 1.13
+				else:
+					user_zoom = 1.0
 				for f in 6:
 					await RenderingServer.frame_post_draw
 				var stem := "%s-%s" % [scenes[i], v[2]]

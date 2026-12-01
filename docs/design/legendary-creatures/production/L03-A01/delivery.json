@@ -1,0 +1,57 @@
+{
+  "id": "L03-A01",
+  "mesh_sha256": "97c788667ff87bcc0cb06a574f2900421716f305686cb3f6b68af9a07c5202ea",
+  "parts": 61,
+  "objects": 8,
+  "dxf": 88,
+  "max_blender_error_mm": 0.0005128906250817522,
+  "match32": {
+    "s19": 0.9964731182795699,
+    "s19-side": 0.9986093189964158,
+    "s19-back": 0.9983727598566309,
+    "s19-top": 0.9976057347670251
+  },
+  "camera_margin_px": {
+    "hero": 16.932980458508315,
+    "s19-side": 44.41218911319828,
+    "s19-back": 42.254077707500855,
+    "s19-top": 54.97832959542248
+  },
+  "motion_minimum": {
+    "tick": 99,
+    "match32": 0.9962437275985663
+  },
+  "motion_frames": 241,
+  "changed_art_cells": 13597,
+  "geometry_probes": {
+    "left_right_fin_and_tail": true,
+    "rest_clearance_m": 0.8806645999999998
+  },
+  "bench": {
+    "aux_gpu_ms": {},
+    "cpu_ms": 0.131,
+    "fps": 78.7505542070252,
+    "frame_wall_ms": 12.698,
+    "gpu_ms": 1.439,
+    "grid": [
+      450,
+      310
+    ],
+    "moving": 0,
+    "name": "銜日鯤",
+    "p95_ms": 15.661,
+    "renderer": "native",
+    "scene_seconds": [
+      0.572359444444444,
+      12.0002623333333
+    ],
+    "soft_sort_ms": 0.0,
+    "splats": 64344.0,
+    "timed_frames": 900,
+    "window": [
+      900,
+      620
+    ],
+    "window_gpu_ms": 0.185
+  }
+}

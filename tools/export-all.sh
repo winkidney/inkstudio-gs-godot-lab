@@ -24,6 +24,9 @@ SCENES=(
   "s16 scenes/rome-colosseum.js 0"
   "s17 scenes/kukulcan.js 0"
   "s18 scenes/rock-sakura-shrine.js 0"
+  "s19 scenes/sun-bearing-whale.js 0"
+  "s20 scenes/kiln-guardian-dragon.js 0"
+  "s21 scenes/moon-weaver-spider.js 0"
 )
 pids=()
 for row in "${SCENES[@]}"; do
