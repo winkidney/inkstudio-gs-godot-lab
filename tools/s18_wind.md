@@ -8,12 +8,12 @@
 
 ```sh
 wind="$PWD/records/showreel/gate-07-s18-formal/wind"
-rtk proxy mkdir -p "$wind"
-rtk proxy env PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 \
+mkdir -p "$wind"
+env PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 \
   python tools/s18_wind.py --evidence "$wind/trajectory.json"
-rtk proxy env PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 \
+env PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 \
   python tests/check_s18_wind.py --evidence "$wind/trajectory.json" --report "$wind/cad-trajectory-audit.json"
-rtk proxy env XDG_DATA_HOME="$wind/xdg-data" godot --headless --path godot \
+env XDG_DATA_HOME="$wind/xdg-data" godot --headless --path godot \
   --script "$PWD/tests/check_s18_wind.gd"
 ```
 

@@ -6,13 +6,14 @@
 - 顶殿按 `[0,5.970,0]` 拉起环和柱的受光，P20 顶殿及半径 3.40 m 内的上三层踏面、短边和四侧上段踏步是唯一接收件。f123–131 为主峰，f177 从环边开始放散屑。52 粒分别落在北、西、南、东四组踏步，每组 13 粒。羽蛇栏墙不接收这层光，法阵只由自己的镜头开关触发。
 
 ```sh
+numba_cache="$(mktemp -d)"
 dst="$PWD/records/showreel/gate-08-pixelfx-formal/arena-summit"
-rtk proxy env PYTHONDONTWRITEBYTECODE=1 NUMBA_CACHE_DIR=/tmp/ink-linked-fx-numba \
+env PYTHONDONTWRITEBYTECODE=1 NUMBA_CACHE_DIR="$numba_cache" \
   OPENBLAS_NUM_THREADS=1 python tools/build_linked_wonder_responses.py --evidence "$dst"
-rtk proxy env PYTHONDONTWRITEBYTECODE=1 NUMBA_CACHE_DIR=/tmp/ink-linked-fx-numba \
+env PYTHONDONTWRITEBYTECODE=1 NUMBA_CACHE_DIR="$numba_cache" \
   OPENBLAS_NUM_THREADS=1 python tests/check_linked_wonder_responses.py \
   --evidence "$dst" --report "$dst/response-audit.json"
-rtk proxy env XDG_DATA_HOME="$dst/xdg-data" godot --headless --path godot \
+env XDG_DATA_HOME="$dst/xdg-data" godot --headless --path godot \
   --script "$PWD/tests/check_linked_wonder_responses.gd" -- "$PWD/scenes/linked-fx-data"
 ```
 

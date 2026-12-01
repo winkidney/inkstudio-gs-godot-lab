@@ -3,7 +3,7 @@
   "design": "C01-A01",
   "change": "edge-aware surface sampling and reduced mirror grey",
   "concept_sha256": "79995f0f5cc8668c7f1bdf0482d9776f07c83b88864431e5785342374c6f96e9",
-  "blender_master_sha256": "5a38990d4ae25569239b4d7ae764816cb880baf61187f280fdb34094a243185b",
+  "blender_master_sha256": "69d9d400657c3ccc27f4ab63de8100e5013cce4b6035ff86dd7b8bb1cafec6fa",
   "surface_sha256": "e0c913795d1ec2e0329790cc2f22ab37a31c82627bbc947ec681d81a3ba22b6d",
   "surface_rows": 230174,
   "default_pixel_grid": [

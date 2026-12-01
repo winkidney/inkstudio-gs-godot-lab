@@ -18,12 +18,12 @@
 从仓库根目录运行。季节数据用 Node 和 CAD ZIP 重建，风轨迹用 Python 和 NumPy。见[季节表和雪资源](SEASONS-DATA.md)及[风轨迹](../../../../tools/s18_wind.md)。
 
 ```sh
-rtk proxy node tools/export-ply.cjs scenes/rock-sakura-shrine.js godot/assets/s18 --t 0
-rtk proxy godot --headless --path godot --import
-rtk proxy godot --path godot -- --only s18 --still
-rtk proxy godot --path godot --fixed-fps 60 -- --only s18 \
+node tools/export-ply.cjs scenes/rock-sakura-shrine.js godot/assets/s18 --t 0
+godot --headless --path godot --import
+godot --path godot -- --only s18 --still
+godot --path godot --fixed-fps 60 -- --only s18 \
   --showreel "$PWD/tools/showreel-shrine.json" "$PWD/records/s18-take"
-rtk proxy python3 tools/showreel.py bundle records/s18-take --rgb-master
+python3 tools/showreel.py bundle records/s18-take --rgb-master
 ```
 
 附加 `--no-fx` 保留与旧版相同的关闭效果行为。原 `--frames` 不播放四季，仍跑旧落樱。在本轮验收目录 `records/showreel/gate-07-s18-formal/`，可用 `python3 -B tests/check_s18_season_reel.py <目录> --with-video` 重审调色板、两遍录制、首尾、老版逐帧回归和整数放大。硬件为 RTX 4070 SUPER，在实显 900×620 环境下分别使用 `--only s18 --still --bench <path.json>` 与追加 `--no-fx` 跑完整循环。

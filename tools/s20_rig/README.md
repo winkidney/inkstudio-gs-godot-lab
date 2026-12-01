@@ -7,9 +7,10 @@
 在项目根目录运行。需要 Python 3、NumPy、SciPy、Numba。为保证文件可校验，生产构建不使用随机数。
 
 ```sh
-rtk proxy env PYTHONDONTWRITEBYTECODE=1 NUMBA_CACHE_DIR=/tmp/s20-rig-numba \
+numba_cache="$(mktemp -d)"
+env PYTHONDONTWRITEBYTECODE=1 NUMBA_CACHE_DIR="$numba_cache" \
   OPENBLAS_NUM_THREADS=1 python tools/s20_rig/test_s20_rig.py
-rtk proxy env PYTHONDONTWRITEBYTECODE=1 NUMBA_CACHE_DIR=/tmp/s20-rig-numba \
+env PYTHONDONTWRITEBYTECODE=1 NUMBA_CACHE_DIR="$numba_cache" \
   OPENBLAS_NUM_THREADS=1 python tools/s20_rig/export_cage.py --out records/showreel/gate-06-s20-rig
 ```
 

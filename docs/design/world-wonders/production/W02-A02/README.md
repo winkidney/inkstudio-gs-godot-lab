@@ -19,14 +19,14 @@
 CAD 使用 NumPy、Shapely 2.1 和 ezdxf 1.4.3。Blender 与 Godot 工具版本见[本轮验收记录](../../../../../records/showreel/gate-06-s17-formal/acceptance.md)。
 
 ```sh
-rtk proxy python3 -B tools/wonders_cad.py s17
-rtk proxy blender -b --factory-startup --disable-autoexec -noaudio --python-exit-code 7 --python tools/wonders_model.py -- s17
-rtk proxy blender -b --disable-autoexec -noaudio records/world-wonders/final-s17/model/W02-A02/W02-A02.blend --python-exit-code 7 --python tools/wonders_model.py -- s17 --verify
-rtk proxy node tests/check_wonders_sun.cjs records/world-wonders/final-s17/geometry.json
-rtk proxy node tools/export-ply.cjs scenes/kukulcan.js godot/assets/s17 --t 0
-rtk proxy godot --headless --path godot --import
-rtk proxy godot --path godot --fixed-fps 60 -- --showreel "$PWD/tools/showreel-s17.json" "$PWD/records/s17-new-take"
-rtk proxy python3 -B tools/showreel.py bundle "$PWD/records/s17-new-take" --rgb-master
+python3 -B tools/wonders_cad.py s17
+blender -b --factory-startup --disable-autoexec -noaudio --python-exit-code 7 --python tools/wonders_model.py -- s17
+blender -b --disable-autoexec -noaudio records/world-wonders/final-s17/model/W02-A02/W02-A02.blend --python-exit-code 7 --python tools/wonders_model.py -- s17 --verify
+node tests/check_wonders_sun.cjs records/world-wonders/final-s17/geometry.json
+node tools/export-ply.cjs scenes/kukulcan.js godot/assets/s17 --t 0
+godot --headless --path godot --import
+godot --path godot --fixed-fps 60 -- --showreel "$PWD/tools/showreel-s17.json" "$PWD/records/s17-new-take"
+python3 -B tools/showreel.py bundle "$PWD/records/s17-new-take" --rgb-master
 ```
 
 W02-A01 旧版只保留在 Git 和 [记录目录](../../../../../records/showreel/gate-06-s17-formal/archive/)。B 组首次验收的 [独立试验记录](../../../../../records/showreel/gate-05-s17-b-geometry/acceptance-stage1.md) 和证据未覆盖。

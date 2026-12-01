@@ -5,6 +5,12 @@
 并补上 Ink 的像素后处理、雨雪粒子与天气循环、动画、雾与体积光、精灵贴片和骨骼动画。
 默认的 Ink-native 路径也用于逐项移植 Ink 的实时行为和像素规则。GDGS 仍可用 R 切换对照。
 
+## 解压后直接运行
+
+用 Godot **4.7.2**（Forward+）打开 `godot/project.godot`，等待首次导入后运行工程。下载包已经包含导出的素材，不需要 Node.js 或重新导出。共有 21 个场景，按 ←/→ 切换，左键拖动环绕，按 O 自动运镜。
+
+s11–s13 的实时物理演示只随包提供 **Linux x86-64** 原生库。这份库需要 glibc 2.38 或更新版本，其他平台未提供对应的实时物理包。若需重编原生库或重新导出素材，见下文。原作署名和第三方许可见 [第三方许可](docs/third-party/README.md)。
+
 | 编号 | 场景 | 风格 |
 | --- | --- | --- |
 | s01 | flooded-shrine | 青绿石质遗迹 |
@@ -29,9 +35,11 @@
 | s20 | kiln-guardian-dragon | 岩窑、露出的炭床与守炉龙 |
 | s21 | moon-weaver-spider | 月石织蛛、八足落点与三根丝弦 |
 
-## 运行
+## 从源码重新导出
 
-完整场景集使用 Godot 4.7.2 Forward+、Node.js ≥18 和支持 C++20 的 Linux x86-64 构建环境。
+重新导出需要 Node.js ≥18 和 `tools/bootstrap.sh` 拉取的固定版本依赖。只有重编 Linux x86-64 原生库时才需要支持 C++20 的工具链。
+
+在项目根目录运行：
 
 ```sh
 tools/bootstrap.sh                          # 克隆固定版本的 Ink Studio / GDGS 到 vendor/
@@ -86,7 +94,11 @@ python3 -I tools/compare.py "$run/godot" "$run/compare" --view-refs "$run/ink" -
 godot --disable-vsync --path godot -- --bench "$run/bench.json"
 ```
 
-Ink 示例和移植算法保留原署名。[Ink Studio MIT 许可证](docs/third-party/ink-studio-LICENSE.txt)
+## 署名和许可证
+
+Ink Studio 的示例和移植算法保留原署名。Ink Studio、GDGS 和 PixelFX 的来源与许可见 [第三方许可清单](docs/third-party/README.md)。
+
+本项目自身的许可证待补充。本包未附项目自身的 `LICENSE`。
 
 s14 保留三项庭院特效，并接入固定版本的全量 PixelFX 目录。原始效果层对拍与 Ink 庭院的调色、深度和播放验收分开记录。[PixelFX 来源与校验清单](docs/third-party/pixelfx-godot-catalog.json)
 

@@ -19,13 +19,14 @@
 2. 运行下列命令生成数据包、导出并复核。需要 NumPy、Numba、SciPy、Pillow 和 Node。首次用图形 Godot 导入新资源。
 
 ```sh
+numba_cache="$(mktemp -d)"
 rig=records/showreel/gate-06-s20-rig/builder-compat
 out=records/showreel/gate-06-s20
-rtk proxy env NUMBA_CACHE_DIR=/tmp/ink-s20-numba OPENBLAS_NUM_THREADS=1 \
+env NUMBA_CACHE_DIR="$numba_cache" OPENBLAS_NUM_THREADS=1 \
   python3 tools/build_kiln_performance.py --poses "$rig/poses.f32" --pose-manifest "$rig/poses.json" \
   --out scenes/legendary-data/s20/performance --proof "$out/geometry.json"
-rtk proxy node tools/export-ply.cjs scenes/kiln-guardian-dragon.js godot/assets/s20 --t 0
-rtk proxy python3 -B tests/check_kiln_performance.py
+node tools/export-ply.cjs scenes/kiln-guardian-dragon.js godot/assets/s20 --t 0
+python3 -B tests/check_kiln_performance.py
 ```
 
 3. 使用 Godot 跑 `--fixed-fps 60 -- --only s20 --showreel <绝对路径>/tools/showreel-kiln.json <空输出目录>`；用 `tools/showreel.py bundle <输出目录> --rgb-master` 输出 1080p60。在相同引擎和 GPU 上执行两次，用 `tools/showreel.py compare` 对比帧哈希。
