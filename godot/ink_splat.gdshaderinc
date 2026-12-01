@@ -9,6 +9,9 @@
 #ifdef INK_KILN_PERFORMANCE
 #include "res://legendary/kiln_motion.gdshaderinc"
 #endif
+#ifdef INK_SPIDER_HARP
+#include "res://legendary/spider_harp_deform.gdshaderinc"
+#endif
 #ifdef INK_SHRINE_SEASONS
 #include "res://shrine/season_color.gdshaderinc"
 #endif
@@ -79,6 +82,8 @@ void vertex() {
 		vec3 respire = legendary_position(p, tag) - p;
 		if (kiln_rig_active) kiln_deform(kiln_row, p, cov);
 		p += respire * kiln_rest_breath;
+#elif defined(INK_SPIDER_HARP)
+		if (spider_frame < 0.0) p = legendary_position(p, tag);
 #else
 		p = legendary_position(p, tag);
 #endif
@@ -87,6 +92,9 @@ void vertex() {
 		COLOR.rgb = kiln_fire_colour(kiln_row, COLOR.rgb);
 #endif
 	}
+#ifdef INK_SPIDER_HARP
+	ink_spider_harp(int(INSTANCE_CUSTOM.x + 0.5) - 1, spider_frame, p, cov, COLOR.rgb);
+#endif
 	float coverage_flags = floor(INSTANCE_CUSTOM.w / 1000.0);
 	v_glass = mod(coverage_flags, 2.0);
 	v_continuous = mod(floor(coverage_flags / 2.0), 2.0);

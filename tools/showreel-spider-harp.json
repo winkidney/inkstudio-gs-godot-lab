@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "fps": 60,
+  "grid": [
+    480,
+    270
+  ],
+  "shots": [
+    {
+      "id": "s21-harp-of-dew",
+      "scene": "s21",
+      "seed": 2101,
+      "frames": 324,
+      "camera": [
+        {
+          "frame": 0,
+          "yaw": -4,
+          "pitch": -1,
+          "zoom": 1.14,
+          "pan": [
+            0,
+            -0.24,
+            0
+          ]
+        },
+        {
+          "frame": 60,
+          "yaw": -7,
+          "pitch": -3,
+          "zoom": 1.1,
+          "pan": [
+            0,
+            -0.24,
+            0
+          ]
+        },
+        {
+          "frame": 125,
+          "yaw": -7,
+          "pitch": -3,
+          "zoom": 1.1,
+          "pan": [
+            0,
+            -0.24,
+            0
+          ]
+        },
+        {
+          "frame": 180,
+          "yaw": 1,
+          "pitch": -1,
+          "zoom": 1.12,
+          "pan": [
+            0,
+            -0.21,
+            0
+          ]
+        },
+        {
+          "frame": 238,
+          "yaw": 1,
+          "pitch": -1,
+          "zoom": 1.12,
+          "pan": [
+            0,
+            -0.21,
+            0
+          ]
+        },
+        {
+          "frame": 323,
+          "yaw": -4,
+          "pitch": -1,
+          "zoom": 1.14,
+          "pan": [
+            0,
+            -0.24,
+            0
+          ]
+        }
+      ],
+      "events": [
+        {
+          "frame": 72,
+          "kind": "sound",
+          "effect": "pickups/collect-burst",
+          "phase": "hit",
+          "gain_db": -13
+        },
+        {
+          "frame": 196,
+          "kind": "sound",
+          "effect": "impacts/hit-spark",
+          "phase": "hit",
+          "gain_db": -17
+        }
+      ],
+      "performance": "spider_harp",
+      "clock": {
+        "start": 0,
+        "rate": 0
+      },
+      "fx_clock": {
+        "start": 0,
+        "rate": 1
+      }
+    }
+  ]
+}

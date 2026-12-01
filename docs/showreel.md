@@ -48,5 +48,6 @@ python3 -I -B tools/showreel.py compare "$take_a" "$take_b" "$report_json"
 | 镜头 | 演出名 | 独立时间轴 |
 | --- | --- | --- |
 | s16 拱影扫过、火把接力 | `arena_daynight` | [斗兽场日夜](../tools/showreel-arena-daynight.json) |
+| s21 拨弦、露珠和萤火撞网 | `spider_harp` | [织月蛛](../tools/showreel-spider-harp.json) |
 
 斗兽场四个点火短音效在 f148、f170、f192、f214 依次触发，无持续燃烧音。素材来自 [工程音效清单](../godot/audio/showreel/manifest.json)，可用 `python3 -I -B tools/torch_sfx.py <已创建的输出目录>` 复建。

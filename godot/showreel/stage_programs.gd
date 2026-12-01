@@ -4,6 +4,9 @@ extends RefCounted
 const PROFILES := {
 	"arena_daynight": {"scene": "s16", "id": "rome-colosseum", "frames": 348,
 		"script": "res://wonders/arena_daynight_performance.gd"},
+	"spider_harp": {"scene": "s21", "id": "moon-weaver-spider", "frames": 324,
+		"script": "res://legendary/spider_harp_performance.gd",
+		"solid_shader": "res://legendary/spider_harp_splat.gdshader"},
 }
 
 
