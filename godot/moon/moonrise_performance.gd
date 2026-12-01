@@ -1,7 +1,7 @@
 extends RefCounted
 ## Director-only moonrise. The original C01 / fireworks renders never call this.
 
-const FRAMES := 432
+const FRAMES := 480
 const STRIDE := 20
 const NATIVE_ROWS := 223064
 const MOON_FIRST := 222374
@@ -10,21 +10,27 @@ const AMBER_RANGES := [Vector2i(110636, 428), Vector2i(221726, 648)]
 const WEST_CASE := Vector2i(111064, 520)
 const PAW_RANGES := [Vector2i(3900, 780), Vector2i(6240, 780)]
 const ORIGINAL_MOON := Vector3(5.287737, 3.593971, -3.642615)
-const MOON_END := Vector3(4.31304, 6.12, -3.12652)
+const MOON_START := Vector3(-7.81018966, 1.30, -9.02543076)
+const MOON_END := Vector3(-8.42926477, 2.95, -8.63858970)
 const MOON_RADIUS := 0.91
 const EAST := Vector3(3.113107, 2.661, -1.328214)
 const WEST := Vector3(-1.685, 2.585, -0.635)
 const WEST_BRANCH := Vector3(-1.292626, 3.040224, -0.624732)
 const MORTAR_AT := Vector3(1.623, 1.057, 0.817)
 const FLIGHT_A := MORTAR_AT + Vector3(0.096, 0.239, 0.016)
-const FLIGHT_B := Vector3(2.70, 4.27, 1.82)
-const FLIGHT_C := Vector3(6.45, 7.05, 1.30)
+const FLIGHT_B := Vector3(2.86, 5.26, 2.16)
+const FLIGHT_C := Vector3(MOON_END.x * .51, 6.25, MOON_END.z * .55)
 const TRAIL_ROWS := 23
-const FIRST_DOT := 164
-const HIT := 270
+const FIRST_DOT := 208
+const HIT := 328
+const PETAL_START := [12, 4]
+const PETAL_HITS := [108, 116]
+const PETAL_AT := [Vector3(1.97,.65,-.25), Vector3(-3.088,.65,-.089)]
+const PETAL_WIND := [Vector3(.23,0,.125), Vector3(-.88,0,.26)]
 const SCALE_WEST := 0.78
 const SPHERE_SHADER := preload("res://moon/moonrise_splat.gdshader")
 const PROP_SHADER := preload("res://moon/moonrise_prop.gdshader")
+const Hall := preload("res://moon/moon_hall.gd")
 
 var _stage: SubViewport
 var _cam: Camera3D
@@ -48,6 +54,9 @@ var _pestle_mirror: MeshInstance3D
 var _halo: MeshInstance3D
 var _trail: MultiMesh
 var _trail_values := PackedFloat32Array()
+var _hall := Hall.new()
+var _petals: Array[MeshInstance3D] = []
+var _petal_waves := PackedVector4Array()
 var _last := -1
 var _active := false
 var _director_mirror := false
@@ -86,6 +95,11 @@ func configure(app: Node) -> bool:
 	if support[0] != "island" or absf(float(support[1]) - MORTAR_AT.y) > 0.008:
 		push_error("Moonrise mortar has lost its actual C01 island support")
 		return false
+	for at: Vector3 in PETAL_AT:
+		var wet: Array = _court.receiver(at.x, at.z)
+		if wet[0] != "water" or not is_equal_approx(float(wet[1]), at.y):
+			push_error("Moonrise petal no longer lands on the verified pool surface")
+			return false
 
 	# Remove only the old disk suffix and two east diffuser runs. Upload the
 	# original full scene once, never on a per-frame path. Its mirror still
@@ -109,8 +123,13 @@ func configure(app: Node) -> bool:
 	_make_lamps()
 	_make_mortar_and_pestle()
 	_make_stars()
+	_make_petals()
 	_water.set_moonrise_sources(true)
 	_active = true
+	if not _hall.configure(_base, _stage, _pool, _water, _cam):
+		push_error("Moonrise hall requires the verified C01 window, surface and wet data")
+		clear()
+		return false
 	tick(0)
 	return true
 
@@ -354,17 +373,53 @@ func _make_stars() -> void:
 
 
 static func moon_position(f: int) -> Vector3:
-	var y := lerpf(0.32, MOON_END.y, smoothstep(0.0, 70.0, float(f)))
-	# Before it clears the rocks it sits physically behind the rim. It then
-	# tracks inward along the viewing ray's horizontal component to the sole
-	# verified wet reflection patch. This is not an unprojected screen offset.
-	var depth := 1.90 * (1.0 - smoothstep(3.52, 5.86, y))
-	return Vector3(MOON_END.x + 0.4539905 * depth, y, MOON_END.z - 0.8910065 * depth)
+	# Actual background geometry climbs from behind the eaves. Its position
+	# also drives the three occluded moonlight directions in the receiver atlas.
+	return MOON_START.lerp(MOON_END, smoothstep(0.0, float(Hall.RISE_END), float(f)))
 
 
 static func trail_position(u: float) -> Vector3:
 	var q := 1.0 - u
 	return FLIGHT_A*q*q*q + FLIGHT_B*3.0*q*q*u + FLIGHT_C*3.0*q*u*u + MOON_END*u*u*u
+
+
+static func trail_guard(u: float) -> float:
+	# Narrow the stars at the two verified canopy gaps; keep both the centreline
+	# and the real tangent radius plus transverse motion clear of the old crown.
+	var low := 1.0 - .63*smoothstep(.148,.194,u)*(1.0-smoothstep(.265,.315,u))
+	var high := 1.0 - .83*smoothstep(.247,.304,u)*(1.0-smoothstep(.385,.437,u))
+	return minf(low,high)
+
+
+static func petal_position(i: int, f: int, gravity := 1.62) -> Vector3:
+	var duration := float(PETAL_HITS[i] - PETAL_START[i]) / 60.0
+	var remaining := float(PETAL_HITS[i] - f) / 60.0
+	var height := .5 * gravity * (duration * duration - pow(duration - remaining, 2.0))
+	return PETAL_AT[i] - PETAL_WIND[i] * remaining + Vector3.UP * height
+
+
+func _make_petals() -> void:
+	var body := SphereMesh.new()
+	body.radius = .06
+	body.height = .068
+	body.radial_segments = 5
+	body.rings = 2
+	var pigment := _prop_material(0xe8e4ca, true)
+	for i in PETAL_AT.size():
+		_petals.append(_prop(body, pigment))
+	_petal_waves.resize(PETAL_AT.size())
+
+
+func _animate_petals(f: int) -> void:
+	for i in _petals.size():
+		var at: Vector3 = PETAL_AT[i]
+		var age := float(f-int(PETAL_HITS[i])) / 60.0
+		var p := _petals[i]
+		p.visible = f >= int(PETAL_START[i]) and age < 0.0
+		if p.visible:
+			p.position = petal_position(i, f, float(_court.recipe["gravity"]))
+			p.rotation.y = f * .09
+		_petal_waves[i] = Vector4(at.x, at.z, age, 3.15 if age >= 0.0 and age < 3.0 else 0.0)
 
 
 func _animate_moon(f: int) -> void:
@@ -389,8 +444,8 @@ func _animate_moon(f: int) -> void:
 
 
 func _animate_lanterns(f: int) -> void:
-	var west := smoothstep(31.0, 34.0, float(f))
-	var east := smoothstep(51.0, 54.0, float(f))
+	var west := smoothstep(51.0, 59.0, float(f))
+	var east := smoothstep(91.0, 99.0, float(f))
 	for m in _west_mats:
 		m.set_shader_parameter("moonrise_lamp_mix", west)
 	for m in _east_mats:
@@ -415,6 +470,7 @@ func _push_pose(rows: PackedVector4Array) -> void:
 
 
 func _animate_rabbit(f: int) -> void:
+	f = maxi(0, f - 44)
 	var live := smoothstep(70.0, 88.0, float(f)) * (1.0 - smoothstep(157.0, 174.0, float(f)))
 	var press := 1.0 if f > 158 else 0.5 + 0.5 * cos((float(f) - 120.0) * TAU / 24.0)
 	var angle := lerpf(0.67, 0.43, live)
@@ -455,9 +511,10 @@ func _animate_flight(f: int) -> void:
 		var n := Vector3.UP.cross(t).normalized()
 		var k := t.cross(n).normalized()
 		var plume := smoothstep(0.0, 0.125, u)
-		p += (n * sin(i*2.04 + u*8.0) * .067 + k * cos(i*2.3) * .062) * plume
+		var guard := trail_guard(u)
+		p += (n * sin(i*2.04 + u*8.0) * .067 + k * cos(i*2.3) * .062) * plume * guard
 		var release := lerpf(0.32, 1.0, plume)
-		var radius := (0.170 if i % 4 == 0 else 0.126) * (1.0 - float(i) / 50.0) * release
+		var radius := (0.170 if i % 4 == 0 else 0.126) * (1.0 - float(i) / 50.0) * release * guard
 		var x := n * radius
 		var y := k * radius
 		var z := t * radius * (1.85 if i % 4 == 0 else 1.40)
@@ -512,7 +569,9 @@ func _sync_mirror(f: int) -> void:
 		# In stationary interactive playback a fresh capture every two 60 Hz
 		# local ticks is enough. Never reuse one on a camera/zoom/grid change,
 		# a seek, an ignition/arrival, or when writing the director frames.
-		var cue := (f >= 31 and f <= 35) or (f >= 51 and f <= 55) or (f >= HIT - 1 and f <= HIT + 7)
+		var cue := (f >= 51 and f <= 59) or (f >= 91 and f <= 99) or (f >= HIT - 1 and f <= HIT + 7)
+		for start: int in Hall.FIRST_LAMPS:
+			cue = cue or (f >= start and f < start + 9)
 		if not moved and _mirror_tick >= 0 and f >= _mirror_tick and (f >> 1) == (_mirror_tick >> 1) and not (cue and _mirror_tick != f):
 			return
 		_pool.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -536,6 +595,7 @@ func tick(frame: int) -> void:
 	if f == _last:
 		if _halo.visible:
 			_animate_moon(f)
+		_hall.sync_camera()
 		_sync_mirror(f)
 		return
 	_last = f
@@ -543,6 +603,8 @@ func tick(frame: int) -> void:
 	_animate_lanterns(f)
 	_animate_rabbit(f)
 	_animate_flight(f)
+	_animate_petals(f)
+	_hall.seek(f, _petal_waves)
 	_sync_mirror(f)
 
 
@@ -550,6 +612,7 @@ func clear() -> void:
 	if not _active:
 		return
 	_active = false
+	_hall.clear()
 	_water.set_moonrise_sources(false)
 	if is_instance_valid(_base):
 		_base.multimesh.buffer = _base_rest
@@ -562,5 +625,9 @@ func clear() -> void:
 			n.hide()
 			n.queue_free()
 	_owned.clear()
+	_petals.clear()
+	_petal_waves.clear()
+	_last = -1
+	_moon_world = Vector3.INF
 	_base_rest.clear()
 	_skin_rest.clear()

@@ -15,6 +15,9 @@
 #ifdef INK_SHRINE_SEASONS
 #include "res://shrine/season_color.gdshaderinc"
 #endif
+#ifdef INK_MOON_HALL
+#include "res://moon/hall_color.gdshaderinc"
+#endif
 #ifdef INK_SHRINE_SNOW
 uniform float shrine_snow_fill = 0.0;
 #endif
@@ -220,6 +223,9 @@ void vertex() {
 		clip.xy += off / (VIEWPORT_SIZE * 0.5) * clip.w;
 		POSITION = clip;
 		v_q = q;
+#ifdef INK_MOON_HALL
+		COLOR.rgb = ink_moon_hall_albedo(p, COLOR.rgb, INSTANCE_ID);
+#endif
 	}
 }
 

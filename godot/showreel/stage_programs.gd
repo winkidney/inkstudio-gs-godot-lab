@@ -2,7 +2,7 @@ extends RefCounted
 ## Explicit stage selections. Standalone scenes retain their original behavior.
 
 const PROFILES := {
-	"moonrise": {"scene": "s15", "id": "moon-court", "frames": 432,
+	"moonrise": {"scene": "s15", "id": "moon-court", "frames": 480,
 		"script": "res://moon/moonrise_performance.gd"},
 	"arena_daynight": {"scene": "s16", "id": "rome-colosseum", "frames": 348,
 		"script": "res://wonders/arena_daynight_performance.gd"},

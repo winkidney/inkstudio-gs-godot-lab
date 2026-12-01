@@ -14,6 +14,7 @@ uniform float scene_clock;
 uniform float moonrise_moon_fresnel = 0.92;
 uniform float moonrise_lamp_fresnel = 0.88;
 uniform vec4 moonrise_optical_regions[3];
+#include "res://moon/hall_water.gdshaderinc"
 #endif
 
 void vertex() { POSITION = vec4(VERTEX.xy, 1.0, 1.0); }
@@ -81,6 +82,10 @@ void surface_bounce(vec3 p, vec3 ray, vec4 column, vec4 coat, vec4 capture, vec2
 	vec3 shift = view_axes * vec3(wave.x, 0.0, wave.y);
 	vec2 src = uv + vec2(shift.x, -shift.y) * capture.y * pixel;
 	#ifdef INK_MOONRISE_WATER
+	if (slot == 0) {
+		src += hall_ripple_texels(p, view_axes) * pixel;
+		incoming += available * hall_water_spill(p);
+	}
 	// Projected emitter bounds include their maximum source billboard radius.
 	// Pad for the cross filter. Outside them even edge taps use standard water.
 	if (slot == 0 && moonrise_light_near(src, pixel * (capture.z + 1.0))) {

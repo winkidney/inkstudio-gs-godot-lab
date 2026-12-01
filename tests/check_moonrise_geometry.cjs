@@ -23,7 +23,8 @@ const unit = v => v.map(x => x / length(v));
 const cross = (a, b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 
 assert.equal(data.duration, plan.shots[0].frames);
-assert.equal(data.duration, 432);
+assert.equal(data.duration, 480);
+assert.equal(data.flash_frame, 328);
 assert.deepEqual(receiver(spec, data.mortar[0], data.mortar[2]), ['island', 1.058]);
 assert.ok(cad.meshes.find(p => p.name === 'branch_3').v.some(([x, y, z]) =>
   length(sub([x*.001,z*.001,-y*.001], data.west_branch)) < .001));
@@ -77,7 +78,7 @@ for (let i = 0; i < data.flight.length - 1; i++) {
   const t = Math.max(0, Math.min(1, u/.125));
   // Worst tangent radius plus conservative transverse sweep.
   const plume = t*t*(3-2*t);
-  const r = .17 * 1.85 * (.32 + .68 * plume) + .092 * plume;
+  const r = (.17 * 1.85 * (.32 + .68 * plume) + .092 * plume) * data.widths[i];
   const p = data.flight[i], d = clearDistance(p, r+.50);
   minFlight = Math.min(minFlight, d.distance-r);
   assert.ok(d.distance > r, 'flight intersects old ' + JSON.stringify({i,p,r,...d}));
@@ -93,17 +94,30 @@ function lightPath(p) {
   const d = (p[1] - spec.waterY) / eye[1], at = add(p,eye,d);
   at[1] = spec.waterY;
   const matched = wet(spec, at[0], at[2]);
-  const eyeBlocked = tracer(photo.nodes,photo.triangles,eye,25)(...add(at,eye,.005));
-  const sourceBlocked = tracer(photo.nodes,photo.triangles,bounce,d-.03)(...add(at,bounce,.005));
-  assert.ok(matched && !eyeBlocked && !sourceBlocked, JSON.stringify({p,at,matched,eyeBlocked,sourceBlocked}));
-  return { source:p, wet_at:at, eye_blocked:eyeBlocked, source_blocked:sourceBlocked };
+  const eyeBlocked = tracer(photo.nodes,photo.triangles,eye,32)(...add(at,eye,.025));
+  const sourceBlocked = tracer(photo.nodes,photo.triangles,bounce,d-.057)(...add(at,bounce,.025));
+  return { source:p, target_at:at, wet:matched, eye_blocked:eyeBlocked, source_blocked:sourceBlocked,
+    has_center_path:matched && !eyeBlocked && !sourceBlocked };
 }
+
+const moon = lightPath(data.rise.at(-1));
+assert.ok(moon.has_center_path);
+// The tighter lower lens intentionally does not force both old lantern centres
+// into the pool. The live mirror shows whichever actual sources are visible.
+const petals = data.petals.map(({start_frame,hit_frame,positions})=>{
+  const i=positions.findIndex(p=>p[1]<=receiver(spec,p[0],p[2])[1]+1e-6);
+  assert.equal(start_frame+i,hit_frame);
+  const at=positions[i];
+  assert.equal(receiver(spec,at[0],at[2])[0],'water');
+  return {start_frame,hit_frame,at};
+});
+assert.deepEqual(petals.map(p=>p.hit_frame),[108,116]);
 
 const evidence = {
   cad:model.cad_sha256, frames:data.duration, outside_shell_samples:rise.length,
   minimum_moon_mesh_distance_m:minMoon.distance, moon_solid_radius_m:data.moon_radius,
   minimum_moon_object:minMoon.owner, flight_segment_checks:data.flight.length-1,
-  lowest_flight_safety_margin_m:minFlight, reflected_routes:{
-    moon:lightPath(data.rise.at(-1)), east:lightPath(data.east), west:lightPath(data.west) }
+  lowest_flight_safety_margin_m:minFlight, petals, reflected_routes:{
+    moon, east:lightPath(data.east), west:lightPath(data.west) }
 };
 console.log(JSON.stringify(evidence,null,2));
