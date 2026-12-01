@@ -57,3 +57,5 @@ python3 -I -B tools/showreel.py compare "$take_a" "$take_b" "$report_json"
 在普通窗口单独运行第二批演出时使用 `--only s21 --performance spider_harp --still`，追加 `--bench <path.json>` 记录至少 900 帧墙钟吞吐。再加 `--no-fx` 可用同机位测底景。导演模式不用 `--performance` 命令行参数，直接从对应时间轴读取选择。
 
 斗兽场四个点火短音效在 f148、f170、f192、f214 依次触发，无持续燃烧音。素材来自 [工程音效清单](../godot/audio/showreel/manifest.json)，可用 `python3 -I -B tools/torch_sfx.py <已创建的输出目录>` 复建。
+
+运行 `python3 -I -B tests/check_torch_audio.py` 可对照火把实际触发帧验证混音偏移和关特效静音。可重复追加 `--take <已打包 RGB 母版的 s16 录制目录>`，直接解码 ALAC 核对成片是否与 PCM 逐样本一致。
