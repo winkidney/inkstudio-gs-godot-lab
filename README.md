@@ -94,11 +94,11 @@ python3 -I tools/compare.py "$run/godot" "$run/compare" --view-refs "$run/ink" -
 godot --disable-vsync --path godot -- --bench "$run/bench.json"
 ```
 
-## 署名和许可证
+## 许可
 
-Ink Studio 的示例和移植算法保留原署名。Ink Studio、GDGS 和 PixelFX 的来源与许可见 [第三方许可清单](docs/third-party/README.md)。
-
-本项目自身的许可证待补充。本包未附项目自身的 `LICENSE`。
+- **项目自有代码**使用 MIT，版权属擦玻璃的阿毛，见 [LICENSE](LICENSE)。
+- **七个自制盆景（s15–s21）的美术**，包括概念图、模型、Blender 文件、CAD、拆件图和导出的像素点数据，采用 CC BY-NC 4.0。署名「擦玻璃的阿毛」，仅限非商业性使用，见 [LICENSE-ART.md](LICENSE-ART.md)。
+- **第三方**不受上述美术许可约束。Ink Studio 的示例和 s01–s14 导出数据保留其 MIT 许可与原署名。GDGS 和 Patch 的 pixelfx 也保留各自的 MIT 许可与署名，见 [第三方许可](docs/third-party/README.md)。
 
 s14 保留三项庭院特效，并接入固定版本的全量 PixelFX 目录。原始效果层对拍与 Ink 庭院的调色、深度和播放验收分开记录。[PixelFX 来源与校验清单](docs/third-party/pixelfx-godot-catalog.json)
 
