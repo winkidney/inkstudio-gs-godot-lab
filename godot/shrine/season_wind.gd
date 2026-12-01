@@ -8,6 +8,7 @@ const HEADER := 14
 const STRIDE := 16
 const START := 45
 const END := 337
+const SUMMER_FIRST := 122
 
 var _node := MultiMeshInstance3D.new()
 var _mesh := MultiMesh.new()
@@ -93,9 +94,11 @@ func tick(time: float, _camera: Camera3D) -> void:
 		if age < 0 or tick_index >= int(_table[d + 1]):
 			continue
 		var count := int(_table[d + 3])
+		var is_leaf := _table[d + 12] > 0.0
+		if not is_leaf and tick_index >= SUMMER_FIRST and _table[d + 4] > 0.0 and age >= count - 1:
+			continue
 		var offset := _xyz_start + 3 * (int(_table[d + 2]) + mini(age, count - 1))
 		var p := _xyz(offset)
-		var is_leaf := _table[d + 12] > 0.0
 		var theta := _table[d + 5] + minf(float(age), float(count - 1)) * _table[d + 6] / HZ
 		var u := Vector3(cos(theta), 0.63 * sin(theta * 0.73), sin(theta)).normalized()
 		var normal := u.cross(Vector3.UP).normalized().rotated(u, theta)

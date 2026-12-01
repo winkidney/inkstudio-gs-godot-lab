@@ -24,6 +24,7 @@ const GREEN = [0x25463c, 0x315746, 0x3c6548, 0x4b754c, 0x638b53, 0x80a360, 0x9eb
 const RED = [0x732c31, 0x8f3030, 0xa73b32, 0xc74734, 0xdd592f, 0xef7045, 0xf68e64];
 const OCHRE = [0x60633e, 0x707145, 0x85804d, 0x9c9455, 0xb2a564, 0xcbbe7c];
 const SNOW = [0x66859e, 0x86a6bc, 0x97acc0, 0xb3c4d8, 0xc8d6e8, 0xd7e2ee];
+const SUMMER_TERRAIN = new Set(['P01', 'P02', 'P03', 'P04', 'P06']);
 
 const sha256 = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const hex = x => '#' + x.toString(16).padStart(6, '0');
@@ -111,8 +112,12 @@ function lightBytes(source, name, height, winter) {
   relight(work, surface, ray.nodes, ray.triangles, spec, 0);
   const rgb = Buffer.alloc(WIDTH * height * 4);
   const stats = { azimuth: spec.azimuth, altitude: spec.altitude, hidden_rows: 0 };
+  const summer = name === 'summer';
+  const sun = summer ? sunVector(spec, 0) : null;
+  const shadow = summer ? tracer(ray.nodes, ray.triangles, sun) : null;
+  if (summer) Object.assign(stats, { terrain_rows: 0, sunlit_terrain_rows: 0 });
   forRows(source, (i, k, part, object) => {
-    const [x, y, z, , ny] = surface.subarray(k, k + 5);
+    const [x, y, z, nx, ny, nz] = surface.subarray(k, k + 6);
     const off = i * 4;
     let lit = unpackLight(work[i * 16 + 7]), visible = 255;
     if (cold && object === 'P12') {
@@ -131,6 +136,19 @@ function lightBytes(source, name, height, winter) {
         const amount = clamp(.65 * (luma - 65) / 143 + .24 * field + .19 + .16 * ny);
         lit = shade(tree ? RED : OCHRE, tree ? amount : clamp(amount * .85 + .13));
       }
+    } else if (summer && SUMMER_TERRAIN.has(object)) {
+      // Summer retains the actual CAD shadows but uses a whiter spectrum on
+      // rock and exposed stone. The original warm sun leaks a rose pigment
+      // into these rows through the shared pink blossom ramp.
+      let direct = Math.max(0, nx * sun[0] + ny * sun[1] + nz * sun[2]);
+      if (direct > 0 && shadow(x + nx * .002, y + ny * .002, z + nz * .002)) direct = 0;
+      const sunlit = Math.sqrt(direct);
+      const luma = .23 * lit[0] + .64 * lit[1] + .13 * lit[2];
+      const bright = luma + 18 * sunlit;
+      lit = [bright - 1 + 4 * sunlit, bright + 1, bright + 10 - 12 * sunlit]
+        .map(c => Math.round(clamp(c, 0, 255)));
+      stats.terrain_rows++;
+      if (direct > 0) stats.sunlit_terrain_rows++;
     } else if (cold && object !== 'P05') {
       const up = clamp(ny);
       lit = [Math.round(lit[0] * (.91 - .08 * up)), Math.round(lit[1] * (.98 - .03 * up)),
@@ -356,5 +374,5 @@ function main() {
   }, null, 2));
 }
 
-module.exports = { generate, loadSeasons, verifySpring };
+module.exports = { generate, loadSeasons, verifySpring, geometryForWinter };
 if (require.main === module) main();

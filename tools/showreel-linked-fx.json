@@ -34,7 +34,7 @@
       "seed": 1701,
       "performance": "summit_cast",
       "frames": 288,
-      "clock": {"start": 45, "rate": 0},
+      "clock": {"start": 90, "rate": 0},
       "camera": [{"frame": 0, "yaw": 4, "pitch": -6, "zoom": 1.08, "pan": [0, 1.56, 0]}],
       "events": [
         {"frame": 32, "kind": "sound", "effect": "arcane/magic-circle-cast", "phase": "full", "gain_db": -4}

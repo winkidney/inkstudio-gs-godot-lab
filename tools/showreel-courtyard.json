@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "fps": 60,
+  "grid": [480, 270],
+  "shots": [
+    {
+      "id": "s14-courtyard-frost",
+      "scene": "s14",
+      "seed": 44,
+      "frames": 236,
+      "camera": [
+        {"frame": 0, "zoom": 0.60, "pan": [0.027, -0.237, 0.121], "hold": 10},
+        {"frame": 30, "zoom": 0.28, "pan": [2.35, -0.12, -0.4]}
+      ],
+      "events": [
+        {"frame": 30, "kind": "frost_nova", "take": 0},
+        {"frame": 30, "kind": "sound", "effect": "ice/frost-nova", "phase": "full", "gain_db": -5}
+      ]
+    }
+  ]
+}

@@ -57,8 +57,8 @@ for (const id of only ? [only] : ['s16','s17']) {
     const sun = model.sun, sky = sun.director_path;
     assert.equal(model.design, 'W02-A02');
     assert.equal(sun.ambient_scale, .72);
-    assert.equal(sky.local_start, '2026-03-20T16:45:00-06:00');
-    assert.equal(sky.hero_minute, 13);
+    assert.equal(sky.local_start, '2026-03-20T16:00:00-06:00');
+    assert.equal(sky.hero_minute, 58);
     assert.deepEqual(sky, proof.director_path);
     const hero = directorSample(sky, sky.hero_minute);
     assert.equal(hero.strength, 1);
@@ -67,11 +67,13 @@ for (const id of only ? [only] : ['s16','s17']) {
     assert.equal(maxDiff(start,p),0, '16:58 director and static hero use the same light');
     assert.ok(sky.angles.every(([a,h],i,samples) =>
       Number.isFinite(a) && Number.isFinite(h) && (i===0 || h < samples[i-1][1])));
-    assert.ok(directorSample(sky,70).strength < 1 && directorSample(sky,70).strength > 0);
-    assert.equal(directorSample(sky,78).strength,0);
+    const lowSun = directorSample(sky, sky.hero_minute + 57);
+    const night = sky.hero_minute + 65;
+    assert.ok(lowSun.strength < 1 && lowSun.strength > 0);
+    assert.equal(directorSample(sky,night).strength,0);
     relight(p,surface,nodes,triangles,sun,0,false);
     const shadow = Float32Array.from(p);
-    relight(p,surface,nodes,triangles,sun,0,true,78);
+    relight(p,surface,nodes,triangles,sun,0,true,night);
     assert.equal(maxDiff(shadow,p),0, 'only approved fill remains below the true horizon');
     log[id].director={local_start:sky.local_start,hero_minute:sky.hero_minute,samples:sky.angles.length,
       hero_direction:hero.direction,stopped_hero_matches:true,subhorizon_has_no_direct_sun:true};

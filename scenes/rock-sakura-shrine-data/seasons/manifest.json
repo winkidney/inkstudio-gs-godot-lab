@@ -14,7 +14,7 @@
     "winter"
   ],
   "colors_file": "colors.rgba.gz",
-  "colors_sha256": "646a5f726765c6599528dd65ca988728e615955d2256be66c7c7d329064c8304",
+  "colors_sha256": "750891f33a593f2e00281e1165de8a438913090f1a6cb01d20950d0f88be8b47",
   "groups_file": "groups.r8.gz",
   "groups_sha256": "6e8be4a5e67e29cd6860a33ab95d51d443a6c7662166104d38dfeb71df0e5b3a",
   "snow_file": "snow.f32.gz",
@@ -36,7 +36,9 @@
       "azimuth": -12,
       "altitude": 70,
       "hidden_rows": 0,
-      "sha256": "ae374fab00fd1ed4f6af0698e49024735bcdf39997b3db7be565bd49e8bcaff0",
+      "terrain_rows": 71193,
+      "sunlit_terrain_rows": 15887,
+      "sha256": "5c5fbdbbca3adcfecded50068a78151f0041f60c7c1afadc920c089a02df7d61",
       "id": 1
     },
     "autumn": {

@@ -6,6 +6,7 @@ const PERIOD := 9.60
 const GUST := 0.75
 const SPRING_RETURN := 9.40
 const WIDTH := 512
+const Snowfall := preload("res://shrine/season_snowfall.gd")
 
 var snow_rows := PackedFloat32Array()
 var _colors: ImageTexture
@@ -15,6 +16,7 @@ var _green := PackedVector3Array()
 var _stage_material: ShaderMaterial
 var _snow: MultiMeshInstance3D
 var _snow_material: ShaderMaterial
+var _snowfall: Snowfall
 var _post: ShaderMaterial
 var _wind: Variant
 var _enabled := true
@@ -64,6 +66,7 @@ func bind(native_rows: Array[MultiMeshInstance3D], snow: Array, viewport: SubVie
 	_snow = snow[0]
 	_snow_material = _snow.material_override as ShaderMaterial
 	_snow.hide()
+	_snowfall = Snowfall.new(viewport, snow_rows)
 	snow_rows.clear()
 	return true
 
@@ -71,6 +74,7 @@ func bind(native_rows: Array[MultiMeshInstance3D], snow: Array, viewport: SubVie
 func clear() -> void:
 	set_enabled(false)
 	_snow.queue_free()
+	_snowfall.clear()
 	_wind.clear()
 
 
@@ -82,6 +86,7 @@ func set_enabled(value: bool) -> void:
 		_post.set_shader_parameter("shrine_summer_palette", false)
 		_snow.hide()
 	_wind.set_enabled(value)
+	_snowfall.set_enabled(value)
 
 
 func keeps_spring_petals() -> bool:
@@ -116,6 +121,10 @@ static func snow_at(t: float) -> float:
 	return smoothstep(5.52, 7.42, t) * (1.0 - smoothstep(8.43, 9.37, t))
 
 
+static func winter_leaf_at(t: float) -> float:
+	return clampf((t - 5.44) / (6.32 - 5.44), 0.0, 1.0)
+
+
 func tick(seconds: float, camera: Camera3D) -> void:
 	if not _enabled:
 		return
@@ -128,7 +137,9 @@ func tick(seconds: float, camera: Camera3D) -> void:
 		var greener := phase.x == 1.0 or (phase.y == 1.0 and phase.z > 0.0)
 		_stage_material.set_shader_parameter("shrine_season_active", active)
 		_stage_material.set_shader_parameter("shrine_phase", phase)
+		_stage_material.set_shader_parameter("shrine_winter_leaf", winter_leaf_at(_time))
 		_post.set_shader_parameter("shrine_summer_palette", greener)
 		_snow.visible = fill > 0.001
 		_snow_material.set_shader_parameter("shrine_snow_fill", fill)
 	_wind.tick(_time, camera)
+	_snowfall.tick(_time)

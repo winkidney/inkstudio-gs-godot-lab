@@ -27,14 +27,15 @@ python3 -I -B tools/showreel.py compare "$take_a" "$take_b" "$report_json"
 
 参考 [示例 JSON](../tools/showreel-sample.json)。每个镜头用 `scene`、与导入场景一致的 `seed` 及整数 `frames` 锁定输入，帧编号从 0 开始。
 
-- `clock.start` 和 `clock.rate` 控制场景相对起相的秒数和倍速。无此字段时按正常速度播放，`rate: 0` 可定住场景。独立触发的特效按录制时钟推进。
+- `clock.start` 和 `clock.rate` 控制场景相对起相的秒数和倍速。无此字段时按正常速度播放，`rate: 0` 可定住场景。s17 的导演日照镜头使用 16:00 起算的真实太阳分钟；例如 58 对应 16:58。联动特效另走从镜头零帧起算的 60 Hz 时钟，所以法阵能独立播放而把日照留在 17:30。
 - `camera` 写相对于原机位的关键帧，`yaw`、`pitch` 用度，`zoom` 大于 1 时拉远，`pan` 是世界坐标的目标偏移。可用 `hold` 指定驻留帧数。同镜头也可改用 `orbit`。它从指定偏航角开始，以 45° 为一站，按 `hold_frames` 和 `move_frames` 走八站。不额外补一帧重复的起点。
 - `events` 按镜头内的帧号顺序编排。此版本的画面事件是现有 s14 的 `frost_nova`，`take` 指定原有效果的种子偏移。`sound` 只接受本项目固定 PixelFX 声音库的 `effect` 和 `phase`，可设 `gain_db`。每个 60 FPS 帧对应 800 个采样，音轨从清单里的触发帧对齐，不录系统声音。
 - 加 `--no-fx` 可关闭旧特效和时间轴事件，仍保留取景时间轴。与历史画面做像素对照时，使用各自原有的 900×620 录制入口，不比较不同宽高比的图片。
 
-## PixelFX 联动
+## 第一批镜头
 
+- [庭院霜爆](../tools/showreel-courtyard.json) 只改变取景，保留原效果与起拍。[主体环绕机位](../tools/showreel-framing-orbits.json) 分别适配庭院和守窑龙各角度的正交高度。
+- [羽蛇日照](../tools/showreel-s17.json)、[守窑龙](../tools/showreel-kiln.json)、[岩樱四季](../tools/showreel-shrine.json) 保持独立可录。
 - [PixelFX 三景联动](../tools/showreel-linked-fx.json) 明确选择 `moon_fireworks`、`arena_lightning` 和 `summit_cast`。不设 `performance` 时仍是旧场景。三景重新导出时一并核对受光表对应的 `native.bin` SHA-256。月宫使用原池面反射，斗兽场和法阵只照明各自有限的接收面。视觉板不播放音轨，由 `events` 统一混入原 OGG。
-- 联动特效另走从镜头零帧起算的 60 Hz 时钟；可用 `fx_clock` 锁定相位。法阵独立播放，场景日照固定在 17:30。
 
 `--only s15 --linked-fx moon_fireworks --still --bench <path.json>` 可在普通 900×620 窗口测持续演出，s16 和 s17 可换成对应的联动名称。加 `--no-fx` 跑对照。s17 关特效时沿用 B 几何的固定 16:58 基准。

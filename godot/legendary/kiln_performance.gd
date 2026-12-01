@@ -11,6 +11,16 @@ const FIRE := [
 	Color("#ffa942"), Color("#ffbc57"), Color("#ffc96b"), Color("#ffd783"), Color("#ffe8a6"),
 ]
 
+# Axial stations in the already verified air/portal passage. The deeper
+# flame contracts before the arch and remains inside the 129-ray core.
+const JET_STATIONS: Array[Vector2] = [
+	Vector2(.032, .038), Vector2(.075, .071), Vector2(.14, .112), Vector2(.21, .158),
+	Vector2(.28, .204), Vector2(.35, .242), Vector2(.42, .277), Vector2(.49, .262),
+	Vector2(.58, .230), Vector2(.665, .143), Vector2(.735, .092), Vector2(.85, .088),
+	Vector2(.96, .092), Vector2(1.09, .078), Vector2(1.24, .082), Vector2(1.50, .066),
+]
+const VENT_WIDTH := [.130, .177, .230, .320, .356, .291, .245, .169, .116, .067, .012]
+
 var stage: MeshInstance3D
 var _splat_mat: ShaderMaterial
 var _meta: Dictionary
@@ -187,74 +197,130 @@ func _ribbon(points: PackedVector3Array, widths: PackedFloat32Array, normal: Vec
 		_face(a, c, d, paint)
 
 
+func _tube(centers: PackedVector3Array, radius: PackedFloat32Array, u: Vector3, v: Vector3,
+		sectors: int, time: float, base: int, phase: float, stagger: float) -> void:
+	# Every cross-section closes in true world space. A curl is a second
+	# volume touching the first, not a strip facing the camera or a soft shell.
+	var rings: Array[PackedVector3Array] = []
+	for j in centers.size():
+		var ring := PackedVector3Array()
+		for i in sectors:
+			var angle := TAU * float(i) / sectors + phase + 0.14 * j
+			var waft := 0.91 + 0.08 * sin(3.0 * angle + j * 0.52 - time * 13.4)
+			var c := cos(angle)
+			var d := sin(angle) * (0.91 + 0.10 * sin(j * 0.55 + phase))
+			ring.append(centers[j] + (u * c + v * d) * radius[j] * waft)
+		rings.append(ring)
+	for j in rings.size() - 1:
+		for i in sectors:
+			var k := (i + 1) % sectors
+			var angle := TAU * float(i) / sectors + phase + 0.14 * j
+			var convection := sin(2.0 * angle + stagger * j - time * 19.0)
+			var fold := cos(3.0 * angle - 0.58 * j + time * 9.2)
+			var tone := base + roundi(1.29 * convection + 0.58 * fold)
+			_face(rings[j][i], rings[j + 1][i], rings[j + 1][k], tone)
+			_face(rings[j][i], rings[j + 1][k], rings[j][k], tone)
+	for i in range(1, sectors - 1):
+		_face(rings[0][0], rings[0][i + 1], rings[0][i], base)
+		_face(rings[-1][0], rings[-1][i], rings[-1][i + 1], maxi(base - 1, 3))
+
+
+static func _jet_radius(distance: float) -> float:
+	for i in range(1, JET_STATIONS.size()):
+		var a := JET_STATIONS[i - 1]
+		var b := JET_STATIONS[i]
+		if distance <= b.x:
+			return lerpf(a.y, b.y, clampf(inverse_lerp(a.x, b.x, distance), 0.0, 1.0))
+	return JET_STATIONS[-1].y
+
+
 func _jet(t: float, power: float) -> void:
 	var side := _axis.cross(Vector3.UP).normalized()
 	var high := side.cross(_axis).normalized()
-	# The core continues to the coals. The wider envelope curls inward
-	# before the brick face so the same cone does not clip through the arch.
-	var end := float(_meta.jet_end) * lerpf(0.16, 1.0, power)
-	var last: PackedFloat32Array = PackedFloat32Array([0.026, 0.035, 0.068, 0.101, 0.098])
-	var rings: Array[PackedVector3Array] = []
-	const SIDES := 14
-	for j in last.size():
-		var ring := PackedVector3Array()
-		for i in SIDES:
-			var az := TAU * i / SIDES + 0.025 * j * sin(38.0 * t)
-			var r := last[j] * lerpf(0.51, 1.0, power) * (0.94 + 0.06 * sin(az * 3.0 + 37.0 * t - j * 0.92))
-			ring.append(_mouth + _axis * lerpf(0.025, end, float(j) / (last.size() - 1.0)) +
-				r * (side * cos(az) + high * sin(az)))
-		rings.append(ring)
-	for j in rings.size() - 1:
-		for i in SIDES:
-			var ni := (i + 1) % SIDES
-			var bright := 6 + ((i + j + floori(t * 39.0)) % 4)
-			_face(rings[j][i], rings[j + 1][i], rings[j + 1][ni], bright)
-			_face(rings[j][i], rings[j + 1][ni], rings[j][ni], bright)
-	if power < 0.25:
+	var end := float(_meta.jet_end) * lerpf(.14, 1.0, pow(power, 0.62))
+	var radial_gain := lerpf(.33, 1.0, pow(power, 0.67))
+	var centers := PackedVector3Array()
+	var profile := PackedFloat32Array()
+	var at := PackedFloat32Array()
+	for item in JET_STATIONS:
+		if item.x < end - .008:
+			at.append(item.x)
+	at.append(end)
+	for j in at.size():
+		var distance := at[j]
+		var limit := _jet_radius(distance) * radial_gain
+		var before_wall := 1.0 - smoothstep(.61, .92, distance)
+		var beat := t * 17.0 - distance * 12.5
+		var walk := limit * 0.106 * before_wall * minf(1.0, distance / .18)
+		var p := _mouth + _axis * distance + walk * (side * cos(beat) + high * sin(beat))
+		var body := lerpf(0.88, 0.73 + 0.08 * sin(beat), before_wall)
+		var tip := 1.0 - 0.72 * smoothstep(end * .89, end, distance)
+		centers.append(p)
+		profile.append(limit * body * tip)
+	_tube(centers, profile, side, high, 14, t, 8, 0.14 * sin(t * 8.0), 0.90)
+
+	if power < .27:
 		return
-	var shell: Array[PackedVector3Array] = []
-	var profile: Array = _fixed_jet.outer_profile_m
-	for j in profile.size():
-		var ring := PackedVector3Array()
-		for i in SIDES:
-			var az := TAU * float(i) / SIDES + 0.26 * sin(27.0 * t - 0.39 * j) + 0.12 * j
-			var wave := 0.80 + 0.12 * sin(az * 3.0 - 33.0 * t + 1.23 * j) + 0.08 * cos(az * 5.0 + 21.0 * t)
-			var r := float(profile[j][1]) * wave * power
-			var p := _mouth + _axis * float(profile[j][0]) + r * (cos(az) * side + sin(az) * high)
-			ring.append(p)
-		shell.append(ring)
-	for j in shell.size() - 1:
-		for i in SIDES:
-			var ni := (i + 1) % SIDES
-			var wave := sin(TAU * float(i) / SIDES * 3.0 + j * 1.52 - 32.0 * t)
-			var tip := j > 2 and wave < -0.32
-			var tone := 5 + roundi(1.8 * wave) + (1 if j < 2 else 0)
-			# Varied end fronts expose small windows onto the brightest core.
-			if not tip or j == 3:
-				_face(shell[j][i], shell[j + 1][i], shell[j + 1][ni], tone)
-			if not tip:
-				_face(shell[j][i], shell[j + 1][ni], shell[j][ni], tone + 1)
+	# Four lobes curl about the same nozzle. Their roots overlap the bright
+	# interior, then spread into shoulders before folding back inside the
+	# original clay portal. Small changes in longitudinal phase carry them on.
+	for i in 4:
+		centers.clear()
+		profile.clear()
+		var start := 0.048 + 0.038 * i
+		var outer_end := minf(end - 0.015, 0.66 + 0.105 * i + 0.023 * sin(t * 15.0 + i))
+		if outer_end <= start:
+			continue
+		for j in 9:
+			var f := float(j) / 8.0
+			var distance := lerpf(start, outer_end, f)
+			var limit := _jet_radius(distance) * radial_gain
+			var bulge := pow(maxf(0.0, sin(PI * f)), 0.62)
+			var angle := TAU * i / 4.0 + t * 2.1 + 2.4 * f + 0.42 * sin(t * 15.0 - f * 8.0 + i)
+			var center := _mouth + _axis * distance + (side * cos(angle) + high * sin(angle)) * limit * (0.28 + 0.48 * bulge)
+			centers.append(center)
+			profile.append(limit * (0.018 + bulge * (0.25 + 0.048 * sin(t * 23.0 - f * 13.0 + i))))
+		_tube(centers, profile, side, high, 8, t, 5 + i % 2, i * 1.12, .55)
 
 
 func _vent(t: float, power: float) -> void:
-	# Split ribbons taper back into the round chimney. They are crossed in
-	# space so the bright crown remains legible from the side and from behind.
-	for i in 9:
-		var a := TAU * float(i) / 9.0
-		var e := Vector3(cos(a), 0.0, sin(a))
-		var side := Vector3(-e.z, 0, e.x)
-		var wobble := 0.84 + 0.16 * sin(t * 29.0 + 4.0 * a)
-		var h := float(_fixed_vent.rise_m) * power * wobble * (1.07 if i < 3 else 0.90)
-		var bend := 0.23 + 0.34 * sin(a * 3.0 + t * 31.0)
-		var p := PackedVector3Array([
-			_flue + 0.035 * e,
-			_flue + 0.075 * e + Vector3.UP * h * 0.17,
-			_flue + 0.18 * e + Vector3.UP * h * 0.44,
-			_flue + 0.39 * e + bend * side + Vector3.UP * h * 0.73,
-			_flue + 0.50 * e + bend * side * 0.85 + Vector3.UP * h,
-		])
-		_ribbon(p, PackedFloat32Array([0.123, 0.245, 0.234, 0.156, 0.0]),
-			e, 6 + (i % 3) if i < 3 else 2 + ((i + floori(t * 21.0)) % 5), power)
+	# The first ring sits inside the real flue. Only open air above the lip
+	# grows outward. A connected, asymmetric body keeps a readable flame
+	# throughout the burst even if one curling lobe is seen end-on.
+	var sway := t * 3.0 + 0.55 * sin(t * 7.0)
+	var steer := Vector3(cos(sway), 0.0, sin(sway))
+	var bank := Vector3(-steer.z, 0.0, steer.x)
+	var height := float(_fixed_vent.rise_m) * power * (0.94 + .06 * sin(t * 14.0))
+	var spread := lerpf(.31, 1.0, pow(power, .60))
+	var centers := PackedVector3Array()
+	var profile := PackedFloat32Array()
+	for j in VENT_WIDTH.size():
+		var f := float(j) / float(VENT_WIDTH.size() - 1)
+		var curl := f * f * (0.21 + 0.16 * sin(t * 10.0 - f * 5.8))
+		# With the head recovering behind the kiln, hot gas bends toward
+		# the open side of the tray. The root and unaltered flue stay put.
+		var draft := Vector3(.52, 0.0, -.33) * smoothstep(.34, .88, f)
+		var shift := draft + steer * curl * .64 + bank * (0.16 * f * f * sin(t * 13.0 + f * 5.0))
+		centers.append(_flue + Vector3.UP * (0.002 + pow(f, 1.13) * height) + shift * power)
+		profile.append(float(VENT_WIDTH[j]) * spread * (0.95 + .05 * sin(f * 11.0 - t * 15.0)))
+	_tube(centers, profile, Vector3.RIGHT, Vector3.BACK, 14, t, 7, .26, .63)
+
+	for i in 3:
+		centers.clear()
+		profile.clear()
+		var arm := sway + TAU * i / 3.0
+		var radial := Vector3(cos(arm), 0.0, sin(arm))
+		var tangent := Vector3(-radial.z, 0.0, radial.x)
+		var after := (.57 + .15 * sin(t * 12.0 + TAU * i / 3.0)) * height
+		for j in 8:
+			var f := float(j) / 7.0
+			var lobe := pow(maxf(0.0, sin(PI * f)), .68)
+			var y := .089 * power + f * after
+			var x := .057 + (0.46 + .045 * sin(t * 9.0 + i)) * f
+			var z := .33 * f * f * sin(t * 9.4 + i * 2.2)
+			centers.append(_flue + Vector3.UP * y + spread * (radial * x + tangent * z))
+			profile.append(spread * (0.009 + (0.187 + 0.018 * i) * lobe))
+		_tube(centers, profile, Vector3.RIGHT, Vector3.BACK, 8, t, 5 + (i % 2), arm, .82)
 
 
 func _inner_hearth(t: float, power: float) -> void:

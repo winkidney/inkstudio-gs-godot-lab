@@ -1816,13 +1816,16 @@ func _bench() -> void:
 			auxiliary_gpu[pass_name] = 0.0
 		for f in 30:
 			await RenderingServer.frame_post_draw
+		var frost_bench: bool = force_fx and style.get("id", "") == "fx-courtyard" and external_fx != null
+		if frost_bench and not suppress_fx:
+			external_fx.trigger_frost_nova(0)
 		if lab_runtime != null:
 			while _scene_time() < 2.0:
 				await RenderingServer.frame_post_draw
 		var gpu := 0.0
 		var cpu := 0.0
 		var window_gpu := 0.0
-		var full_loop: bool = wonder_sun != null or style.get("kilnPerformance", false) == true or live_linked_program != ""
+		var full_loop: bool = wonder_sun != null or style.get("kilnPerformance", false) == true or live_linked_program != "" or frost_bench
 		var cycle_seconds := ShrineSeasons.PERIOD if style.get("shrineSeasons", false) == true else 8.0
 		if live_linked_program != "":
 			cycle_seconds = float(LinkedFxRuntime.FRAMES[live_linked_program]) / 60.0
