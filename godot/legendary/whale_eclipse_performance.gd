@@ -34,6 +34,10 @@ const RETURN: Array[Vector2] = [
 	Vector2(179,0), Vector2(194,.19), Vector2(205,.68), Vector2(216,1),
 	Vector2(229,.50), Vector2(254,0),
 ]
+const SUNWARD_RETURN: Array[Vector2] = [
+	Vector2(216,1), Vector2(248,.59), Vector2(373,.66), Vector2(434,.65),
+	Vector2(455,.53), Vector2(480,0),
+]
 
 static var _splat_variant: Shader
 static var _resolve_variant: Shader
@@ -53,6 +57,7 @@ var _last := -1
 var _app: Node
 var _camera: Camera3D
 var _sky_lens := 0.0
+var _sunward := false
 
 
 static func _programs() -> bool:
@@ -173,6 +178,7 @@ func configure(app: Node) -> bool:
 
 	_app = app
 	_camera = camera
+	_sunward = app._stage_program_name() == "whale_sunward"
 	_sky_lens = tan(deg_to_rad(float(style.camera.fov))*.5)
 	var aperture := _v(options.source)
 	# Use the same registered upper aperture, independent of the fan width.
@@ -391,6 +397,12 @@ func tick(frame: int) -> void:
 		spine.append(Vector4(_spine[i],_rig[k+i],_rig[k+i+7],0.0))
 	var state := phase_at(t)
 	var cloud := _curve(t,CLOUDS)
+	var lit_motes := 0.0
+	if _sunward and t > 216:
+		# Keep the same light point and shadow map after the eclipse. The
+		# lens moves to the illuminated side; the four-shaft mix is unchanged.
+		state.z = _curve(t,SUNWARD_RETURN)
+		lit_motes = smoothstep(216.0, 255.0, float(t)) * state.z
 	for mat: ShaderMaterial in [_native,_map_mat]:
 		_axis_shader(mat,orbit,shift)
 		mat.set_shader_parameter("swim_stations",spine)
@@ -399,6 +411,7 @@ func tick(frame: int) -> void:
 		mat.set_shader_parameter("swim_tail",Vector3(_rig[k+19],_rig[k+20],_rig[k+21]))
 		mat.set_shader_parameter("swim_pec",Vector4(_rig[k+22],_rig[k+23],_rig[k+24],_rig[k+25]))
 	_native.set_shader_parameter("whale_phase",state)
+	_native.set_shader_parameter("whale_sunward_gain",lit_motes)
 	_resolve_mat.set_shader_parameter("whale_phase",state)
 	var mix := Vector2(state.y,cloud*1.12)
 	_resolve_mat.set_shader_parameter("whale_density_mix",mix)
@@ -407,6 +420,7 @@ func tick(frame: int) -> void:
 	_dust_node.show()
 	_dust_mat.set_shader_parameter("dust_frame",t)
 	_dust_mat.set_shader_parameter("dust_band_gain",mix)
+	_dust_mat.set_shader_parameter("dust_sunward",lit_motes)
 	_map_view.render_target_update_mode = (SubViewport.UPDATE_ONCE if _resolve_node.visible or state.z > .001
 		else SubViewport.UPDATE_DISABLED)
 

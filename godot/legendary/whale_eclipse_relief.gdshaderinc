@@ -6,6 +6,7 @@ uniform sampler2D whale_surface : filter_nearest, repeat_disable;
 uniform vec4 whale_contacts[6]; // actual static CAD intersection, xyz and footprint
 uniform vec3 whale_contacts_n[6];
 uniform vec3 whale_phase = vec3(0.0); // shadow, aperture glow, opening light
+uniform float whale_sunward_gain = 0.0;
 
 vec3 whale_tint(vec3 color, vec3 p, int row, int tag, vec3 camera_back, mat3 swim_axes) {
 	if (whale_phase.x + whale_phase.y + whale_phase.z <= 0.001) return color;
@@ -23,6 +24,11 @@ vec3 whale_tint(vec3 color, vec3 p, int row, int tag, vec3 camera_back, mat3 swi
 		float corona = profile * onset * (.94*whale_phase.x + .32*whale_phase.z);
 		color = mix(color, vec3(.99,.77,.46), clamp(corona,0.0,.92));
 		color += vec3(.20,.13,.04) * onset * whale_phase.z;
+		if (whale_sunward_gain > .001) {
+			// Sun-facing volume, not another shaft or a screen-space bloom.
+			float face = smoothstep(.15,.90,lambert);
+			color += (1.0-.42*color)*vec3(.34,.19,.059) * face * onset * whale_sunward_gain;
+		}
 	} else {
 		color *= mix(vec3(1.0),vec3(.82,.85,.91),whale_phase.x);
 		float mark = 0.0;

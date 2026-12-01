@@ -7,6 +7,7 @@ uniform sampler2D dust_scene_depth : hint_depth_texture, filter_nearest, repeat_
 uniform sampler3D dust_field : filter_linear, repeat_disable;
 uniform int dust_frame = 0;
 uniform vec2 dust_band_gain;
+uniform float dust_sunward = 0.0;
 uniform vec3 dust_lo;
 uniform vec3 dust_hi;
 uniform float dust_keep_silhouette;
@@ -39,6 +40,12 @@ void vertex() {
 		if (density>.075) {
 			illuminated=smoothstep(.075,.43,density)*whale_visibility(p,.037);
 		}
+	}
+	if (dust_sunward > .001) {
+		// Direct sunlight on exposed motes after the aperture has passed.
+		// Keep the existing palette blend, ray widths and silhouette mask.
+		float reach = 1.0-smoothstep(9.0,23.0,length(whale_source-p));
+		illuminated=max(illuminated,.68*dust_sunward*reach*whale_visibility(p,.037));
 	}
 }
 

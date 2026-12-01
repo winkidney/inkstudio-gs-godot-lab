@@ -10,6 +10,8 @@ const PROFILES := {
 		"script": "res://wonders/arena_daynight_performance.gd"},
 	"whale_eclipse": {"scene": "s19", "id": "sun-bearing-whale", "frames": 480,
 		"script": "res://legendary/whale_eclipse_performance.gd"},
+	"whale_sunward": {"scene": "s19", "id": "sun-bearing-whale", "frames": 480,
+		"script": "res://legendary/whale_eclipse_performance.gd"},
 	"spider_harp": {"scene": "s21", "id": "moon-weaver-spider", "frames": 324,
 		"script": "res://legendary/spider_harp_performance.gd",
 		"solid_shader": "res://legendary/spider_harp_splat.gdshader"},
