@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "design": "W02-A02",
+  "approved_trial_geometry_sha256": "dabdc13a43f22d69dcd0890ee9323780fa730193e107ae0800dd9d6ded95fab6",
+  "plan_axis_trim_px": [493, 1071],
+  "riser_toes_and_crests_px": [[508, 517], [529, 536], [553, 562], [575, 583], [596, 605], [618, 625], [640, 649], [661, 671], [686, 695]],
+  "section_landings_px": [358, 332, 307, 281, 253, 227, 200, 172, 144, 117],
+  "stair_ends_px": [455, 695],
+  "cheek_edges_px": [379, 391, 473, 487],
+  "base_reference_site_m": 55.5,
+  "roof_platform_site_m": 24.0,
+  "sanctuary_height_site_m": 6.0,
+  "base_reference_model_m": 10.0,
+  "vertical_cheek_depth_model_m": 0.475,
+  "cheek_lip_lift_model_m": 0.147,
+  "cheek_toe_extension_model_m": 0.018,
+  "north_axis_true_deg": 21.716666666666665,
+  "ambient_scale": 0.72,
+  "director_clock": {
+    "start": "16:45",
+    "end": "18:05",
+    "full_sun_altitude_deg": 4.0
+  },
+  "regression_sun": {
+    "local_date": "2026-03-20",
+    "time_zone": "UTC-06:00",
+    "latitude_deg": 20.6829,
+    "longitude_deg": -88.5686,
+    "start": {"local": "16:58", "true_azimuth_deg": 264.389683333474, "altitude_deg": 14.894366150994367},
+    "mid": {"local": "17:16", "true_azimuth_deg": 266.0644504214865, "altitude_deg": 10.700035583007873}
+  },
+  "sources": {
+    "riser_plan_and_section": "https://figures.academia-assets.com/37509956/figure_025.jpg",
+    "site_dimensions": "https://isprs-archives.copernicus.org/articles/XLVIII-M-9-2025/1303/2025/",
+    "north_axis": "https://scielo.org.mx/pdf/ecm/v41/v41a2.pdf#page=5",
+    "solar_position": "https://gml.noaa.gov/grad/solcalc/calcdetails.html"
+  },
+  "limits": [
+    "Marquina plate 261 read from the published scan, about ±3 pixels per line centre. Site lengths used for normalization, not survey-grade meshing.",
+    "Vertical exterior cheek and constant moulding section are approved study approximations. Four quadrants are mirrored, with the original 45 steps per flight.",
+    "The two-endpoint regression bracket preserves the 240-tick periodic scene-browser path. The director uses the complete computed solar path and rolls off direct sunlight only within the last 4 degrees of elevation."
+  ]
+}

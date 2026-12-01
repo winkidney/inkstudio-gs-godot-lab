@@ -8,9 +8,21 @@ const EPS = .002, LIMIT = 40;
 function sunVector(spec, tick) {
   const part = ((tick % spec.period) + spec.period) % spec.period;
   const t = .5 * (1 - Math.cos(TAU * part / spec.period));
-  const a = (spec.azimuth + spec.azimuth_sweep * t) * D2R;
-  const h = (spec.altitude + spec.altitude_sweep * t) * D2R;
+  return vector(spec.azimuth + spec.azimuth_sweep * t, spec.altitude + spec.altitude_sweep * t);
+}
+
+function vector(azimuth, altitude) {
+  const a = azimuth * D2R, h = altitude * D2R;
   return [Math.sin(a) * Math.cos(h), Math.sin(h), Math.cos(a) * Math.cos(h)];
+}
+
+function directorSample(path, minutes) {
+  const at = Math.max(0, Math.min(path.angles.length - 1, minutes / path.step_minutes));
+  const k = Math.floor(at), f = at - k;
+  const [a,h] = path.angles[k], [b,j] = path.angles[Math.min(k + 1, path.angles.length - 1)];
+  const height = h + (j - h) * f;
+  const light = Math.max(0, Math.min(1, height / path.full_sun_altitude_deg));
+  return {direction: vector(a + (b - a) * f, height), strength: light * light * (3 - 2 * light)};
 }
 
 function tracer(nodes, triangles, dir, limit = LIMIT) {
@@ -53,21 +65,26 @@ function tracer(nodes, triangles, dir, limit = LIMIT) {
   };
 }
 
-function relight(data, rows, nodes, triangles, spec, tick, sunOn = true) {
-  const s = sunVector(spec, tick);
-  const hits = tracer(nodes, triangles, s);
+function relight(data, rows, nodes, triangles, spec, tick, sunOn = true, directorMinutes = -1) {
+  const sample = spec.director_path && directorMinutes >= 0
+    ? directorSample(spec.director_path, directorMinutes)
+    : {direction: sunVector(spec, tick), strength: 1};
+  const {direction: s, strength} = sample;
+  const fill = spec.ambient_scale ?? 1;
+  const hits = sunOn && strength > 0 ? tracer(nodes, triangles, s) : null;
   for (let i = 0, o = 0; i < rows.length; i += 14, o += 16) {
     const x = rows[i], y = rows[i + 1], z = rows[i + 2];
     const nx = rows[i + 3], ny = rows[i + 4], nz = rows[i + 5];
     const sky = Math.max(0, ny);
     let lambert = Math.max(0, nx * s[0] + ny * s[1] + nz * s[2]);
-    if (!sunOn || (lambert && hits(x + nx * EPS, y + ny * EPS, z + nz * EPS))) lambert = 0;
+    if (!hits || (lambert && hits(x + nx * EPS, y + ny * EPS, z + nz * EPS))) lambert = 0;
+    lambert *= strength;
     const b = rows[i + 12] >>> 0;
-    const r = Math.min(255, Math.round((b & 255) * (.49 + .13 * sky + .91 * lambert)));
-    const g = Math.min(255, Math.round((b >>> 8 & 255) * (.47 + .13 * sky + .72 * lambert)));
-    const k = Math.min(255, Math.round((b >>> 16 & 255) * (.56 + .13 * sky + .50 * lambert)));
+    const r = Math.min(255, Math.round((b & 255) * ((.49 + .13 * sky) * fill + .91 * lambert)));
+    const g = Math.min(255, Math.round((b >>> 8 & 255) * ((.47 + .13 * sky) * fill + .72 * lambert)));
+    const k = Math.min(255, Math.round((b >>> 16 & 255) * ((.56 + .13 * sky) * fill + .50 * lambert)));
     data[o + 7] = r + 256 * g + 65536 * k;
   }
 }
 
-module.exports = { sunVector, tracer, relight, EPS };
+module.exports = { sunVector, directorSample, tracer, relight, EPS };

@@ -18,15 +18,21 @@ sys.dont_write_bytecode = True
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 from moon_surface import rectangular_samples, triangular_samples
+from kukulcan_solar import director_path
 
 RECEIVER_STANDOFF=.002
 PERIOD=240
 TWO_PI=2*math.pi
+DESIGNS={'s16':'W01-A01','s17':'W02-A02'}
+SURVEY=ROOT/'docs/design/world-wonders/production/W02-A02/survey-profile.json'
+
+
+def record_root(scene):
+    return ROOT/'records/world-wonders'/('final-s17' if scene=='s17' else '')
 
 
 def load_cad(scene):
-    design={'s16':'W01-A01','s17':'W02-A01'}[scene]
-    return read_audited_cad(ROOT/'records/world-wonders/cad'/design)
+    return read_audited_cad(record_root(scene)/'cad'/DESIGNS[scene])
 
 
 def read_audited_cad(work):
@@ -75,11 +81,13 @@ def proof_lines(data):
     y0,y1=w[:,1].min(),w[:,1].max()
     lower=[w[np.isclose(w[:,1],y),2].min() for y in (y0,y1)]
     upper=[w[np.isclose(w[:,1],y),2].max() for y in (y0,y1)]
-    p=np.linspace(.043,.952,180); y=y0+(y1-y0)*p
+    p=np.linspace(.019,.974,280)
+    y=y0+(y1-y0)*p
     lo=lower[0]+(lower[1]-lower[0])*p; hi=upper[0]+(upper[1]-upper[0])*p
     def points(_az):
-        for offset in (.19,.23,.27,.31,.36,.41,.46,.51):
-            z=np.maximum(lo+.043,hi-offset)
+        depths=(.017,.021,.025,.032,.041,.055,.072,.095,.12,.15,.19,.23,.31)
+        for offset in depths:
+            z=np.maximum(lo+.009,hi-offset)
             x=f[0]*y+f[1]*z+f[2]
             yield np.column_stack((x,y,z)),n
     return points
@@ -88,16 +96,26 @@ def proof_lines(data):
 def find_sun(data,parts):
     bvh,owners=geometry_bvh(parts); points=proof_lines(data)
     rome=data['scene']=='s16'; min_runs=3 if rome else 5
-    config=((-57.,17.),(-83,-35,2),(10,29,1), (13.,-5.)) if rome else (
-            (96.,17.),(74,114,2),(10,26,1), (8.,-6.))
+    if rome:
+        config=((-57.,17.),range(-83,-35,2),range(10,29), (13.,-5.))
+    else:
+        survey=json.loads(SURVEY.read_text())
+        sun=survey['regression_sun']
+        def direction(name):
+            position=sun[name]
+            return ((survey['north_axis_true_deg']-position['true_azimuth_deg'])%360,
+                    position['altitude_deg'])
+        a,e=direction('start'); b,f=direction('mid')
+        # An 8 s witness for the legacy conformance pipeline, not the director's edit.
+        config=((a,e),(a,),(e,),(b-a,f-e))
     center,azimuths,altitudes,sweep=config
     camera=data['camera']
     view=solar_vector(camera['yaw_deg'],camera['pitch_deg'])
     best=None
     # Favour an actual visible strip with enough distinct apertures/shadow wedges.
-    for a in range(*azimuths):
+    for a in azimuths:
         sections=[(line,n,light_line(bvh,line,n,view)) for line,n in points(a)]
-        for e in range(*altitudes):
+        for e in altitudes:
             s=solar_vector(a,e)
             for line,normal,visible in sections:
                 lit=light_line(bvh,line,normal,s)
@@ -206,7 +224,7 @@ def look(data,hero,mesh_sha):
     scene.world=bpy.data.worlds.new('Quiet dusk')
     scene.world.use_nodes=True
     node=scene.world.node_tree.nodes.get('Background'); node.inputs[0].default_value=(.232,.315,.47,1.)
-    node.inputs[1].default_value=.38
+    node.inputs[1].default_value=.38*hero.get('ambient_scale',1.)
     scene['baseline']=data['design']; scene['cad_mesh_sha256']=mesh_sha
     scene['concept_sha256']=data['concept_sha256']; scene['units_contract']='CAD mm, Blender m, +Z up'
     scene['hero_sun_azimuth_altitude']=(hero['azimuth'],hero['altitude'])
@@ -237,11 +255,12 @@ def evaluated(parts):
 def sample_mesh(data,parts):
     surfs=[]; triangles=[]; packed=[]; stat={}
     row=0
+    pyramid=data['scene']=='s17'
     for i,(p,v,f) in enumerate(parts):
         triangles.append(ink_axes(v[f]))
         spacing=.091 if data['scene']=='s16' else .088
         if p['role']=='serpent_receiver': spacing=.034
-        if p['role']=='stairs' and data['scene']=='s17': spacing=.075
+        if p['role']=='stairs' and pyramid: spacing=.075
         if p['role']=='serpent': spacing=.052
         q,n,t,r,left=rectangular_samples(v,f,spacing)
         qq,nn,tt,rr=triangular_samples(v,left,spacing)
@@ -259,7 +278,7 @@ def sample_mesh(data,parts):
             if 'spandrel' in p['name']:
                 aperture=np.zeros(len(q),dtype=bool)
             keep &= exterior|aperture|terminal
-        if data['scene']=='s17' and p['role']=='stairs':
+        if pyramid and p['role']=='stairs':
             # The touching stair stacks hide their internal lower riser faces.
             turn=list(data['objects'][p['object']]['name'].split('_'))[-1]
             face={'north':(0,-1),'west':(1,0),'south':(0,1),'east':(-1,0)}[turn]
@@ -267,7 +286,7 @@ def sample_mesh(data,parts):
         if not np.any(keep):
             raise ValueError(f"no visible surface samples for {p['id']}")
         q,n,t,r=[a[keep] for a in (q,n,t,r)]
-        if data['scene']=='s17' and p['role']=='stairs':
+        if pyramid and p['role']=='stairs':
             # Approach the stair tread as one graphic band across its length.
             # Fill perpendicular speckle without widening the short riser axis.
             r[:,0]*=1.30
@@ -315,9 +334,14 @@ def angular_proof(bvh,line,n,proof,camera):
 
 def build(scene_id,preview=False):
     data,digest=load_cad(scene_id); code=data['design']
-    out=ROOT/'records/world-wonders/model'/code; out.mkdir(parents=True,exist_ok=True)
+    out=record_root(scene_id)/'model'/code; out.mkdir(parents=True,exist_ok=True)
     cad=[(p,np.asarray(p['v']),np.asarray(p['f'])) for p in data['parts']]
     hero=find_sun(data,cad)
+    solar_keys=['azimuth','altitude','azimuth_sweep','altitude_sweep','period','hz','hero_tick']
+    if scene_id=='s17':
+        survey=json.loads(SURVEY.read_text())
+        hero.update(ambient_scale=survey['ambient_scale'],director_path=director_path(survey))
+        solar_keys.extend(('ambient_scale','director_path'))
     print(code,'CAD hero sun',hero['azimuth'],hero['altitude'],hero['crossings'],flush=True)
     scene,objects=look(data,hero,digest)
     meshes=list(evaluated(objects))
@@ -336,7 +360,7 @@ def build(scene_id,preview=False):
     assets=ROOT/'scenes/world-wonders-data'/scene_id; assets.mkdir(parents=True,exist_ok=True)
     model={'schema':1,'scene':scene_id,'design':code,'name':data['name'],'geometry_sha256':digest,
            'concept_sha256':data['concept_sha256'],'camera':data['camera'],
-           'sun':{k:hero[k] for k in ('azimuth','altitude','azimuth_sweep','altitude_sweep','period','hz','hero_tick')},
+           'sun':{k:hero[k] for k in solar_keys},
            'rows':len(rows),'nodes':len(nodes),'triangles':len(triangles),'depth':depth,'stride':14,
            'parts':surf,'objects':data['objects'],'sizes':data['size_m'],
            'surface_sha256':pack(assets,'surface',rows),'bvh_sha256':pack(assets,'bvh',nodes),
@@ -347,7 +371,7 @@ def build(scene_id,preview=False):
 
 def verify(scene_id):
     data,digest=load_cad(scene_id)
-    verify_assembly(data,digest,ROOT/'records/world-wonders/model'/data['design'])
+    verify_assembly(data,digest,record_root(scene_id)/'model'/data['design'])
 
 
 def verify_assembly(data,digest,here):
@@ -378,7 +402,7 @@ def verify_assembly(data,digest,here):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('scene',choices=('s16','s17')); p.add_argument('--verify',action='store_true')
+    p.add_argument('scene',choices=DESIGNS); p.add_argument('--verify',action='store_true')
     p.add_argument('--preview',action='store_true')
     a=p.parse_args(sys.argv[sys.argv.index('--')+1:])
     if a.verify: verify(a.scene)

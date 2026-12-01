@@ -1,0 +1,235 @@
+{
+  "revision": "W02-A02",
+  "stage": "1-geometry-only",
+  "old_evidence_files_verified": 2330,
+  "approved_B_480px_lit_and_unlit_rgbs_exact": 4,
+  "old_s17_no_fx_exact": {
+    "s17-back.png": "4153009692f705c1edec6f962554f448b781fd49fe7588e864ee52fb34c1a281",
+    "s17-raw.png": "0a1584b846040e45db6af7ceee3855a5e7273ea1d973edc386716617bb5a4017",
+    "s17-side.png": "8899c364ffcf8d8930796ea19685e1368d09845c74e9faddff855f5e80ac8a16",
+    "s17-top.png": "e0cd29e25843fd2806132529253f744dd67c8481c163b6b3eed403208ed84a32",
+    "s17.png": "188b9b6cb447cc25909ab53024d392950570114c8bee37fac7350dc674764c1e"
+  },
+  "showreel_timeline_unmodified": true,
+  "geometry_original_approved_parts_match": true,
+  "sun_off_benchmark": {
+    "aux_gpu_ms": {},
+    "cpu_ms": 0.145,
+    "fps": 69.6705565802718,
+    "frame_wall_ms": 14.353,
+    "gpu_ms": 2.809,
+    "grid": [
+      450,
+      310
+    ],
+    "moving": 0,
+    "name": "庫庫爾坎金字塔",
+    "p95_ms": 17.134,
+    "renderer": "native",
+    "scene_seconds": [
+      0.613333333333334,
+      13.5195553333334
+    ],
+    "soft_sort_ms": 0.0,
+    "splats": 210864.0,
+    "timed_frames": 900,
+    "window": [
+      900,
+      620
+    ],
+    "window_gpu_ms": 0.171
+  },
+  "selftest_scenes": 22,
+  "evidence": {
+    "s17-b": {
+      "solar": {
+        "changed_art_pixels": 22295,
+        "detected_cast_bands": 6,
+        "art_cell_alignment": [
+          0,
+          0
+        ],
+        "detected": [
+          {
+            "line": [
+              29,
+              57
+            ],
+            "art_point": [
+              178,
+              226
+            ],
+            "peak_rgb_change": 106,
+            "adjacent_shadow_rgb_change": 0,
+            "retained": true
+          },
+          {
+            "line": [
+              73,
+              98
+            ],
+            "art_point": [
+              186,
+              207
+            ],
+            "peak_rgb_change": 106,
+            "adjacent_shadow_rgb_change": 0,
+            "retained": true
+          },
+          {
+            "line": [
+              110,
+              134
+            ],
+            "art_point": [
+              193,
+              190
+            ],
+            "peak_rgb_change": 106,
+            "adjacent_shadow_rgb_change": 0,
+            "retained": true
+          },
+          {
+            "line": [
+              153,
+              179
+            ],
+            "art_point": [
+              201,
+              169
+            ],
+            "peak_rgb_change": 106,
+            "adjacent_shadow_rgb_change": 0,
+            "retained": true
+          },
+          {
+            "line": [
+              193,
+              217
+            ],
+            "art_point": [
+              209,
+              151
+            ],
+            "peak_rgb_change": 106,
+            "adjacent_shadow_rgb_change": 0,
+            "retained": true
+          },
+          {
+            "line": [
+              235,
+              265
+            ],
+            "art_point": [
+              217,
+              130
+            ],
+            "peak_rgb_change": 106,
+            "adjacent_shadow_rgb_change": 0,
+            "retained": true
+          }
+        ]
+      },
+      "static": {
+        "hero": 0.99768458781362,
+        "side": 0.9970609318996416,
+        "back": 0.9989964157706093,
+        "top": 0.9984014336917563
+      },
+      "top_bounds_art_pixels": [
+        83.16759067364393,
+        26.952225326684243,
+        366.83241039543947,
+        301.6938779373146
+      ],
+      "cycle": {
+        "frames": 241,
+        "worst": {
+          "tick": 58,
+          "match32": 0.9976415770609319
+        },
+        "average": 0.997723820996743,
+        "first_last_pixels_equal": true
+      },
+      "benchmark": {
+        "aux_gpu_ms": {},
+        "cpu_ms": 0.139,
+        "fps": 67.9488924670272,
+        "frame_wall_ms": 14.717,
+        "gpu_ms": 2.843,
+        "grid": [
+          450,
+          310
+        ],
+        "moving": 0,
+        "name": "庫庫爾坎金字塔",
+        "p95_ms": 17.195,
+        "renderer": "native",
+        "scene_seconds": [
+          0.625230444444445,
+          13.8630450000001
+        ],
+        "soft_sort_ms": 0.0,
+        "splats": 210864.0,
+        "timed_frames": 900,
+        "window": [
+          900,
+          620
+        ],
+        "window_gpu_ms": 0.169
+      },
+      "geometry": {
+        "display": "庫庫爾坎金字塔",
+        "design": "W02-A02",
+        "solid_parts": 253,
+        "rows": 210864,
+        "cad_crossings": 6,
+        "model_crossings": 6,
+        "swept_surface_rows": 26958,
+        "sun_off_surface_rows": 27487,
+        "geometry_probes": [
+          {
+            "tick": 0,
+            "probes": 280,
+            "mismatch": 0,
+            "lit": 158
+          },
+          {
+            "tick": 120,
+            "probes": 280,
+            "mismatch": 0,
+            "lit": 69
+          }
+        ],
+        "cycle_bit_exact": true
+      },
+      "cad": {
+        "design": "W02-A02",
+        "objects": 20,
+        "parts": 253,
+        "closed_solids": 253,
+        "dxf_audited": 316,
+        "dxf_errors": 0,
+        "max_roundtrip_mm": 1.8189894035458565e-12,
+        "geometry_sha256": "d388aed9f72e26f204dcf5a11eadd539095ce8302e82e9ca38e6ac1425591ea2",
+        "bbox_mm": [
+          12000.0,
+          12109.4394,
+          5853.4054
+        ]
+      },
+      "blender": {
+        "design": "W02-A02",
+        "geometry_sha256": "d388aed9f72e26f204dcf5a11eadd539095ce8302e82e9ca38e6ac1425591ea2",
+        "verified_ids": 253,
+        "max_coordinate_difference_mm": 0.00044985351532744744
+      }
+    },
+    "legacy": {
+      "scenes": 15,
+      "extra_views": 45,
+      "min_hero": 0.9778421900161031,
+      "min_extra_view": 0.966682769726248
+    }
+  }
+}

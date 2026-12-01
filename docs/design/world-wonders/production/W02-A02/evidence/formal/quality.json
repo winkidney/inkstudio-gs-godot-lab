@@ -1,0 +1,933 @@
+{
+  "native": {
+    "solar": {
+      "changed_art_pixels": 22326,
+      "detected_cast_bands": 6,
+      "art_cell_alignment": [
+        0,
+        0
+      ],
+      "detected": [
+        {
+          "line": [
+            29,
+            57
+          ],
+          "art_point": [
+            178,
+            226
+          ],
+          "peak_rgb_change": 111,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            73,
+            98
+          ],
+          "art_point": [
+            186,
+            207
+          ],
+          "peak_rgb_change": 109,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            110,
+            134
+          ],
+          "art_point": [
+            193,
+            190
+          ],
+          "peak_rgb_change": 111,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            153,
+            179
+          ],
+          "art_point": [
+            201,
+            169
+          ],
+          "peak_rgb_change": 111,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            193,
+            217
+          ],
+          "art_point": [
+            209,
+            151
+          ],
+          "peak_rgb_change": 111,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        },
+        {
+          "line": [
+            235,
+            265
+          ],
+          "art_point": [
+            217,
+            130
+          ],
+          "peak_rgb_change": 111,
+          "adjacent_shadow_rgb_change": 0,
+          "retained": true
+        }
+      ]
+    },
+    "static": {
+      "hero": 0.9976344086021506,
+      "side": 0.9966953405017921,
+      "back": 0.9990107526881721,
+      "top": 0.9981863799283154
+    },
+    "top_bounds_art_pixels": [
+      83.16759067364393,
+      26.952225326684243,
+      366.83241039543947,
+      301.6938779373146
+    ],
+    "cycle": {
+      "frames": 241,
+      "worst": {
+        "tick": 64,
+        "match32": 0.9974480286738351
+      },
+      "average": 0.997550171775309,
+      "first_last_pixels_equal": true
+    },
+    "benchmark": {
+      "aux_gpu_ms": {},
+      "cpu_ms": 0.197,
+      "fps": 71.0775105781105,
+      "frame_wall_ms": 14.069,
+      "gpu_ms": 1.811,
+      "grid": [
+        450,
+        310
+      ],
+      "moving": 0,
+      "name": "庫庫爾坎金字塔",
+      "p95_ms": 17.161,
+      "renderer": "native",
+      "scene_seconds": [
+        0.630952380952381,
+        13.283456995671
+      ],
+      "soft_sort_ms": 0.0,
+      "splats": 210864.0,
+      "timed_frames": 900,
+      "window": [
+        900,
+        620
+      ],
+      "window_gpu_ms": 0.103
+    },
+    "geometry": {
+      "display": "庫庫爾坎金字塔",
+      "design": "W02-A02",
+      "solid_parts": 253,
+      "rows": 210864,
+      "cad_crossings": 6,
+      "model_crossings": 6,
+      "swept_surface_rows": 27617,
+      "sun_off_surface_rows": 27488,
+      "geometry_probes": [
+        {
+          "tick": 0,
+          "probes": 280,
+          "mismatch": 0,
+          "lit": 158
+        },
+        {
+          "tick": 120,
+          "probes": 280,
+          "mismatch": 0,
+          "lit": 69
+        }
+      ],
+      "cycle_bit_exact": true,
+      "director": {
+        "local_start": "2026-03-20T16:45:00-06:00",
+        "hero_minute": 13,
+        "samples": 81,
+        "hero_direction": [
+          0.8585520626504549,
+          0.2570377689108901,
+          -0.4436439350109062
+        ],
+        "stopped_hero_matches": true,
+        "subhorizon_has_no_direct_sun": true
+      }
+    },
+    "cad": {
+      "design": "W02-A02",
+      "objects": 20,
+      "parts": 253,
+      "closed_solids": 253,
+      "dxf_audited": 316,
+      "dxf_errors": 0,
+      "max_roundtrip_mm": 1.8189894035458565e-12,
+      "geometry_sha256": "6ac0194604feb08e97b08abd1145901736772f8cd073eefa84562801269af59a",
+      "bbox_mm": [
+        12000.0,
+        12109.4394,
+        5853.4054
+      ]
+    },
+    "blender": {
+      "design": "W02-A02",
+      "geometry_sha256": "6ac0194604feb08e97b08abd1145901736772f8cd073eefa84562801269af59a",
+      "verified_ids": 253,
+      "max_coordinate_difference_mm": 0.00044985351532744744
+    }
+  },
+  "unchanged_legacy": {
+    "scenes": 15,
+    "extra_views": 45,
+    "min_hero": 0.9778421900161031,
+    "min_extra_view": 0.966682769726248
+  },
+  "optics": {
+    "geometry_sha256": "6ac0194604feb08e97b08abd1145901736772f8cd073eefa84562801269af59a",
+    "engine": "4.7.2-stable (official)",
+    "gpu": "NVIDIA GeForce RTX 4070 SUPER",
+    "local_showreel_start": "2026-03-20T16:45:00-06:00",
+    "local_hero": "16:58",
+    "hero_geo_azimuth": 264.3896833334667,
+    "hero_altitude": 14.894366151,
+    "geometric_local_sunset": "2026-03-20T18:01:47.551-06:00",
+    "shot_end_sun_altitude": -0.282350879,
+    "matched_live_director_hero_and_no_direct_below_horizon": true,
+    "contrast": [
+      {
+        "fill": 1.0,
+        "key": "b-before-1658-detail",
+        "grid": [
+          480.0,
+          270.0
+        ],
+        "lit_y": 217.192,
+        "shadow_y": 94.403,
+        "delta_y": 122.789,
+        "ratio": 2.301,
+        "bands": {
+          "cells": [
+            30,
+            27,
+            27,
+            26,
+            26,
+            30,
+            6
+          ],
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "gaps": [
+            5,
+            2,
+            9,
+            5,
+            8,
+            8
+          ],
+          "luma_contrasts": [
+            70.6,
+            70.6,
+            70.6,
+            70.6,
+            70.6,
+            70.6
+          ],
+          "bands_xy": [
+            [
+              [
+                188,
+                225
+              ],
+              [
+                208,
+                196
+              ]
+            ],
+            [
+              [
+                213,
+                190
+              ],
+              [
+                231,
+                164
+              ]
+            ],
+            [
+              [
+                233,
+                161
+              ],
+              [
+                251,
+                135
+              ]
+            ],
+            [
+              [
+                258,
+                125
+              ],
+              [
+                276,
+                100
+              ]
+            ],
+            [
+              [
+                280,
+                94
+              ],
+              [
+                297,
+                69
+              ]
+            ],
+            [
+              [
+                304,
+                60
+              ],
+              [
+                324,
+                31
+              ]
+            ],
+            [
+              [
+                330,
+                22
+              ],
+              [
+                334,
+                17
+              ]
+            ]
+          ],
+          "n": 7,
+          "scanline_xy": [
+            [
+              188.51923678282753,
+              225.5
+            ],
+            [
+              334.431278645342,
+              17.5
+            ]
+          ],
+          "visible_extent_px": 254.70307229385102,
+          "axis_cells_per_m": 38.672322341141026,
+          "raw_light": [
+            30,
+            27,
+            27,
+            26,
+            26,
+            30,
+            6
+          ],
+          "raw_dark": [
+            5,
+            2,
+            9,
+            5,
+            8,
+            8
+          ],
+          "dark_gaps_lt2": 0
+        },
+        "head_join": {
+          "id": "b-before-1658-detail",
+          "cheek_bright_cells": 686,
+          "head_bright_cells": 624,
+          "wedge_height_px": 215,
+          "matching_foot_component_area": 133,
+          "predicted_foot_midpoint_distance_px": 0.22,
+          "gap_dark_cells_max_axis": 0,
+          "endpoints_xy": [
+            [
+              186,
+              228
+            ],
+            [
+              185,
+              229
+            ]
+          ],
+          "perspective_body_grid_occupancy": 0.7551
+        }
+      },
+      {
+        "fill": 0.72,
+        "key": "b-1658-detail",
+        "grid": [
+          480.0,
+          270.0
+        ],
+        "lit_y": 197.369,
+        "shadow_y": 67.547,
+        "delta_y": 129.822,
+        "ratio": 2.922,
+        "bands": {
+          "cells": [
+            30,
+            27,
+            27,
+            26,
+            26,
+            30,
+            6
+          ],
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "gaps": [
+            5,
+            2,
+            9,
+            5,
+            8,
+            8
+          ],
+          "luma_contrasts": [
+            73.2,
+            73.2,
+            73.2,
+            73.2,
+            73.2,
+            73.2
+          ],
+          "bands_xy": [
+            [
+              [
+                188,
+                225
+              ],
+              [
+                208,
+                196
+              ]
+            ],
+            [
+              [
+                213,
+                190
+              ],
+              [
+                231,
+                164
+              ]
+            ],
+            [
+              [
+                233,
+                161
+              ],
+              [
+                251,
+                135
+              ]
+            ],
+            [
+              [
+                258,
+                125
+              ],
+              [
+                276,
+                100
+              ]
+            ],
+            [
+              [
+                280,
+                94
+              ],
+              [
+                297,
+                69
+              ]
+            ],
+            [
+              [
+                304,
+                60
+              ],
+              [
+                324,
+                31
+              ]
+            ],
+            [
+              [
+                330,
+                22
+              ],
+              [
+                334,
+                17
+              ]
+            ]
+          ],
+          "n": 7,
+          "scanline_xy": [
+            [
+              188.51923678282753,
+              225.5
+            ],
+            [
+              334.431278645342,
+              17.5
+            ]
+          ],
+          "visible_extent_px": 254.70307229385102,
+          "axis_cells_per_m": 38.672322341141026,
+          "raw_light": [
+            30,
+            27,
+            27,
+            26,
+            26,
+            30,
+            6
+          ],
+          "raw_dark": [
+            5,
+            2,
+            9,
+            5,
+            8,
+            8
+          ],
+          "dark_gaps_lt2": 0
+        },
+        "head_join": {
+          "id": "b-1658-detail",
+          "cheek_bright_cells": 686,
+          "head_bright_cells": 619,
+          "wedge_height_px": 215,
+          "matching_foot_component_area": 133,
+          "predicted_foot_midpoint_distance_px": 0.22,
+          "gap_dark_cells_max_axis": 0,
+          "endpoints_xy": [
+            [
+              186,
+              228
+            ],
+            [
+              185,
+              229
+            ]
+          ],
+          "perspective_body_grid_occupancy": 0.7551
+        }
+      },
+      {
+        "fill": 0.72,
+        "key": "b-preview-1658-detail",
+        "grid": [
+          450.0,
+          310.0
+        ],
+        "lit_y": 197.369,
+        "shadow_y": 67.547,
+        "delta_y": 129.822,
+        "ratio": 2.922,
+        "bands": {
+          "cells": [
+            33,
+            32,
+            32,
+            30,
+            30,
+            34,
+            6
+          ],
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "gaps": [
+            6,
+            1,
+            10,
+            6,
+            9,
+            10
+          ],
+          "luma_contrasts": [
+            73.2,
+            73.2,
+            73.2,
+            73.2,
+            73.2,
+            73.2
+          ],
+          "bands_xy": [
+            [
+              [
+                166,
+                258
+              ],
+              [
+                188,
+                226
+              ]
+            ],
+            [
+              [
+                193,
+                219
+              ],
+              [
+                215,
+                188
+              ]
+            ],
+            [
+              [
+                216,
+                186
+              ],
+              [
+                238,
+                155
+              ]
+            ],
+            [
+              [
+                246,
+                144
+              ],
+              [
+                266,
+                115
+              ]
+            ],
+            [
+              [
+                271,
+                108
+              ],
+              [
+                291,
+                79
+              ]
+            ],
+            [
+              [
+                298,
+                69
+              ],
+              [
+                321,
+                36
+              ]
+            ],
+            [
+              [
+                329,
+                25
+              ],
+              [
+                333,
+                20
+              ]
+            ]
+          ],
+          "n": 7,
+          "scanline_xy": [
+            [
+              166.17825342524208,
+              258.5
+            ],
+            [
+              333.13530132561925,
+              20.5
+            ]
+          ],
+          "visible_extent_px": 292.43686078182895,
+          "axis_cells_per_m": 44.40155528056932,
+          "raw_light": [
+            33,
+            32,
+            32,
+            30,
+            30,
+            34,
+            6
+          ],
+          "raw_dark": [
+            6,
+            1,
+            10,
+            6,
+            9,
+            10
+          ],
+          "dark_gaps_lt2": 1
+        },
+        "head_join": {
+          "id": "b-preview-1658-detail",
+          "cheek_bright_cells": 875,
+          "head_bright_cells": 811,
+          "wedge_height_px": 247,
+          "matching_foot_component_area": 168,
+          "predicted_foot_midpoint_distance_px": 0.57,
+          "gap_dark_cells_max_axis": 0,
+          "endpoints_xy": [
+            [
+              163,
+              262
+            ],
+            [
+              162,
+              263
+            ]
+          ],
+          "perspective_body_grid_occupancy": 0.7926
+        }
+      }
+    ],
+    "roi": [
+      {
+        "first_frame": 282,
+        "comparison_frame": 150,
+        "roi_cells": 14640,
+        "changed_any_cells": 71,
+        "changed_over_32_cells": 68,
+        "changed_any_pct": 0.4849726775956284,
+        "changed_over_32_pct": 0.46448087431693985
+      },
+      {
+        "first_frame": 282,
+        "comparison_frame": 413,
+        "roi_cells": 14640,
+        "changed_any_cells": 59,
+        "changed_over_32_cells": 59,
+        "changed_any_pct": 0.40300546448087426,
+        "changed_over_32_pct": 0.40300546448087426
+      },
+      {
+        "first_frame": 0,
+        "comparison_frame": 414,
+        "roi_cells": 3289,
+        "changed_any_cells": 126,
+        "changed_over_32_cells": 117,
+        "changed_any_pct": 3.8309516570386135,
+        "changed_over_32_pct": 3.557312252964427
+      },
+      {
+        "first_frame": 414,
+        "comparison_frame": 629,
+        "roi_cells": 3289,
+        "changed_any_cells": 201,
+        "changed_over_32_cells": 199,
+        "changed_any_pct": 6.111280024323502,
+        "changed_over_32_pct": 6.050471267862572
+      }
+    ]
+  },
+  "frame_hashes": {
+    "command": "--showreel … --no-fx",
+    "baseline": "W02-A02 geometry, fill 0.72, real local 16:58 solar direction, clock rate zero",
+    "geometry_sha256": "6ac0194604feb08e97b08abd1145901736772f8cd073eefa84562801269af59a",
+    "identical_frames": 630,
+    "different_frames": [],
+    "same_camera_every_frame": true,
+    "hash": "SHA-256 of each actual 480x270 PNG"
+  },
+  "s16_pixel_regression": {
+    "s16-back.png": {
+      "pixel_exact": true,
+      "old_sha256": "bdcfe9098a89768257c9a32062ae0b4936a62492b3d013504867a2d75ab9284b",
+      "new_sha256": "bdcfe9098a89768257c9a32062ae0b4936a62492b3d013504867a2d75ab9284b"
+    },
+    "s16-raw.png": {
+      "pixel_exact": true,
+      "old_sha256": "5cb0834b26f3b3975412a2623e17456b43444273f6599a42c358133fd4f1051c",
+      "new_sha256": "5cb0834b26f3b3975412a2623e17456b43444273f6599a42c358133fd4f1051c"
+    },
+    "s16-side.png": {
+      "pixel_exact": true,
+      "old_sha256": "ab1e5bfcf1a43d8d474b15bc9f700d38c379468eaaab204399c8cf1d38dd9f60",
+      "new_sha256": "ab1e5bfcf1a43d8d474b15bc9f700d38c379468eaaab204399c8cf1d38dd9f60"
+    },
+    "s16-top.png": {
+      "pixel_exact": true,
+      "old_sha256": "e525d68420a788b9a2cc2b4019fe6c9595dc93640b9b5a27bf5a5ba289af98eb",
+      "new_sha256": "e525d68420a788b9a2cc2b4019fe6c9595dc93640b9b5a27bf5a5ba289af98eb"
+    },
+    "s16.png": {
+      "pixel_exact": true,
+      "old_sha256": "71c00e9d180d29224ecb31f570405f1b15d97e626f9516aa2c7f21be0238af61",
+      "new_sha256": "71c00e9d180d29224ecb31f570405f1b15d97e626f9516aa2c7f21be0238af61"
+    }
+  },
+  "video": {
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "index": 0,
+          "codec_type": "video",
+          "width": 1920,
+          "height": 1080,
+          "r_frame_rate": "60/1",
+          "nb_frames": "630"
+        },
+        {
+          "index": 1,
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "r_frame_rate": "0/0",
+          "nb_frames": "494"
+        }
+      ],
+      "format": {
+        "duration": "10.500000"
+      }
+    },
+    "pixel_grid": {
+      "grid": [
+        480,
+        270
+      ],
+      "output": [
+        1920,
+        1080
+      ],
+      "scale": 4,
+      "tested_frames": [
+        0,
+        150,
+        282,
+        629
+      ],
+      "sampled_pixels_match_4x4_block_exact": true
+    }
+  },
+  "benchmark": {
+    "animated": {
+      "aux_gpu_ms": {},
+      "cpu_ms": 0.197,
+      "fps": 71.0775105781105,
+      "frame_wall_ms": 14.069,
+      "gpu_ms": 1.811,
+      "grid": [
+        450,
+        310
+      ],
+      "moving": 0,
+      "name": "庫庫爾坎金字塔",
+      "p95_ms": 17.161,
+      "renderer": "native",
+      "scene_seconds": [
+        0.630952380952381,
+        13.283456995671
+      ],
+      "soft_sort_ms": 0.0,
+      "splats": 210864.0,
+      "timed_frames": 900,
+      "window": [
+        900,
+        620
+      ],
+      "window_gpu_ms": 0.103
+    },
+    "fixed_no_fx": {
+      "aux_gpu_ms": {},
+      "cpu_ms": 0.174,
+      "fps": 71.1241206786664,
+      "frame_wall_ms": 14.06,
+      "gpu_ms": 2.303,
+      "grid": [
+        450,
+        310
+      ],
+      "moving": 0,
+      "name": "庫庫爾坎金字塔",
+      "p95_ms": 16.922,
+      "renderer": "native",
+      "scene_seconds": [
+        0.606832,
+        13.261421
+      ],
+      "soft_sort_ms": 0.0,
+      "splats": 210864.0,
+      "timed_frames": 900,
+      "window": [
+        900,
+        620
+      ],
+      "window_gpu_ms": 0.118
+    },
+    "direct_sun_disabled": {
+      "aux_gpu_ms": {},
+      "cpu_ms": 0.196,
+      "fps": 70.3597234675242,
+      "frame_wall_ms": 14.213,
+      "gpu_ms": 2.105,
+      "grid": [
+        450,
+        310
+      ],
+      "moving": 0,
+      "name": "庫庫爾坎金字塔",
+      "p95_ms": 17.443,
+      "renderer": "native",
+      "scene_seconds": [
+        0.671517,
+        13.4558156666667
+      ],
+      "soft_sort_ms": 0.0,
+      "splats": 210864.0,
+      "timed_frames": 900,
+      "window": [
+        900,
+        620
+      ],
+      "window_gpu_ms": 0.105
+    }
+  },
+  "qa_stage": "Studio formal implementation verified technically; combined user acceptance pending"
+}

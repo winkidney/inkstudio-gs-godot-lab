@@ -7,7 +7,7 @@ layout(set = 0, binding = 1, std430) restrict readonly buffer Nodes { vec4 node[
 layout(set = 0, binding = 2, std430) restrict readonly buffer Triangles { vec4 tri[]; };
 layout(rgba8, set = 0, binding = 3) restrict uniform writeonly image2D colors;
 // W holds the row count. A negative count switches off the direct light for a QA capture.
-layout(push_constant, std430) uniform Params { vec4 solar; };
+layout(push_constant, std430) uniform Params { vec4 solar; vec4 lighting; };
 const float EPS = 0.002;
 const float LIMIT = 40.0;
 const int WIDTH = 512;
@@ -60,10 +60,12 @@ void main() {
 	vec3 n = surf[row * 2 + 1].xyz;
 	vec3 s = solar.xyz;
 	float lambert = max(0.0, dot(n, s));
-	if (solar.w < 0.0 || (lambert > 0.0 && occluded(p.xyz + n * EPS, s))) lambert = 0.0;
+	if (solar.w < 0.0 || lighting.y <= 0.0 || (lambert > 0.0 && occluded(p.xyz + n * EPS, s))) lambert = 0.0;
+	lambert *= lighting.y;
 	uint rgb = uint(p.w);
 	vec3 c = vec3(rgb & 255u, rgb >> 8u & 255u, rgb >> 16u & 255u);
-	vec3 shade = vec3(.49, .47, .56) + vec3(.13) * max(0.0, n.y) + vec3(.91, .72, .50) * lambert;
+	vec3 ambient_sky = (vec3(.49, .47, .56) + vec3(.13) * max(0.0, n.y)) * lighting.x;
+	vec3 shade = ambient_sky + vec3(.91, .72, .50) * lambert;
 	vec3 lit = min(vec3(255.0), floor(c * shade + .5)) / 255.0;
 	imageStore(colors, ivec2(int(row) % WIDTH, int(row) / WIDTH), vec4(lit, 1.0));
 }

@@ -11,7 +11,11 @@ from PIL import Image
 
 ROOT=Path(__file__).resolve().parents[1]
 BASE=ROOT/'records/world-wonders'
-STAGES={'s16':('W01-A01',3),'s17':('W02-A01',5)}
+STAGES={'s16':('W01-A01',3),'s17':('W02-A02',5)}
+
+
+def source_records(scene):
+    return BASE/'final-s17' if scene=='s17' else BASE
 
 
 def read(path):
@@ -57,7 +61,8 @@ def within(x,y,polygon):
 
 
 def solar_capture(final,scene,design):
-    proof=read(BASE/'model'/design/'sun-proof.json')
+    source=source_records(scene)
+    proof=read(source/'model'/design/'sun-proof.json')
     camera=read(ROOT/'godot/assets'/scene/'style.json')['camera']
     x,y=project(proof['line_m'],camera)
     on=rgb(final/'native'/f'{scene}.png')
@@ -68,7 +73,7 @@ def solar_capture(final,scene,design):
     switches=np.flatnonzero(np.diff(np.r_[False,expected & visible,False]))
     plot=None
     if scene=='s17':
-        cad=read(BASE/'cad'/design/'mesh.json')
+        cad=read(source/'cad'/design/'mesh.json')
         cheek=next(p for p in cad['parts'] if p['role']=='serpent_receiver')
         plot=screen(cheek['v'][len(cheek['v'])//2:],camera)
     offsets=[(0,0),(1,0),(0,1),(-1,0),(0,-1)] if plot else [(0,0)]
@@ -109,9 +114,10 @@ def solar_capture(final,scene,design):
             'detected_cast_bands':count,'art_cell_alignment':[dx,dy],'detected':tested}
 
 
-def aggregate(final,optical_only):
+def aggregate(final,optical_only,only=None,geometry=None):
+    stages={scene:STAGES[scene] for scene in ([only] if only else ['s16','s17'])}
     summary={}
-    for scene,(design,minimum) in STAGES.items():
+    for scene,(design,minimum) in stages.items():
         rec=solar_capture(final,scene,design)
         print(scene,'sun-off changed',rec['changed_art_pixels'],'art cells; visible bands',
               rec['detected_cast_bands'],rec['detected'],flush=True)
@@ -127,15 +133,16 @@ def aggregate(final,optical_only):
     assert min(r['match32'] for r in legacy.values())>=.95
     assert min(legacy_views.values())>=.95
     bench=read(final/'bench.json')
-    geo=read(BASE/'final-geometry.json')
-    for scene,(design,minimum) in STAGES.items():
+    geo=read(geometry or BASE/'final-s17/geometry.json')
+    for scene,(design,minimum) in stages.items():
+        source=source_records(scene)
         rec=summary[scene]; optical=rec['solar']
         assert optical['detected_cast_bands']>=minimum, f'{scene} lost cast bands in the hero render'
         assert optical['changed_art_pixels']>100
         rec['static']={'hero':static[scene]['match32'],
                        **{v:views[f'{scene}-{v}'] for v in ('side','back','top')}}
         assert min(rec['static'].values())>=.95
-        cad_geo=read(BASE/'cad'/design/'mesh.json')
+        cad_geo=read(source/'cad'/design/'mesh.json')
         x,y=screen([p for part in cad_geo['parts'] for p in part['v']],cameras[f'{scene}-top'])
         assert x.min()>1 and x.max()<449 and y.min()>1 and y.max()<309, 'CAD is cut by the top frame'
         rec['top_bounds_art_pixels']=[float(x.min()),float(y.min()),float(x.max()),float(y.max())]
@@ -157,8 +164,8 @@ def aggregate(final,optical_only):
         assert rec['benchmark']['window']==[900,620] and rec['benchmark']['grid']==[450,310]
         assert rec['benchmark']['timed_frames']>=900 and np.ptp(rec['benchmark']['scene_seconds'])>=8
         rec['geometry']=geo[scene]
-        rec['cad']=read(BASE/'cad'/design/'verification.json')
-        rec['blender']=read(BASE/'model'/design/'model-check.json')
+        rec['cad']=read(source/'cad'/design/'verification.json')
+        rec['blender']=read(source/'model'/design/'model-check.json')
     summary['legacy']={'scenes':len(legacy),'extra_views':len(legacy_views),
                        'min_hero':min(r['match32'] for r in legacy.values()),
                        'min_extra_view':min(legacy_views.values())}
@@ -169,8 +176,10 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('root',type=Path)
     p.add_argument('--optical-only',action='store_true')
+    p.add_argument('--only',choices=STAGES)
+    p.add_argument('--geometry',type=Path)
     p.add_argument('--out',type=Path)
     a=p.parse_args()
-    result=aggregate(a.root,a.optical_only)
+    result=aggregate(a.root,a.optical_only,a.only,a.geometry)
     if a.out:
         a.out.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

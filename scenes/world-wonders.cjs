@@ -75,7 +75,8 @@ function surfaceAssembly(kit, seed, palette, geometry, presentation, appendRows)
   });
   const fixed = model.sun.azimuth_sweep === 0 && model.sun.altitude_sweep === 0;
   let prev = -1;
-  const draw = (tick, enabled=true) => relight(world.data,surface,nodes,triangles,model.sun,tick,enabled);
+  const draw = (tick, enabled=true, minutes=-1) =>
+    relight(world.data,surface,nodes,triangles,model.sun,tick,enabled,minutes);
   world.wonderSun = {model,surface,nodes,triangles,draw};
   world.anim = {update(_dt,t) {
     const tick = fixed ? 0 : Math.round(t * model.sun.hz) % model.sun.period;

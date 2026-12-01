@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from collections import Counter
 from math import cos, pi, radians, sin
+import json
+from pathlib import Path
 
 import numpy as np
 from shapely import Polygon, constrained_delaunay_triangles, orient_polygons
@@ -188,8 +190,15 @@ def rotate(mesh,s):
     return v,f
 
 
+KUKULCAN_SURVEY_PROFILE = Path(__file__).resolve().parents[1] / (
+    'docs/design/world-wonders/production/W02-A02/survey-profile.json'
+)
+
+
 def kukulcan():
-    d=Design('W02-A01','庫庫爾坎金字塔','02-kukulcan.png',[12,12],
+    """W02-A02 uses the adopted measured sections and unchanged base/part numbering."""
+    profile = json.loads(KUKULCAN_SURVEY_PROFILE.read_text())
+    d=Design(profile['design'],'庫庫爾坎金字塔','02-kukulcan.png',[12,12],
              {'yaw_deg':32,'pitch_deg':23,'size':12.23,'target_y':2.24,'distance':26})
     base=d.object('square_foundation','方形石基與土面')
     stacks=[d.object(f'terrace_{j+1}',f'第 {j+1} 層階台') for j in range(9)]
@@ -199,70 +208,101 @@ def kukulcan():
              ('北梯連續側壁','西梯側壁','南梯側壁','東梯側壁'))]
     heads=d.object('carved_head','北梯石蛇首')
     temple=d.object('summit_temple','頂殿門壁與屋頂')
-    g0=.366; rise=.467; top=g0+9*rise
+    g0 = .366  # Retained turf datum on the unchanged P01.
     d.add(base,'cut_stone_box',loft([rect(-5.97,5.97,-5.97,5.97,0,.08),
                                    rect(-6,6,-6,6,.066,.08),rect(-6,6,-6,6,.31,.08)]),
           'stone_base',bevel=.012)
     d.add(base,'dry_grass_cap',box(-6,6,-6,6,.31,g0,.088),'turf',bevel=.013)
-    rail_outer=1.30; rail_in=.895; corner_in=1.716
-    for j,g in enumerate(stacks):
-        z=g0+j*rise; h=5.38-.423*j
-        # Four quarter masses and four-sided stair fills form one structure in plan.
-        for a in range(4):
-            def corner(outer,z1):
-                inner=min(corner_in,h-.345)
-                return rect(inner,outer,inner,outer,z1)
-            block=loft([corner(h,z),corner(h-.174,z+rise-.065),corner(h-.195,z+rise)])
-            d.add(g,f'platform_mass_{a}',rotate(block,a),'stone','terrace',.012)
-    y0=-5.45; y1=-1.65
-    num=45
-    for a in range(4):
-        for j in range(num):
-            f,g=j/num,(j+1)/num
-            ya,yb=y0+(y1-y0)*f,y0+(y1-y0)*g
-            height=g0+g*(top-g0)
-            step=box(-rail_in,rail_in,ya,yb,g0,height)
-            d.add(stairs[a],f'tread_{j+1:02}',rotate(step,a),'stair','stairs',.0035)
-        for side in (-1,1):
-            if side==1:
-                u,w=rail_in,rail_outer
-            else:
-                u,w=-rail_outer,-rail_in
-            # The rail side is one uninterrupted, tilted-in-elevation plane, not nine painted steps.
-            def fit(y):
-                return g0+rise*(.53+(y+5.38)/.423)
-            yb=y0-.066; thickness=.56
-            cross=-5.38+.423*(thickness/rise-.53)
-            profile=[(yb,g0),(cross,g0),(y1,fit(y1)-thickness),(y1,fit(y1)+.11),(yb,fit(yb)+.11)]
-            def cheek(y,z,k):
-                # The continuous battered wall faces the viewing angle instead of
-                # becoming a subpixel strip beneath the cap. Its lower edge keys into the dais.
-                battered=(k if side>0 else 1-k)*side*.46*(fit(y)+.11-z)
-                return u+(w-u)*k+battered,y,z
-            slab=extruded(profile,cheek)
-            role='serpent_receiver' if a==0 and side==1 else 'balustrade'
-            d.add(rails[a],f'continuous_cheek_{side:+}',rotate(slab,a),'rail',role,.011)
+    limits = profile['plan_axis_trim_px']
+    center = sum(limits) * .5
+    model_span = profile['base_reference_model_m']
+    plan = model_span / (limits[1] - limits[0])
+    site = model_span / profile['base_reference_site_m']
+    landings = profile['section_landings_px']
+    height = profile['roof_platform_site_m'] * site
+    z = g0 + np.array([(landings[0]-p)/(landings[0]-landings[-1])*height for p in landings])
+    half_extents = (center-np.asarray(profile['riser_toes_and_crests_px']))*plan
+    rail = profile['cheek_edges_px']
+    outer = .5*(rail[-1]-rail[0])*plan
+    inner = .5*(rail[-2]-rail[1])*plan
+
+
+    for j, (foot, crest) in enumerate(half_extents):
+        inset = min(outer-.010, crest-.19)
+        mass = loft([rect(inset, foot, inset, foot, z[j]),
+                     rect(inset, crest, inset, crest, z[j+1])])
+        for direction in range(4):
+            d.add(stacks[j],f'platform_mass_{direction}',rotate(mass,direction),'stone','terrace',.012)
+
+    y0, y1 = [(p-center)*plan for p in profile['stair_ends_px']]
+    depth = profile['vertical_cheek_depth_model_m']
+    lift = profile['cheek_lip_lift_model_m']
+    toe = y0-profile['cheek_toe_extension_model_m']
+
+    def grade(y):
+        return g0+height*(y-y0)/(y1-y0)
+
+    cross = y0+(depth-lift)/(height/(y1-y0))
+    cheek_profile = [(toe,g0), (cross,g0), (y1,grade(y1)+lift-depth),
+                     (y1,grade(y1)+lift), (toe,grade(toe)+lift)]
+    for direction in range(4):
+        for j in range(45):
+            ya, yb = (y0+(y1-y0)*i/45 for i in (j,j+1))
+            d.add(stairs[direction],f'tread_{j+1:02}',
+                  rotate(box(-inner,inner,ya,yb,g0,grade(yb)),direction),'stair','stairs',.0035)
+        for side, (lo, hi) in ((-1,(-outer,-inner)), (1,(inner,outer))):
+            cheek = extruded(cheek_profile, lambda y,z0,k:(lo+(hi-lo)*k,y,z0))
+            role = 'serpent_receiver' if direction==0 and side==1 else 'balustrade'
+            d.add(rails[direction],f'continuous_cheek_{side:+}',rotate(cheek,direction),'rail',role,.011)
+
+    # Temple and stone serpent profiles are retained shop dimensions, placed on the
+    # survey's measurements. Quantize the local profiles before placement, as in B.
+    top = g0+9*.467
+    roof = z[-1]
+    scale = half_extents[-1,-1]/1.89
+
+    def add_temple(group, name, shape, *args, **kwargs):
+        v, f = shape
+        v = v.round(7)
+        if name == 'central_core':
+            v[:,2] = g0+(v[:,2]-g0)*height/(9*.467)
+            v[:,:2] *= -y1/1.65
+        elif name == 'summit_plaza':
+            v[:,2] += roof-top
+            v[:,:2] *= scale
+        else:
+            v[:,2] = roof+.082+(v[:,2]-(top+.082))*(profile['sanctuary_height_site_m']*site)/1.310
+            v[:,:2] *= scale
+        d.add(group,name,(v,f),*args,**kwargs)
+
+    def add_head(group, name, shape, *args):
+        v, f = shape
+        v = v.round(7)
+        side = np.sign(v[:,0].mean())
+        v += [side*((inner+outer)*.5-1.120), toe+5.516, 0.]
+        d.add(group,name,(v,f),*args)
+
     # Central solid spans the four stair ends; the top shrine is an actual hollow chamber.
-    d.add(temple,'central_core',box(-1.65,1.65,-1.65,1.65,g0,top),'stone_base',bevel=.006)
-    d.add(temple,'summit_plaza',box(-1.89,1.89,-1.89,1.89,top-.060,top+.082,.021),'edge')
+    add_temple(temple,'central_core',box(-1.65,1.65,-1.65,1.65,g0,top),'stone_base',bevel=.006)
+    add_temple(temple,'summit_plaza',box(-1.89,1.89,-1.89,1.89,top-.060,top+.082,.021),'edge')
     z=top+.082
     for a in range(4):
         spans=[(-1.50,1.50)] if a==2 else [(-1.50,-1.05),(-.185,.185),(1.05,1.50)]
         for k,(x0,x1) in enumerate(spans):
-            d.add(temple,f'shrine_wall_{a}_{k}',rotate(box(x0,x1,-1.54,-1.19,z,z+.855),a),
+            add_temple(temple,f'shrine_wall_{a}_{k}',rotate(box(x0,x1,-1.54,-1.19,z,z+.855),a),
                   'stone','temple',.012)
-        d.add(temple,f'lintel_{a}',rotate(box(-1.55,1.55,-1.57,-1.18,z+.855,z+.995),a),
+        add_temple(temple,f'lintel_{a}',rotate(box(-1.55,1.55,-1.57,-1.18,z+.855,z+.995),a),
               'edge','temple',.010)
-    d.add(temple,'roof_lower',box(-1.64,1.64,-1.64,1.64,z+.995,z+1.099,.026),'edge',bevel=.013)
-    d.add(temple,'roof_wall',box(-1.56,1.56,-1.56,1.56,z+1.099,z+1.218,.018),'stone',bevel=.010)
-    d.add(temple,'roof_coping',box(-1.69,1.69,-1.69,1.69,z+1.218,z+1.310,.029),'edge',bevel=.013)
+    add_temple(temple,'roof_lower',box(-1.64,1.64,-1.64,1.64,z+.995,z+1.099,.026),'edge',bevel=.013)
+    add_temple(temple,'roof_wall',box(-1.56,1.56,-1.56,1.56,z+1.099,z+1.218,.018),'stone',bevel=.010)
+    add_temple(temple,'roof_coping',box(-1.69,1.69,-1.69,1.69,z+1.218,z+1.310,.029),'edge',bevel=.013)
     for side in (-1,1):
         center=side*1.120
         def carve(prof,width):
             return extruded(prof,lambda y,z,w:(center+width*(w-.5),y,z))
-        d.add(heads,f'lower_jaw_{side:+}',carve([(-5.916,g0+.020),(-5.93,g0+.13),
+        add_head(heads,f'lower_jaw_{side:+}',carve([(-5.916,g0+.020),(-5.93,g0+.13),
               (-5.45,g0+.185),(-5.20,g0+.176),(-5.24,g0+.013)],.525),'carve','serpent',.031)
-        d.add(heads,f'eye_and_snout_{side:+}',carve([(-5.25,g0+.166),(-5.53,g0+.165),
+        add_head(heads,f'eye_and_snout_{side:+}',carve([(-5.25,g0+.166),(-5.53,g0+.165),
               (-5.56,g0+.315),(-5.91,g0+.29),(-5.95,g0+.384),(-5.81,g0+.55),
               (-5.52,g0+.619),(-5.28,g0+.537),(-5.13,g0+.377)],.587),'carve','serpent',.028)
         for cheek in (-1,1):
@@ -270,7 +310,7 @@ def kukulcan():
             def eye(u):
                 x=center+cheek*(.288+u*.028)
                 return [(x,-5.61+.065*cos(t*pi/4),g0+.458+.049*sin(t*pi/4)) for t in range(8)]
-            d.add(heads,f'eye_relief_{side:+}_{cheek:+}',loft([eye(0),eye(1)]),'carve_edge','serpent',.004)
+            add_head(heads,f'eye_relief_{side:+}_{cheek:+}',loft([eye(0),eye(1)]),'carve_edge','serpent',.004)
     return d
 
 

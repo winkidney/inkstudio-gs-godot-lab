@@ -769,7 +769,7 @@ func _apply_renderer() -> void:
 		wonder_sun = solar
 		solar.enabled = not OS.get_cmdline_user_args().has("--wonder-no-sun")
 		solar.texture_ready.connect(_bind_wonder_sun)
-		solar.tick(roundi(float(style.get("t", 0.0)) * TICK_HZ))
+		solar.tick(roundi(float(style.get("t", 0.0)) * TICK_HZ), suppress_fx)
 	if native and style.get("legendaryMotion") is Dictionary:
 		legendary_tick = -1
 		for n in native_nodes:
@@ -1341,7 +1341,7 @@ func _update_native_animation(t: float) -> void:
 	if falling_sakura:
 		falling_sakura.tick(t, cam)
 	if wonder_sun and renderer == "native":
-		wonder_sun.tick(roundi(t*TICK_HZ) if frames_out != "" else floori(t*TICK_HZ + 1e-7))
+		wonder_sun.tick(roundi(t*TICK_HZ) if frames_out != "" else floori(t*TICK_HZ + 1e-7), suppress_fx, t if reel else -1.0)
 	if moon_court and moon_court.tick(t):
 		for mat in media_mats:
 			if mat != sky_mat:

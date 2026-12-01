@@ -292,6 +292,8 @@ def build_design(scene,d,out,concepts,approved_sha,palette,geometry_only=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('scene',choices=BUILDERS)
-    parser.add_argument('--out',type=Path,default=ROOT/'records/world-wonders/cad')
+    parser.add_argument('--out',type=Path)
     parser.add_argument('--geometry-only',action='store_true')
-    a=parser.parse_args(); build(a.scene,a.out,a.geometry_only)
+    a=parser.parse_args()
+    default=ROOT/'records/world-wonders'/('final-s17/cad' if a.scene=='s17' else 'cad')
+    build(a.scene,a.out or default,a.geometry_only)

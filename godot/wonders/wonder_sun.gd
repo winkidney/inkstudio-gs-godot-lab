@@ -20,6 +20,7 @@ var _spec: Dictionary
 var _fixed := false
 var _closed := false
 var _prev_tick := -1
+var _prev_minutes := -1.0
 var _prev_enabled := true
 var enabled := true
 
@@ -27,9 +28,26 @@ var enabled := true
 static func direction(program: Dictionary, tick: int) -> Vector3:
 	var t := float(posmod(tick, int(program["period"]))) / float(program["period"])
 	var shape := 0.5 * (1.0 - cos(TAU * t))
-	var a := deg_to_rad(float(program["azimuth"]) + float(program["azimuth_sweep"]) * shape)
-	var h := deg_to_rad(float(program["altitude"]) + float(program["altitude_sweep"]) * shape)
+	return _vector(float(program["azimuth"]) + float(program["azimuth_sweep"]) * shape,
+		float(program["altitude"]) + float(program["altitude_sweep"]) * shape)
+
+
+static func _vector(azimuth: float, altitude: float) -> Vector3:
+	var a := deg_to_rad(azimuth)
+	var h := deg_to_rad(altitude)
 	return Vector3(sin(a) * cos(h), sin(h), cos(a) * cos(h))
+
+
+static func director_sample(path: Dictionary, minutes: float) -> Vector4:
+	var angles: Array = path["angles"]
+	var at := clampf(minutes / float(path["step_minutes"]), 0.0, float(angles.size() - 1))
+	var k := floori(at)
+	var first: Array = angles[k]
+	var next: Array = angles[mini(k + 1, angles.size() - 1)]
+	var h := lerpf(float(first[1]), float(next[1]), at - k)
+	var a := lerpf(float(first[0]), float(next[0]), at - k)
+	var sun := _vector(a, h)
+	return Vector4(sun.x, sun.y, sun.z, smoothstep(0.0, float(path["full_sun_altitude_deg"]), h))
 
 
 func configure(dir: String, info: Dictionary, static_rows: int) -> bool:
@@ -53,20 +71,43 @@ func configure(dir: String, info: Dictionary, static_rows: int) -> bool:
 		return false
 	_count = static_rows
 	_spec = info["sun"]
+	var fill := float(_spec.get("ambient_scale", 1.0))
+	if not is_finite(fill) or fill <= 0.0 or fill > 1.0:
+		push_error("Invalid world wonders solar ambient scale")
+		return false
+	if _spec.has("director_path"):
+		var path: Dictionary = _spec["director_path"]
+		if int(path.get("step_minutes", 0)) <= 0 or float(path.get("full_sun_altitude_deg", 0.0)) <= 0.0 \
+				or path.get("angles", []).size() < 2:
+			push_error("Invalid world wonders director solar path")
+			return false
 	_period = int(_spec["period"])
 	_fixed = float(_spec["azimuth_sweep"]) == 0.0 and float(_spec["altitude_sweep"]) == 0.0
 	RenderingServer.call_on_render_thread(_setup.bind(spirv, [points, nodes, faces]))
 	return true
 
 
-func tick(value: int) -> void:
+func tick(value: int, freeze := false, director_minutes := -1.0) -> void:
+	var has_path := _spec.has("director_path")
 	var phase := 0 if _fixed else posmod(value, _period)
-	if _closed or (phase == _prev_tick and enabled == _prev_enabled):
+	var minutes := director_minutes if has_path and not freeze else -1.0
+	if has_path and freeze:
+		phase = int(_spec["hero_tick"])
+	elif minutes >= 0.0:
+		phase = 0  # The director's scene clock supersedes the browser cycle.
+	if _closed or (phase == _prev_tick and minutes == _prev_minutes and enabled == _prev_enabled):
 		return
 	_prev_tick = phase
+	_prev_minutes = minutes
 	_prev_enabled = enabled
 	var sun := direction(_spec, phase)
-	var bytes := PackedFloat32Array([sun.x, sun.y, sun.z, _count if enabled else -_count]).to_byte_array()
+	var strength := 1.0
+	if minutes >= 0.0:
+		var sample := director_sample(_spec["director_path"], minutes)
+		sun = Vector3(sample.x, sample.y, sample.z)
+		strength = sample.w
+	var bytes := PackedFloat32Array([sun.x, sun.y, sun.z, _count if enabled else -_count,
+		float(_spec.get("ambient_scale", 1.0)), strength, 0.0, 0.0]).to_byte_array()
 	RenderingServer.call_on_render_thread(_dispatch.bind(bytes))
 
 

@@ -4,17 +4,20 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { readModel } = require('../scenes/world-wonders.cjs');
-const { tracer, sunVector, relight, EPS } = require('../scenes/wonders-sun.cjs');
+const { directorSample, tracer, sunVector, relight, EPS } = require('../scenes/wonders-sun.cjs');
 const base = path.join(__dirname, '../records/world-wonders');
 const ink = ([x,y,z]) => [x,z,-y];
 const maxDiff = (a,b) => a.reduce((n,v,i)=>Math.max(n,Math.abs(v-b[i])),0);
 const log = {};
+const only = process.argv[3];
+if (only && !['s16','s17'].includes(only)) throw new Error('unknown wonder scene: ' + only);
 
-for (const id of ['s16','s17']) {
+for (const id of only ? [only] : ['s16','s17']) {
   const { model, surface, nodes, triangles } = readModel(id);
-  const verify = JSON.parse(fs.readFileSync(path.join(base,'cad',model.design,'verification.json')));
-  const blend = JSON.parse(fs.readFileSync(path.join(base,'model',model.design,'model-check.json')));
-  const proof = JSON.parse(fs.readFileSync(path.join(base,'model',model.design,'sun-proof.json')));
+  const root = id === 's17' ? path.join(base,'final-s17') : base;
+  const verify = JSON.parse(fs.readFileSync(path.join(root,'cad',model.design,'verification.json')));
+  const blend = JSON.parse(fs.readFileSync(path.join(root,'model',model.design,'model-check.json')));
+  const proof = JSON.parse(fs.readFileSync(path.join(root,'model',model.design,'sun-proof.json')));
   assert.equal(model.geometry_sha256,verify.geometry_sha256);
   assert.equal(model.geometry_sha256,blend.geometry_sha256);
   assert.equal(verify.parts,model.parts.length);
@@ -50,6 +53,29 @@ for (const id of ['s16','s17']) {
   log[id]={display:model.name,design:model.design,solid_parts:model.parts.length,rows:model.rows,
     cad_crossings:proof.crossings,model_crossings:proof.model_crossings,swept_surface_rows:moved,
     sun_off_surface_rows:unlit,geometry_probes:results,cycle_bit_exact:true};
+  if (id === 's17') {
+    const sun = model.sun, sky = sun.director_path;
+    assert.equal(model.design, 'W02-A02');
+    assert.equal(sun.ambient_scale, .72);
+    assert.equal(sky.local_start, '2026-03-20T16:45:00-06:00');
+    assert.equal(sky.hero_minute, 13);
+    assert.deepEqual(sky, proof.director_path);
+    const hero = directorSample(sky, sky.hero_minute);
+    assert.equal(hero.strength, 1);
+    assert.ok(maxDiff(hero.direction, sunVector(sun, sun.hero_tick)) < 1e-10);
+    relight(p,surface,nodes,triangles,sun,0,true,sky.hero_minute);
+    assert.equal(maxDiff(start,p),0, '16:58 director and static hero use the same light');
+    assert.ok(sky.angles.every(([a,h],i,samples) =>
+      Number.isFinite(a) && Number.isFinite(h) && (i===0 || h < samples[i-1][1])));
+    assert.ok(directorSample(sky,70).strength < 1 && directorSample(sky,70).strength > 0);
+    assert.equal(directorSample(sky,78).strength,0);
+    relight(p,surface,nodes,triangles,sun,0,false);
+    const shadow = Float32Array.from(p);
+    relight(p,surface,nodes,triangles,sun,0,true,78);
+    assert.equal(maxDiff(shadow,p),0, 'only approved fill remains below the true horizon');
+    log[id].director={local_start:sky.local_start,hero_minute:sky.hero_minute,samples:sky.angles.length,
+      hero_direction:hero.direction,stopped_hero_matches:true,subhorizon_has_no_direct_sun:true};
+  }
 }
 const out=process.argv[2];
 if (out) fs.writeFileSync(out,JSON.stringify(log,null,2)+'\n');

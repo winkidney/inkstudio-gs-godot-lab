@@ -56,7 +56,7 @@ if __name__=='__main__':
     p.add_argument('--jobs',type=int,default=6,choices=range(1,13))
     p.add_argument('--only',choices=SCENES)
     a=p.parse_args()
-    chosen=[a.only] if a.only else list(SCENES)
+    chosen=[a.only] if a.only else ['s16','s17']
     paths={s:[] for s in chosen}
     tasks=[(s,a.out/s/'source',i,min(241,i+30)) for s in chosen for i in range(0,241,30)]
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:
