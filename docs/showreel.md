@@ -59,3 +59,16 @@ python3 -I -B tools/showreel.py compare "$take_a" "$take_b" "$report_json"
 斗兽场四个点火短音效在 f148、f170、f192、f214 依次触发，无持续燃烧音。素材来自 [工程音效清单](../godot/audio/showreel/manifest.json)，可用 `python3 -I -B tools/torch_sfx.py <已创建的输出目录>` 复建。
 
 运行 `python3 -I -B tests/check_torch_audio.py` 可对照火把实际触发帧验证混音偏移和关特效静音。可重复追加 `--take <已打包 RGB 母版的 s16 录制目录>`，直接解码 ALAC 核对成片是否与 PCM 逐样本一致。
+
+## 连续运镜和角落字幕
+
+从已验收的各景时间轴生成连续运镜，不覆盖原镜头、场景时钟或音效触发帧。鲲鹏巡日从遮日转到顺光侧，月宫在移镜中连续过渡桂岛近景的补光。输出目录不入库。
+
+```sh
+review="$PWD/records/showreel/review"
+python3 -I -B tools/showreel_review.py "$review"
+godot --disable-vsync --fixed-fps 60 --path godot -- \
+  --showreel "$review/review-axis.json" "$review/take"
+```
+
+`review-groups.json` 记录录制分段，`review-captions.json` 保存名称、看点和字幕位置。左上是编号，文字通常在左下，羽蛇镜头放到右下避开阶脚。安装 Pillow 后，传入 `--cjk-font`（Noto Sans CJK 可变字体）和 `--mono-font`（Noto Sans Mono Bold）的文件路径可另外输出透明字幕 PNG。字体、成片与原场景录制素材不随脚本生成或内置。
