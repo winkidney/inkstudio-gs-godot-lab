@@ -1,6 +1,10 @@
 extends RefCounted
 ## Water-garden column optics. Each mirror camera renders the same live geometry above its own pool.
 
+const MOONRISE_WATER := preload("res://moon/moonrise_water.gdshader")
+const SHARED_PARAMETERS := [&"columns", &"body_count", &"body_base", &"style_base", &"reflection_base",
+	&"water_background", &"reflect0", &"reflect1", &"reflect2", &"scene_clock"]
+
 var pass_nodes: Array[SubViewport] = []
 var cameras: Array[Camera3D] = []
 var plane_y: Array
@@ -12,6 +16,7 @@ var boat_rest: Array[PackedFloat32Array] = []
 var boat_at: Vector3
 var last_time := -INF
 var material: ShaderMaterial
+var _base_material: ShaderMaterial
 var quad: MeshInstance3D
 var enabled := false
 
@@ -27,6 +32,7 @@ func _init(parent: Node, stage: SubViewport, camera: Camera3D, dir: String, info
 	material = ShaderMaterial.new()
 	material.shader = preload("res://ink_garden_water.gdshader")
 	material.render_priority = 120
+	_base_material = material
 	var art := Image.create_from_data(info["width"], info["height"], false, Image.FORMAT_RGBAF,
 		FileAccess.get_file_as_bytes(dir + "/water-columns.bin"))
 	material.set_shader_parameter("columns", ImageTexture.create_from_image(art))
@@ -112,6 +118,30 @@ func set_enabled(value: bool) -> void:
 		boat.visible = value
 	for edge in edge_meshes:
 		edge.visible = value
+
+func set_moonrise_sources(value: bool) -> void:
+	if value and material == _base_material:
+		# Keep the unmodified water program on all accepted/default paths. The
+		# stage's private optics variant is used only while moonrise owns C01.
+		material = ShaderMaterial.new()
+		material.shader = MOONRISE_WATER
+		material.render_priority = _base_material.render_priority
+		for key: StringName in SHARED_PARAMETERS:
+			var parameter: Variant = _base_material.get_shader_parameter(key)
+			if parameter != null:
+				material.set_shader_parameter(key, parameter)
+		quad.material_override = material
+	elif not value and material != _base_material:
+		material = _base_material
+		if is_finite(last_time):
+			material.set_shader_parameter("scene_clock", last_time)
+		quad.material_override = material
+		for view in pass_nodes:
+			view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if enabled else SubViewport.UPDATE_DISABLED
+
+func set_moonrise_optical_regions(bounds: PackedVector4Array) -> void:
+	if material != _base_material:
+		material.set_shader_parameter("moonrise_optical_regions", bounds)
 
 func sync(source: Camera3D, size: Vector2i) -> void:
 	if not enabled:

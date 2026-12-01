@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "fps": 60,
+  "grid": [
+    480,
+    270
+  ],
+  "shots": [
+    {
+      "id": "s15-moonrise",
+      "scene": "s15",
+      "seed": 1501,
+      "performance": "moonrise",
+      "frames": 432,
+      "clock": {
+        "start": 0,
+        "rate": 1
+      },
+      "camera": [
+        {
+          "frame": 0,
+          "yaw": -7,
+          "pitch": 13.5,
+          "zoom": 1.29,
+          "pan": [
+            0,
+            1.42,
+            0
+          ]
+        },
+        {
+          "frame": 83,
+          "yaw": -7,
+          "pitch": 13.5,
+          "zoom": 1.29,
+          "pan": [
+            0,
+            1.42,
+            0
+          ]
+        },
+        {
+          "frame": 84,
+          "yaw": 34,
+          "pitch": 7.5,
+          "zoom": 0.246,
+          "pan": [
+            1.38,
+            -0.186,
+            0.79
+          ]
+        },
+        {
+          "frame": 168,
+          "yaw": 34,
+          "pitch": 7.5,
+          "zoom": 0.246,
+          "pan": [
+            1.38,
+            -0.186,
+            0.79
+          ]
+        },
+        {
+          "frame": 169,
+          "yaw": -7,
+          "pitch": 13.5,
+          "zoom": 1.29,
+          "pan": [
+            0,
+            1.42,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

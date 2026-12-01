@@ -68,6 +68,7 @@ var reel_performance := ""
 var reel_performance_seconds := 0.0
 var live_stage_program := ""
 var stage_program: Variant
+var stage_mirror_stamp: Array = []
 var live_linked_program := ""
 var linked_fx: LinkedFxRuntime
 var lab_root: Node3D
@@ -945,6 +946,7 @@ func _apply_stage_program() -> void:
 
 
 func _clear_stage_program() -> void:
+	stage_mirror_stamp.clear()
 	if stage_program == null:
 		return
 	stage_program.clear()
@@ -953,12 +955,24 @@ func _clear_stage_program() -> void:
 
 func _update_stage_program() -> void:
 	if stage_program == null:
+		if not reel and suppress_fx and renderer == "native" and live_stage_program == "moonrise" and garden_water and moon_court:
+			_refresh_moonrise_reference_mirror()
 		return
 	if reel:
 		stage_program.tick(roundi(reel_performance_seconds * ShowreelDirector.FPS))
 	else:
 		var period := int(StagePrograms.PROFILES[live_stage_program]["frames"])
 		stage_program.tick(posmod(floori(elapsed * ShowreelDirector.FPS + 1e-7), period))
+
+
+func _refresh_moonrise_reference_mirror() -> void:
+	# With no stage layers the C01 mirror only changes with lens or 30 Hz
+	# rabbit pose. Reuse identical reflections between those samples.
+	var stamp := [cam.global_transform, cam.projection, cam.size, cam.fov, cam.near, cam.far,
+		sub.size, moon_court.last_tick]
+	if stage_mirror_stamp != stamp:
+		stage_mirror_stamp = stamp
+		garden_water.pass_nodes[0].render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _wants_performance(key: String, program: String) -> bool:

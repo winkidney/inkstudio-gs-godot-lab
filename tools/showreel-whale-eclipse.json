@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "fps": 60,
+  "grid": [480, 270],
+  "shots": [
+    {
+      "id": "s19-solar-passage",
+      "scene": "s19",
+      "performance": "whale_eclipse",
+      "seed": 1901,
+      "frames": 480,
+      "clock": {"start": 0.0, "rate": 1.0},
+      "camera": [{"frame": 0, "yaw": 0, "pitch": -3, "zoom": 1.25, "pan": [0, 0.70, 0]}]
+    }
+  ]
+}

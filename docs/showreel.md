@@ -47,7 +47,13 @@ python3 -I -B tools/showreel.py compare "$take_a" "$take_b" "$report_json"
 
 | 镜头 | 演出名 | 独立时间轴 |
 | --- | --- | --- |
+| s15 月出、双灯、玉兔捣药 | `moonrise` | [月出](../tools/showreel-moonrise.json) |
 | s16 拱影扫过、火把接力 | `arena_daynight` | [斗兽场日夜](../tools/showreel-arena-daynight.json) |
+| s19 鲲绕场、遮日和回光 | `whale_eclipse` | [衔日鲲](../tools/showreel-whale-eclipse.json) |
 | s21 拨弦、露珠和萤火撞网 | `spider_harp` | [织月蛛](../tools/showreel-spider-harp.json) |
+
+月出和双烟花分别成镜，火把接力和落雷分别成镜。月出仍用 C01 的真实池镜，鲲的光束复用 s05 介质积分，日夜和丝弦的局部照明通过原 CAD 几何定位，统一在原艺术画格调色。
+
+在普通窗口单独运行第二批演出时使用 `--only s21 --performance spider_harp --still`，追加 `--bench <path.json>` 记录至少 900 帧墙钟吞吐。再加 `--no-fx` 可用同机位测底景。导演模式不用 `--performance` 命令行参数，直接从对应时间轴读取选择。
 
 斗兽场四个点火短音效在 f148、f170、f192、f214 依次触发，无持续燃烧音。素材来自 [工程音效清单](../godot/audio/showreel/manifest.json)，可用 `python3 -I -B tools/torch_sfx.py <已创建的输出目录>` 复建。
