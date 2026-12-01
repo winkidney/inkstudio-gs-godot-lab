@@ -44,6 +44,10 @@ func load_timeline(path: String, destination: String, scenes: Array[String]) -> 
 		var style: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/style.json" % shot.scene))
 		if not style is Dictionary or not _integer(shot.get("seed"), 0) or shot.seed != style.get("seed"):
 			return "%s: seed does not match the imported scene" % shot.id
+		var performance: Variant = shot.get("performance", "")
+		if not performance is String or (performance != "" and (
+			performance != "kiln_breath" or shot.scene != "s20" or not style.get("kilnPerformance", false))):
+			return "%s: this performance is not available in the imported scene" % shot.id
 		var clock: Variant = shot.get("clock", {})
 		if not clock is Dictionary or not _number(clock.get("start", 0)) or not _number(clock.get("rate", 1)):
 			return "%s: expected a finite scene clock" % shot.id
@@ -59,7 +63,8 @@ func load_timeline(path: String, destination: String, scenes: Array[String]) -> 
 			return "%s: invalid or out-of-order event" % shot.id
 		used[shot.id] = true
 		shots.append({"id": shot.id, "scene": shot.scene, "seed": int(shot.seed), "frames": int(shot.frames),
-			"scene_index": scenes.find(shot.scene), "start": start, "rate": rate, "keys": keys, "events": events})
+			"scene_index": scenes.find(shot.scene), "start": start, "rate": rate, "keys": keys, "events": events,
+			"performance": performance})
 	return ""
 
 
@@ -182,6 +187,7 @@ func record(browser: Node) -> void:
 		"renderer": browser.renderer, "shots": [], "events": [], "frames": []}
 	var frame := 0
 	for shot in shots:
+		browser.reel_performance = shot.performance
 		browser._show(shot.scene_index)
 		browser._showreel_step(shot.start, camera_at(shot.keys, 0))
 		for i in PREROLL:
@@ -191,6 +197,8 @@ func record(browser: Node) -> void:
 				return
 		manifest.shots.append({"id": shot.id, "scene": shot.scene, "seed": shot.seed,
 			"first_frame": frame, "frames": shot.frames})
+		if not shot.performance.is_empty():
+			manifest.shots.back()["performance"] = shot.performance
 		var next := 0
 		for local in int(shot.frames):
 			var pose := camera_at(shot.keys, local)

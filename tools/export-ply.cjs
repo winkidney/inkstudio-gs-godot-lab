@@ -11,6 +11,7 @@ const Contribution = require('../vendor/ink-studio/src/contribution-rules.js');
 const { captureEnvironment, environmentFor, precipitationSdf, writeSdf } = require('./ink-environment.cjs');
 const { exportStuff } = require('./ink-stuff.cjs');
 const { cabinetDefinition } = require('./ink-cabinet.cjs');
+const { exportKilnAssets } = require('./export-kiln-assets.cjs');
 
 const args = process.argv.slice(2);
 const flag = (name, def) => {
@@ -719,6 +720,8 @@ const refDir = path.join(root, 'records/ink-ref');
 fs.mkdirSync(refDir, { recursive: true });
 fs.writeFileSync(path.join(refDir, path.basename(outDir) + '.ppm'), ppm);
 const finalPal = frame.palette && frame.palette.length ? Array.from(frame.palette) : (world.pal || []);
+const kilnPerformance = !SOFT && scene.id === 'kiln-guardian-dragon' && T === 0 &&
+  exportKilnAssets(root, outDir, rows.length, wonder?.model);
 const style = {
   source: sceneInput, id: scene.id, name: scene.name, seed: scene.seed, t: T, count: rows.length, skipped,
   bg: world.bg, pal: finalPal.slice(0, 63).map(hex), palName: world.palName, pixel: frame.px ?? 3,
@@ -777,6 +780,7 @@ const style = {
   ...(moonCourt ? { moonCourt } : {}),
   ...(shrinePetals && !SOFT ? { shrinePetals } : {}),
   ...(legendary && !SOFT ? { legendaryMotion:{schema:legendary.schema,kind:legendary.kind,hz:legendary.hz,period:legendary.period} } : {}),
+  ...(kilnPerformance ? { kilnPerformance } : {}),
   ...(wonder ? { wonderSun: Object.fromEntries(['schema','geometry_sha256','rows','nodes','triangles','depth','sun']
     .map(k => [k,wonder.model[k]])) } : {}),
   ...(wonderSky ? { wonderSky } : {}),

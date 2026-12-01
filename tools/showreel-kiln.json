@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "fps": 60,
+  "grid": [480, 270],
+  "shots": [
+    {
+      "id": "s20-inhale",
+      "scene": "s20",
+      "performance": "kiln_breath",
+      "seed": 2001,
+      "frames": 114,
+      "clock": {"start": 0, "rate": 1},
+      "camera": [{"frame": 0, "yaw": 19, "pitch": -4, "zoom": 1.060628, "pan": [-0.521231, -0.822099, -0.674413]}]
+    },
+    {
+      "id": "s20-into-the-kiln",
+      "scene": "s20",
+      "performance": "kiln_breath",
+      "seed": 2001,
+      "frames": 76,
+      "clock": {"start": 1.9, "rate": 1},
+      "camera": [{"frame": 0, "yaw": 19, "pitch": -8, "zoom": 0.585774, "pan": [-0.97406, -1.249876, 0.148663]}]
+    },
+    {
+      "id": "s20-flue-and-recovery",
+      "scene": "s20",
+      "performance": "kiln_breath",
+      "seed": 2001,
+      "frames": 290,
+      "clock": {"start": 3.1666666666666665, "rate": 1},
+      "camera": [{"frame": 0, "yaw": 19, "pitch": -4, "zoom": 1.060628, "pan": [-0.521231, -0.822099, -0.674413]}]
+    }
+  ]
+}

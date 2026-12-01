@@ -21,6 +21,7 @@ const InkGardenWater := preload("res://ink_garden_water.gd")
 const MoonCourt := preload("res://moon/moon_court.gd")
 const FallingSakura := preload("res://shrine/falling_sakura.gd")
 const InkWonderSun := preload("res://wonders/wonder_sun.gd")
+const KilnPerformance := preload("res://legendary/kiln_performance.gd")
 const InkStuff := preload("res://realtime/ink_stuff.gd")
 const InkBurn := preload("res://realtime/ink_burn.gd")
 const InkIdol := preload("res://realtime/ink_idol.gd")
@@ -57,7 +58,9 @@ var garden_water: InkGardenWater
 var moon_court: MoonCourt
 var falling_sakura: FallingSakura
 var wonder_sun: InkWonderSun
+var kiln_performance: KilnPerformance
 var legendary_tick := -1
+var reel_performance := ""
 var lab_root: Node3D
 var lab_runtime: Variant
 var external_fx: PixelFxStage
@@ -326,6 +329,9 @@ func _show(i: int) -> void:
 	if wonder_sun:
 		wonder_sun.close()
 		wonder_sun = null
+	if kiln_performance:
+		kiln_performance.close()
+		kiln_performance = null
 	if glass_resolve:
 		post.set_shader_parameter("glass_mask", null)
 		glass_resolve.close()
@@ -624,7 +630,7 @@ func _motion_particles(dir: String, info: Dictionary, _t0: float) -> MultiMeshIn
 ## v holds `frames` × `rows` records of `stride` floats (x y z density r g b c00 c01 c02 c11 c12 c22 kind).
 ## Returns [nodes, per-node Array[PackedFloat32Array] of instance buffers, one per frame].
 ## Rows that ever reach density 1 are solid (alpha scissor); the rest are blended.
-func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int, skinned := false) -> Array:
+func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int, skinned := false, kiln := false) -> Array:
 	var groups := [PackedInt32Array(), PackedInt32Array()]
 	for r in rows:
 		var solid := false
@@ -633,7 +639,7 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int, s
 				solid = true
 				break
 		groups[0 if solid else 1].append(r)
-	var shaders := ["res://ink_splat_solid.gdshader", "res://ink_splat_soft.gdshader"]
+	var shaders := ["res://legendary/kiln_splat.gdshader" if kiln else "res://ink_splat_solid.gdshader", "res://ink_splat_soft.gdshader"]
 	var nodes: Array[MultiMeshInstance3D] = []
 	var all_bufs: Array = []
 	for g in 2:
@@ -742,6 +748,8 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int, s
 ## _splat_meshes (built lazily, freed with the scene).
 func _apply_renderer() -> void:
 	var native := renderer == "native"
+	var kiln: bool = native and not suppress_fx and style.get("kilnPerformance", false) == true and (
+		reel_performance == "kiln_breath" if reel else force_fx or (frames_out == "" and capture_dir == ""))
 	if lab_root:
 		lab_root.visible = native
 	post.set_shader_parameter("burn_dusk", lab_runtime.dusk if native and lab_runtime is InkBurn else 0.0)
@@ -758,8 +766,16 @@ func _apply_renderer() -> void:
 		var info: Dictionary = style["native"]
 		var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
 		var built := _splat_meshes(FileAccess.get_file_as_bytes(dir + "/native.bin").to_float32_array(),
-			int(info["rows"]), 1, int(info["stride"]))
+			int(info["rows"]), 1, int(info["stride"]), false, kiln)
 		native_nodes.assign(built[0])
+	if kiln and not kiln_performance:
+		var stage := KilnPerformance.new()
+		if not stage.configure("%s/%s/kiln" % [ASSET_DIR, scenes[index]], native_nodes, sub):
+			get_tree().quit(2)
+			return
+		kiln_performance = stage
+	if kiln_performance:
+		kiln_performance.stage.visible = kiln
 	if native and not wonder_sun and style.get("wonderSun") is Dictionary:
 		var solar := InkWonderSun.new()
 		var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
@@ -1342,6 +1358,8 @@ func _update_native_animation(t: float) -> void:
 		falling_sakura.tick(t, cam)
 	if wonder_sun and renderer == "native":
 		wonder_sun.tick(roundi(t*TICK_HZ) if frames_out != "" else floori(t*TICK_HZ + 1e-7), suppress_fx, t if reel else -1.0)
+	if kiln_performance and renderer == "native":
+		kiln_performance.tick(t, cam)
 	if moon_court and moon_court.tick(t):
 		for mat in media_mats:
 			if mat != sky_mat:
@@ -1731,12 +1749,13 @@ func _bench() -> void:
 		var gpu := 0.0
 		var cpu := 0.0
 		var window_gpu := 0.0
-		var minimum_frames := 900 if moon_court or wonder_sun else (480 if lab_runtime != null else 120)
+		var full_loop: bool = wonder_sun != null or style.get("kilnPerformance", false) == true
+		var minimum_frames := 900 if moon_court or full_loop else (480 if lab_runtime != null else 120)
 		var wall_samples := PackedFloat64Array()
 		var first_scene_time := _scene_time()
 		var first_us := Time.get_ticks_usec()
 		var last_us := first_us
-		while wall_samples.size() < minimum_frames or (wonder_sun and _scene_time() - first_scene_time < 8.0):
+		while wall_samples.size() < minimum_frames or (full_loop and _scene_time() - first_scene_time < 8.0):
 			await RenderingServer.frame_post_draw
 			var now_us := Time.get_ticks_usec()
 			wall_samples.append((now_us - last_us) / 1000.0)

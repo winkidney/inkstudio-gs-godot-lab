@@ -5,6 +5,9 @@
 #include "res://ink_media.gdshaderinc"
 #include "res://ink_splat_motion.gdshaderinc"
 #include "res://legendary/legendary_motion.gdshaderinc"
+#ifdef INK_KILN_PERFORMANCE
+#include "res://legendary/kiln_motion.gdshaderinc"
+#endif
 
 // Live media per splat (view-correct fog/mist); off when the colours were baked by the exporter.
 uniform bool live_media = false;
@@ -61,12 +64,22 @@ void vertex() {
 		int row = max(0, int(INSTANCE_CUSTOM.x + 0.5) - 1);
 		COLOR.rgb = texelFetch(wonder_sun_colors, ivec2(row % 512, row / 512), 0).rgb;
 	}
+	mat3 cov = mat3(MODEL_MATRIX[0].xyz, MODEL_MATRIX[1].xyz, MODEL_MATRIX[2].xyz);
 	if (legendary_kind > 0) {
 		int tag = int(INSTANCE_CUSTOM.y + 0.5);
+#ifdef INK_KILN_PERFORMANCE
+		int kiln_row = int(INSTANCE_CUSTOM.x + 0.5) - 1;
+		vec3 respire = legendary_position(p, tag) - p;
+		if (kiln_rig_active) kiln_deform(kiln_row, p, cov);
+		p += respire * kiln_rest_breath;
+#else
 		p = legendary_position(p, tag);
+#endif
 		COLOR.rgb = legendary_colour(COLOR.rgb, tag, INSTANCE_CUSTOM.z);
+#ifdef INK_KILN_PERFORMANCE
+		COLOR.rgb = kiln_fire_colour(kiln_row, COLOR.rgb);
+#endif
 	}
-	mat3 cov = mat3(MODEL_MATRIX[0].xyz, MODEL_MATRIX[1].xyz, MODEL_MATRIX[2].xyz);
 	float coverage_flags = floor(INSTANCE_CUSTOM.w / 1000.0);
 	v_glass = mod(coverage_flags, 2.0);
 	v_continuous = mod(floor(coverage_flags / 2.0), 2.0);

@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "period_sec": 8,
+  "pose_return_sec": 6.35,
+  "jet": {
+    "mouth_cad": [1.29431755610023, -2.564709900882779, 1.924379952391479],
+    "unit_cad": [0.555146956947506, 0.6744544453361404, -0.48674742665805976],
+    "free_span_m": 0.99,
+    "tested_core_radius_m": 0.11,
+    "portal_front_y": -1.89,
+    "outer_profile_m": [[0.045, 0.053], [0.14, 0.084], [0.28, 0.148], [0.42, 0.221], [0.58, 0.194], [0.73, 0.066], [0.86, 0.060]],
+    "onset_sec": 1.96,
+    "full_sec": 2.135,
+    "fall_sec": 3.045,
+    "off_sec": 3.24
+  },
+  "vent": {
+    "origin_cad": [2.12, -0.27, 2.472],
+    "rise_m": 2.08,
+    "onset_sec": 3.06,
+    "full_sec": 3.27,
+    "fall_sec": 3.64,
+    "off_sec": 3.96
+  },
+  "light_pose_sec": [2.4, 3.24, 3.65, 4.2],
+  "point_lights": [
+    {"id": "jet", "cad": [1.5219, -2.2882, 1.7248], "radius_m": 5.4},
+    {"id": "door", "cad": [2.0607, -1.944, 1.392], "radius_m": 6.25},
+    {"id": "vent", "cad": [2.15, -0.30, 3.47], "radius_m": 8.9},
+    {"id": "coals", "cad": [2.04, -1.59, 1.27], "radius_m": 3.6}
+  ],
+  "bursts": [
+    {"source": "portal", "time_sec": 2.22, "spread_sec": 0.19, "count": 51},
+    {"source": "portal", "time_sec": 3.12, "spread_sec": 0.26, "count": 68},
+    {"source": "vent", "time_sec": 3.15, "spread_sec": 0.55, "count": 93}
+  ],
+  "spark_seed": 20206140,
+  "spark_gravity_m_s2": 8.5
+}
