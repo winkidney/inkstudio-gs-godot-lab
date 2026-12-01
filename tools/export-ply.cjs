@@ -12,6 +12,7 @@ const { captureEnvironment, environmentFor, precipitationSdf, writeSdf } = requi
 const { exportStuff } = require('./ink-stuff.cjs');
 const { cabinetDefinition } = require('./ink-cabinet.cjs');
 const { exportKilnAssets } = require('./export-kiln-assets.cjs');
+const { exportShrineSeasons } = require('./export-shrine-seasons.cjs');
 
 const args = process.argv.slice(2);
 const flag = (name, def) => {
@@ -722,6 +723,8 @@ fs.writeFileSync(path.join(refDir, path.basename(outDir) + '.ppm'), ppm);
 const finalPal = frame.palette && frame.palette.length ? Array.from(frame.palette) : (world.pal || []);
 const kilnPerformance = !SOFT && scene.id === 'kiln-guardian-dragon' && T === 0 &&
   exportKilnAssets(root, outDir, rows.length, wonder?.model);
+const shrineSeasons = !SOFT && scene.id === 'rock-sakura-shrine' && T === 0 &&
+  exportShrineSeasons(root, outDir, rows.length, wonder?.model);
 const style = {
   source: sceneInput, id: scene.id, name: scene.name, seed: scene.seed, t: T, count: rows.length, skipped,
   bg: world.bg, pal: finalPal.slice(0, 63).map(hex), palName: world.palName, pixel: frame.px ?? 3,
@@ -779,6 +782,7 @@ const style = {
   gardenWater,
   ...(moonCourt ? { moonCourt } : {}),
   ...(shrinePetals && !SOFT ? { shrinePetals } : {}),
+  ...(shrineSeasons ? { shrineSeasons } : {}),
   ...(legendary && !SOFT ? { legendaryMotion:{schema:legendary.schema,kind:legendary.kind,hz:legendary.hz,period:legendary.period} } : {}),
   ...(kilnPerformance ? { kilnPerformance } : {}),
   ...(wonder ? { wonderSun: Object.fromEntries(['schema','geometry_sha256','rows','nodes','triangles','depth','sun']

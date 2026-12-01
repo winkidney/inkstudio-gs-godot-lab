@@ -20,6 +20,7 @@ const InkGlassResolve := preload("res://ink_glass_resolve.gd")
 const InkGardenWater := preload("res://ink_garden_water.gd")
 const MoonCourt := preload("res://moon/moon_court.gd")
 const FallingSakura := preload("res://shrine/falling_sakura.gd")
+const ShrineSeasons := preload("res://shrine/seasons.gd")
 const InkWonderSun := preload("res://wonders/wonder_sun.gd")
 const KilnPerformance := preload("res://legendary/kiln_performance.gd")
 const InkStuff := preload("res://realtime/ink_stuff.gd")
@@ -57,6 +58,7 @@ var pix_pass: InkMask
 var garden_water: InkGardenWater
 var moon_court: MoonCourt
 var falling_sakura: FallingSakura
+var shrine_seasons: ShrineSeasons
 var wonder_sun: InkWonderSun
 var kiln_performance: KilnPerformance
 var legendary_tick := -1
@@ -326,6 +328,9 @@ func _show(i: int) -> void:
 	if falling_sakura:
 		falling_sakura.clear()
 		falling_sakura = null
+	if shrine_seasons:
+		shrine_seasons.clear()
+		shrine_seasons = null
 	if wonder_sun:
 		wonder_sun.close()
 		wonder_sun = null
@@ -630,7 +635,8 @@ func _motion_particles(dir: String, info: Dictionary, _t0: float) -> MultiMeshIn
 ## v holds `frames` × `rows` records of `stride` floats (x y z density r g b c00 c01 c02 c11 c12 c22 kind).
 ## Returns [nodes, per-node Array[PackedFloat32Array] of instance buffers, one per frame].
 ## Rows that ever reach density 1 are solid (alpha scissor); the rest are blended.
-func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int, skinned := false, kiln := false) -> Array:
+func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int,
+		skinned := false, solid_shader := "res://ink_splat_solid.gdshader") -> Array:
 	var groups := [PackedInt32Array(), PackedInt32Array()]
 	for r in rows:
 		var solid := false
@@ -639,7 +645,7 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int, s
 				solid = true
 				break
 		groups[0 if solid else 1].append(r)
-	var shaders := ["res://legendary/kiln_splat.gdshader" if kiln else "res://ink_splat_solid.gdshader", "res://ink_splat_soft.gdshader"]
+	var shaders := [solid_shader, "res://ink_splat_soft.gdshader"]
 	var nodes: Array[MultiMeshInstance3D] = []
 	var all_bufs: Array = []
 	for g in 2:
@@ -748,8 +754,8 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int, s
 ## _splat_meshes (built lazily, freed with the scene).
 func _apply_renderer() -> void:
 	var native := renderer == "native"
-	var kiln: bool = native and not suppress_fx and style.get("kilnPerformance", false) == true and (
-		reel_performance == "kiln_breath" if reel else force_fx or (frames_out == "" and capture_dir == ""))
+	var kiln := _wants_performance("kilnPerformance", "kiln_breath")
+	var seasonal := _wants_performance("shrineSeasons", "shrine_seasons")
 	if lab_root:
 		lab_root.visible = native
 	post.set_shader_parameter("burn_dusk", lab_runtime.dusk if native and lab_runtime is InkBurn else 0.0)
@@ -765,8 +771,13 @@ func _apply_renderer() -> void:
 	if native and not lab_root and native_nodes.is_empty() and style.get("native") is Dictionary:
 		var info: Dictionary = style["native"]
 		var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
+		var shader_path := "res://ink_splat_solid.gdshader"
+		if kiln:
+			shader_path = "res://legendary/kiln_splat.gdshader"
+		elif seasonal:
+			shader_path = "res://shrine/season_splat.gdshader"
 		var built := _splat_meshes(FileAccess.get_file_as_bytes(dir + "/native.bin").to_float32_array(),
-			int(info["rows"]), 1, int(info["stride"]), false, kiln)
+			int(info["rows"]), 1, int(info["stride"]), false, shader_path)
 		native_nodes.assign(built[0])
 	if kiln and not kiln_performance:
 		var stage := KilnPerformance.new()
@@ -776,6 +787,20 @@ func _apply_renderer() -> void:
 		kiln_performance = stage
 	if kiln_performance:
 		kiln_performance.stage.visible = kiln
+	if seasonal and not shrine_seasons:
+		var seasons := ShrineSeasons.new()
+		var dir := "%s/%s/seasons" % [ASSET_DIR, scenes[index]]
+		if not seasons.load_tables(dir, int(style.native.rows), style.wonderSun.geometry_sha256):
+			get_tree().quit(2)
+			return
+		var snow := _splat_meshes(seasons.snow_rows, int(seasons.snow_rows.size() / 17.0), 1, 17, false,
+			"res://shrine/season_snow.gdshader")
+		if not seasons.bind(native_nodes, snow[0], sub, post):
+			get_tree().quit(2)
+			return
+		shrine_seasons = seasons
+	if shrine_seasons:
+		shrine_seasons.set_enabled(seasonal)
 	if native and not wonder_sun and style.get("wonderSun") is Dictionary:
 		var solar := InkWonderSun.new()
 		var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
@@ -838,6 +863,11 @@ func _apply_renderer() -> void:
 		node.visible = native
 	if label:
 		label.text = label.text.get_slice("  ·  ", 0) + "  ·  " + renderer
+
+func _wants_performance(key: String, program: String) -> bool:
+	if renderer != "native" or suppress_fx or style.get(key, false) != true:
+		return false
+	return reel_performance == program if reel else force_fx or (frames_out == "" and capture_dir == "")
 
 func _setup_pix(dir: String, info: Dictionary) -> void:
 	pix_pass = InkMask.new(_pass_host(), sub, 4)
@@ -1354,8 +1384,14 @@ func _update_native_animation(t: float) -> void:
 			var drive := Vector3(sin(a), 0.5 - 0.5 * cos(a), sin(a * 2.0))
 			for n in native_nodes:
 				(n.material_override as ShaderMaterial).set_shader_parameter("legendary_beat", drive)
+	var petal_time := t
+	if shrine_seasons and renderer == "native":
+		shrine_seasons.tick(t, cam)
+		if falling_sakura:
+			falling_sakura.set_enabled(shrine_seasons.keeps_spring_petals())
+			petal_time = shrine_seasons.spring_time()
 	if falling_sakura:
-		falling_sakura.tick(t, cam)
+		falling_sakura.tick(petal_time, cam)
 	if wonder_sun and renderer == "native":
 		wonder_sun.tick(roundi(t*TICK_HZ) if frames_out != "" else floori(t*TICK_HZ + 1e-7), suppress_fx, t if reel else -1.0)
 	if kiln_performance and renderer == "native":
@@ -1750,12 +1786,13 @@ func _bench() -> void:
 		var cpu := 0.0
 		var window_gpu := 0.0
 		var full_loop: bool = wonder_sun != null or style.get("kilnPerformance", false) == true
+		var cycle_seconds := ShrineSeasons.PERIOD if style.get("shrineSeasons", false) == true else 8.0
 		var minimum_frames := 900 if moon_court or full_loop else (480 if lab_runtime != null else 120)
 		var wall_samples := PackedFloat64Array()
 		var first_scene_time := _scene_time()
 		var first_us := Time.get_ticks_usec()
 		var last_us := first_us
-		while wall_samples.size() < minimum_frames or (full_loop and _scene_time() - first_scene_time < 8.0):
+		while wall_samples.size() < minimum_frames or (full_loop and _scene_time() - first_scene_time < cycle_seconds):
 			await RenderingServer.frame_post_draw
 			var now_us := Time.get_ticks_usec()
 			wall_samples.append((now_us - last_us) / 1000.0)

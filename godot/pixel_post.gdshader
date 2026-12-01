@@ -8,6 +8,8 @@ global uniform bool ink_srgb_space;
 uniform bool enabled = true;
 uniform vec3 pal[64];
 uniform int pal_n = 0;
+uniform bool shrine_summer_palette = false;
+uniform vec3 summer_green[7];
 uniform float dither = 0.1;
 uniform float burn_dusk = 0.0;
 uniform vec2 grid = vec2(300.0, 207.0);
@@ -46,6 +48,16 @@ vec3 ink_nearest(vec3 c) {
 		if (metric < best) {
 			best = metric;
 			closest = pal[i];
+		}
+	}
+	if (shrine_summer_palette) {
+		for (int i = 0; i < 7; i++) {
+			vec3 d = c - summer_green[i];
+			float metric = dot(d * d, vec3(0.3, 0.55, 0.15));
+			if (metric < best) {
+				best = metric;
+				closest = summer_green[i];
+			}
 		}
 	}
 	return closest;

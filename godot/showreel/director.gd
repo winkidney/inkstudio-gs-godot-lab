@@ -6,6 +6,7 @@ const FPS := 60
 const OUTPUT := Vector2i(1920, 1080)
 const SFX := "res://addons/pixelfx_particles/sfx/"
 const PREROLL := 4
+const PERFORMANCES := {"kiln_breath": ["s20", "kilnPerformance"], "shrine_seasons": ["s18", "shrineSeasons"]}
 
 var grid: Vector2i
 var out_dir: String
@@ -45,9 +46,12 @@ func load_timeline(path: String, destination: String, scenes: Array[String]) -> 
 		if not style is Dictionary or not _integer(shot.get("seed"), 0) or shot.seed != style.get("seed"):
 			return "%s: seed does not match the imported scene" % shot.id
 		var performance: Variant = shot.get("performance", "")
-		if not performance is String or (performance != "" and (
-			performance != "kiln_breath" or shot.scene != "s20" or not style.get("kilnPerformance", false))):
+		if not performance is String:
 			return "%s: this performance is not available in the imported scene" % shot.id
+		if performance != "":
+			var program: Array = PERFORMANCES.get(performance, [])
+			if program.is_empty() or shot.scene != program[0] or not style.get(program[1], false):
+				return "%s: this performance is not available in the imported scene" % shot.id
 		var clock: Variant = shot.get("clock", {})
 		if not clock is Dictionary or not _number(clock.get("start", 0)) or not _number(clock.get("rate", 1)):
 			return "%s: expected a finite scene clock" % shot.id

@@ -8,6 +8,12 @@
 #ifdef INK_KILN_PERFORMANCE
 #include "res://legendary/kiln_motion.gdshaderinc"
 #endif
+#ifdef INK_SHRINE_SEASONS
+#include "res://shrine/season_color.gdshaderinc"
+#endif
+#ifdef INK_SHRINE_SNOW
+uniform float shrine_snow_fill = 0.0;
+#endif
 
 // Live media per splat (view-correct fog/mist); off when the colours were baked by the exporter.
 uniform bool live_media = false;
@@ -91,6 +97,15 @@ void vertex() {
 	float kind = mod(kslot, 50.0); // +50 marks glowing rows (Ink kind & 32)
 	bool glows = kslot >= 49.5;
 	float opacity = 1.0;
+#ifdef INK_SHRINE_SEASONS
+	shrine_season(int(INSTANCE_CUSTOM.x + 0.5) - 1, COLOR.rgb, opacity);
+#endif
+#ifdef INK_SHRINE_SNOW
+	// The authored per-dab reveal threshold follows the exposed roof/tread masks.
+	if (shrine_snow_fill < 0.9999) {
+		opacity = smoothstep(INSTANCE_CUSTOM.x - 0.04, INSTANCE_CUSTOM.x + 0.06, shrine_snow_fill);
+	}
+#endif
 	if (render_motion_rows > 0 && refl < 0 && rain_coat < 0 && kind != 12.0 && kind != 13.0) {
 		int i = int(INSTANCE_CUSTOM.x + 0.5) - 1;
 		if (i >= 0 && i < render_motion_rows) {
@@ -161,6 +176,9 @@ void vertex() {
 	// Cull like 3DGS: centre behind the camera or outside 1.3x the frustum. Without this, huge
 	// near-camera rows (lighthouse-mist's water) cover the screen.
 	if ((ink_reveal_on && INSTANCE_CUSTOM.x > ink_reveal_u) || (ink_clip_y && p.y <= ink_min_y)
+#if defined(INK_SHRINE_SEASONS) || defined(INK_SHRINE_SNOW)
+			|| opacity < 0.02
+#endif
 			|| -pc.z < 0.05 || any(greaterThan(abs(centre.xy), vec2(1.3 * centre.w)))) {
 		POSITION = vec4(2.0, 2.0, 2.0, 1.0);
 	} else {

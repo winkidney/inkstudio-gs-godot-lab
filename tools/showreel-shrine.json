@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "fps": 60,
+  "grid": [480, 270],
+  "shots": [
+    {
+      "id": "s18-four-seasons",
+      "scene": "s18",
+      "seed": 1801,
+      "performance": "shrine_seasons",
+      "frames": 576,
+      "clock": {"start": 0, "rate": 1},
+      "camera": [{"frame": 0, "yaw": 0, "pitch": 0, "zoom": 1.2454379562043796, "pan": [0, 0, 0]}]
+    }
+  ]
+}
