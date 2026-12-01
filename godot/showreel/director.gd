@@ -5,7 +5,9 @@ extends RefCounted
 const FPS := 60
 const OUTPUT := Vector2i(1920, 1080)
 const SFX := "res://addons/pixelfx_particles/sfx/"
+const PROJECT_SFX := "res://audio/showreel/"
 const PREROLL := 4
+const StagePrograms := preload("res://showreel/stage_programs.gd")
 const PERFORMANCES := {
 	"kiln_breath": ["s20", "kilnPerformance"], "shrine_seasons": ["s18", "shrineSeasons"],
 	"moon_fireworks": ["s15", "linkedFx"], "arena_lightning": ["s16", "linkedFx"], "summit_cast": ["s17", "linkedFx"],
@@ -51,13 +53,17 @@ func load_timeline(path: String, destination: String, scenes: Array[String]) -> 
 		var performance: Variant = shot.get("performance", "")
 		if not performance is String:
 			return "%s: this performance is not available in the imported scene" % shot.id
-		var linked := false
-		if performance != "":
+		var separate_clock := false
+		if StagePrograms.PROFILES.has(performance):
+			if not StagePrograms.matches(performance, shot.scene, style):
+				return "%s: this stage does not match the imported scene" % shot.id
+			separate_clock = true
+		elif performance != "":
 			var program: Array = PERFORMANCES.get(performance, [])
 			if program.is_empty() or shot.scene != program[0] or not style.get(program[1], false):
 				return "%s: this performance is not available in the imported scene" % shot.id
-			linked = program[1] == "linkedFx"
-			if linked and style[program[1]] != performance:
+			separate_clock = program[1] == "linkedFx"
+			if separate_clock and style[program[1]] != performance:
 				return "%s: this linked program does not match the scene" % shot.id
 		var clock: Variant = shot.get("clock", {})
 		if not clock is Dictionary or not _number(clock.get("start", 0)) or not _number(clock.get("rate", 1)):
@@ -67,12 +73,12 @@ func load_timeline(path: String, destination: String, scenes: Array[String]) -> 
 		if start < 0.0 or rate < 0.0 or not is_finite(start + rate * float(shot.frames) / FPS):
 			return "%s: scene time must be finite and nondecreasing" % shot.id
 		var fx_clock: Variant = shot.get("fx_clock", {})
-		if (shot.has("fx_clock") and not linked) or not fx_clock is Dictionary or not _number(fx_clock.get("start", 0)) or not _number(fx_clock.get("rate", 1)):
-			return "%s: invalid linked effect clock" % shot.id
+		if (shot.has("fx_clock") and not separate_clock) or not fx_clock is Dictionary or not _number(fx_clock.get("start", 0)) or not _number(fx_clock.get("rate", 1)):
+			return "%s: invalid performance clock" % shot.id
 		var fx_start := float(fx_clock.get("start", 0))
 		var fx_rate := float(fx_clock.get("rate", 1))
 		if fx_start < 0.0 or fx_rate < 0.0 or not is_finite(fx_start + fx_rate * float(shot.frames) / FPS):
-			return "%s: linked effect time must be finite and nondecreasing" % shot.id
+			return "%s: performance time must be finite and nondecreasing" % shot.id
 		var keys := _camera_keys(shot)
 		if keys.is_empty():
 			return "%s: invalid camera keys or eight-direction orbit" % shot.id
@@ -158,6 +164,9 @@ static func _valid_events(events: Variant, shot: Dictionary) -> bool:
 			"frost_nova":
 				if shot.scene != "s14" or not _integer(cue.get("take", 0), 0):
 					return false
+			"sound_clip":
+				if not _valid_project_sound(cue):
+					return false
 			"sound":
 				if not cue.get("effect") is String or not cue.get("phase") is String or not _number(cue.get("gain_db", 0.0)):
 					return false
@@ -171,6 +180,21 @@ static func _valid_events(events: Variant, shot: Dictionary) -> bool:
 			_:
 				return false
 	return true
+
+
+static func _valid_project_sound(cue: Dictionary) -> bool:
+	var clip: Variant = cue.get("clip")
+	var pan: Variant = cue.get("pan", 0.0)
+	var gain: Variant = cue.get("gain_db", 0.0)
+	if not clip is String or not clip.replace("-", "_").is_valid_ascii_identifier():
+		return false
+	if not _number(pan) or absf(float(pan)) > 1.0 or not _number(gain) or float(gain) < -100.0 or float(gain) > 12.0:
+		return false
+	var bank: Variant = JSON.parse_string(FileAccess.get_file_as_string(PROJECT_SFX + "manifest.json"))
+	if not bank is Dictionary or bank.get("version") != 1 or not bank.get("clips") is Dictionary:
+		return false
+	var pin: Variant = bank.clips.get(clip)
+	return pin is String and pin.length() == 64 and FileAccess.get_sha256(PROJECT_SFX + clip + ".wav") == pin
 
 
 static func camera_at(keys: Array, frame: int) -> Dictionary:

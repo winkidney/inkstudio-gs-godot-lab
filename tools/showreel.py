@@ -14,6 +14,7 @@ import wave
 
 ROOT = Path(__file__).resolve().parents[1]
 SFX = ROOT / "godot/addons/pixelfx_particles/sfx"
+PROJECT_SFX = ROOT / "godot/audio/showreel"
 FPS, RATE, SIZE = 60, 48000, [1920, 1080]
 SAMPLES_PER_FRAME = RATE // FPS
 
@@ -63,24 +64,45 @@ def ffmpeg(*args, output=False):
     ).stdout
 
 
+def project_sound(clip):
+    if not isinstance(clip, str) or not re.fullmatch(r"[a-zA-Z_-][a-zA-Z0-9_-]*", clip):
+        raise ValueError(f"Invalid project sound ID: {clip}")
+    bank = json.loads((PROJECT_SFX / "manifest.json").read_text())
+    if bank["version"] != 1:
+        raise ValueError("Unsupported project sound manifest")
+    pin = bank["clips"].get(clip)
+    source = PROJECT_SFX / (clip + ".wav")
+    if not pin or not source.is_file() or digest(source) != pin:
+        raise ValueError(f"Missing or changed project sound: {clip}")
+    return source
+
+
 def mix_audio(path, manifest):
     bank = json.loads((SFX / "index.json").read_text())
     frames = len(manifest["frames"])
     bus = array("f", [0]) * (2 * SAMPLES_PER_FRAME * frames)
     ledger = []
     for cue in manifest["events"]:
-        if cue["kind"] != "sound" or not cue["applied"]:
+        if cue["kind"] not in ("sound", "sound_clip") or not cue["applied"]:
             continue
-        frame, effect, phase = cue["frame"], cue["effect"], cue["phase"]
-        gain_db = cue.get("gain_db", 0)
-        item = bank.get(effect, {})
+        frame, gain_db = cue["frame"], cue.get("gain_db", 0)
         if (not isinstance(frame, int) or not 0 <= frame < frames or not math.isfinite(gain_db)
-                or not -100 <= gain_db <= 12
-                or not re.fullmatch(r"[a-z0-9_-]+/[a-z0-9_-]+", effect) or not item.get("sound")
-                or not (phase == "full" or phase in item["phases"])
-                or not re.fullmatch(r"[a-z0-9_-]+", phase)):
-            raise ValueError(f"Invalid pinned PixelFX sound cue: {cue}")
-        source = SFX / effect / (phase + ".ogg")
+                or not -100 <= gain_db <= 12):
+            raise ValueError(f"Invalid sound cue timing or gain: {cue}")
+        pan = 0.0
+        if cue["kind"] == "sound_clip":
+            source = project_sound(cue["clip"])
+            pan = cue.get("pan", 0.0)
+            if not math.isfinite(pan) or not -1.0 <= pan <= 1.0:
+                raise ValueError(f"Invalid sound clip pan: {cue}")
+        else:
+            effect, phase = cue["effect"], cue["phase"]
+            item = bank.get(effect, {})
+            if (not re.fullmatch(r"[a-z0-9_-]+/[a-z0-9_-]+", effect) or not item.get("sound")
+                    or not (phase == "full" or phase in item["phases"])
+                    or not re.fullmatch(r"[a-z0-9_-]+", phase)):
+                raise ValueError(f"Invalid pinned PixelFX sound cue: {cue}")
+            source = SFX / effect / (phase + ".ogg")
         pcm = array("h")
         pcm.frombytes(ffmpeg("-i", source, "-ar", RATE, "-ac", 2, "-f", "s16le", "pipe:1", output=True))
         if sys.byteorder != "little":
@@ -88,10 +110,14 @@ def mix_audio(path, manifest):
         offset = 2 * SAMPLES_PER_FRAME * frame
         length = min(len(bus) - offset, len(pcm))
         gain = 10 ** (gain_db / 20)
+        gains = (gain * (1.0 - max(0.0, pan)), gain * (1.0 + min(0.0, pan)))
         for i in range(length):
-            bus[offset+i] += pcm[i] * gain
-        ledger.append({"frame": frame, "start_sample": offset // 2, "samples": length // 2,
-                       "clip": source.relative_to(ROOT).as_posix(), "sha256": digest(source), "gain_db": gain_db})
+            bus[offset+i] += pcm[i] * gains[i % 2]
+        info = {"frame": frame, "start_sample": offset // 2, "samples": length // 2,
+                "clip": source.relative_to(ROOT).as_posix(), "sha256": digest(source), "gain_db": gain_db}
+        if cue["kind"] == "sound_clip":
+            info["pan"] = pan
+        ledger.append(info)
     samples = array("h", (min(32767, max(-32768, round(v))) for v in bus))
     if sys.byteorder != "little":
         samples.byteswap()
@@ -107,11 +133,13 @@ def bundle(path, rgb_master):
     inputs = ["-y", "-framerate", FPS, "-i", path / "frames/f%06d.png", "-i", path / "audio.wav",
               "-map", "0:v:0", "-map", "1:a:0", "-filter_threads", 1,
               "-vf", "format=rgb24,scale=1920:1080:flags=neighbor,setsar=1"]
-    common = ["-preset", "veryfast", "-threads", 2, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"]
-    ffmpeg(*inputs, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", 16, *common, path / "preview.mp4")
+    common = ["-preset", "veryfast", "-threads", 2, "-movflags", "+faststart"]
+    ffmpeg(*inputs, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", 16, *common,
+           "-c:a", "aac", "-b:a", "192k", path / "preview.mp4")
     movies = ["preview.mp4"]
     if rgb_master:
-        ffmpeg(*inputs, "-c:v", "libx264rgb", "-pix_fmt", "rgb24", "-crf", 0, *common, path / "master-rgb.mp4")
+        ffmpeg(*inputs, "-c:v", "libx264rgb", "-pix_fmt", "rgb24", "-crf", 0, *common,
+               "-c:a", "alac", path / "master-rgb.mp4")
         movies.append("master-rgb.mp4")
     write_json(path / "bundle.json", {"source_manifest_sha256": digest(path / "manifest.json"),
                "fps": FPS, "output": SIZE, "grid": manifest["grid"], "scale": manifest["scale"],

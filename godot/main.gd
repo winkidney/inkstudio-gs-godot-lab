@@ -29,6 +29,7 @@ const InkIdol := preload("res://realtime/ink_idol.gd")
 const PixelFxStage := preload("res://fx/pixel_fx_stage.gd")
 const LinkedFxRuntime := preload("res://fx/linked_fx_runtime.gd")
 const ShowreelDirector := preload("res://showreel/director.gd")
+const StagePrograms := preload("res://showreel/stage_programs.gd")
 const PIX_OWNER := preload("res://ink_pix_owner.gdshader")
 
 var scenes: Array[String] = []
@@ -64,7 +65,9 @@ var wonder_sun: InkWonderSun
 var kiln_performance: KilnPerformance
 var legendary_tick := -1
 var reel_performance := ""
-var reel_linked_seconds := 0.0
+var reel_performance_seconds := 0.0
+var live_stage_program := ""
+var stage_program: Variant
 var live_linked_program := ""
 var linked_fx: LinkedFxRuntime
 var lab_root: Node3D
@@ -176,6 +179,15 @@ func _ready() -> void:
 			get_tree().quit(2)
 			return
 		live_linked_program = argv[link_arg + 1]
+	var stage_arg := argv.find("--performance")
+	if stage_arg >= 0:
+		if stage_arg + 1 >= argv.size() or not StagePrograms.PROFILES.has(argv[stage_arg + 1]) \
+				or renderer != "native" or scenes.size() != 1 or link_arg >= 0 \
+				or frames_out != "" or capture_dir != "" or argv.has("--gallery") or argv.has("--selftest"):
+			push_error("--performance needs a stage name and its one native --only scene")
+			get_tree().quit(2)
+			return
+		live_stage_program = argv[stage_arg + 1]
 	var reel_arg := argv.find("--showreel")
 	if reel_arg >= 0:
 		set_process(false)
@@ -211,7 +223,7 @@ func _configure_showreel(argv: PackedStringArray, at: int) -> bool:
 	if at + 2 >= argv.size() or renderer != "native":
 		push_error("--showreel requires a timeline, an output directory and the native renderer")
 		return false
-	for option in ["--capture", "--frames", "--tour", "--bench", "--selftest", "--gallery", "--pixel", "--fx", "--fx-act", "--linked-fx"]:
+	for option in ["--capture", "--frames", "--tour", "--bench", "--selftest", "--gallery", "--pixel", "--fx", "--fx-act", "--linked-fx", "--performance"]:
 		if argv.has(option):
 			push_error("--showreel cannot be combined with " + option)
 			return false
@@ -313,16 +325,21 @@ func _build() -> void:
 	add_child(label)
 
 func _show(i: int) -> void:
+	_clear_stage_program()
 	index = posmod(i, scenes.size())
 	var dir := "%s/%s" % [ASSET_DIR, scenes[index]]
 	style = JSON.parse_string(FileAccess.get_file_as_string(dir + "/style.json"))
 	legendary_tick = -1
-	reel_linked_seconds = 0.0
+	reel_performance_seconds = 0.0
 	if linked_fx:
 		linked_fx.clear()
 		linked_fx = null
 	if live_linked_program != "" and style.get("linkedFx", "") != live_linked_program:
 		push_error("This scene has not imported the requested linked PixelFX program")
+		get_tree().quit(2)
+		return
+	if live_stage_program != "" and not StagePrograms.matches(live_stage_program, scenes[index], style):
+		push_error("This scene does not match the requested performance")
 		get_tree().quit(2)
 		return
 	if lab_runtime != null:
@@ -499,7 +516,7 @@ func _show(i: int) -> void:
 				get_tree().quit(2)
 		if not reel and frames_out == "" and capture_dir == "" and bench_out == "":
 			external_fx.attach_catalog_ui(self)
-	_apply_renderer()
+	_apply_renderer(false)
 	pixel = pixel_override if pixel_override > 0 else int(style.get("pixel", 3))
 	_apply_pixel()
 	var pal: Array = style.get("pal", [])
@@ -522,9 +539,11 @@ func _show(i: int) -> void:
 	if lab_runtime != null and frames_out == "":
 		lab_runtime.advance_to_tick(roundi(_scene_time() * TICK_HZ))
 		lab_runtime.update_view(cam)
+	_apply_stage_program()
 	_update_native_animation(0.0 if frames_out != "" else _scene_time())
 	_update_weather()
 	_update_volume()
+	_update_stage_program()
 	label.text = "%d/%d  %s  (%s splats)  [←/→ scene · drag/wheel camera · F reset · P pixel · O anim · ↑/↓ size · R renderer]" % [
 		index + 1, scenes.size(), style.get("name", scenes[index]), int(style.get("count", 0))]
 	label.text += "  ·  " + renderer
@@ -771,7 +790,7 @@ func _splat_meshes(v: PackedFloat32Array, rows: int, frames: int, stride: int,
 
 ## GDGS draws the static splats by default; "native" hides it and draws the same rows with
 ## _splat_meshes (built lazily, freed with the scene).
-func _apply_renderer() -> void:
+func _apply_renderer(apply_stage := true) -> void:
 	var native := renderer == "native"
 	var kiln := _wants_performance("kilnPerformance", "kiln_breath")
 	var seasonal := _wants_performance("shrineSeasons", "shrine_seasons")
@@ -797,6 +816,9 @@ func _apply_renderer() -> void:
 			shader_path = "res://legendary/kiln_splat.gdshader"
 		elif seasonal:
 			shader_path = "res://shrine/season_splat.gdshader"
+		elif not suppress_fx:
+			var profile: Dictionary = StagePrograms.PROFILES.get(_stage_program_name(), {})
+			shader_path = profile.get("solid_shader", shader_path)
 		var built := _splat_meshes(FileAccess.get_file_as_bytes(dir + "/native.bin").to_float32_array(),
 			int(info["rows"]), 1, int(info["stride"]), false, shader_path)
 		native_nodes.assign(built[0])
@@ -892,8 +914,52 @@ func _apply_renderer() -> void:
 		splat.visible = not native
 	for node in native_nodes:
 		node.visible = native
+	if apply_stage:
+		_apply_stage_program()
 	if label:
 		label.text = label.text.get_slice("  ·  ", 0) + "  ·  " + renderer
+
+
+func _stage_program_name() -> String:
+	return reel_performance if reel else live_stage_program
+
+
+func _apply_stage_program() -> void:
+	var program := _stage_program_name()
+	var profile: Dictionary = StagePrograms.PROFILES.get(program, {})
+	if profile.is_empty() or renderer != "native" or suppress_fx:
+		_clear_stage_program()
+	elif stage_program == null:
+		var script: Script = load(profile["script"])
+		if script == null or not script.can_instantiate():
+			push_error("Stage script is not available for " + program)
+			get_tree().quit(2)
+			return
+		var stage: Variant = script.new()
+		if not stage.configure(self):
+			stage.clear()
+			push_error("Could not configure stage " + program)
+			get_tree().quit(2)
+			return
+		stage_program = stage
+
+
+func _clear_stage_program() -> void:
+	if stage_program == null:
+		return
+	stage_program.clear()
+	stage_program = null
+
+
+func _update_stage_program() -> void:
+	if stage_program == null:
+		return
+	if reel:
+		stage_program.tick(roundi(reel_performance_seconds * ShowreelDirector.FPS))
+	else:
+		var period := int(StagePrograms.PROFILES[live_stage_program]["frames"])
+		stage_program.tick(posmod(floori(elapsed * ShowreelDirector.FPS + 1e-7), period))
+
 
 func _wants_performance(key: String, program: String) -> bool:
 	if renderer != "native" or suppress_fx or style.get(key, false) != true:
@@ -1123,7 +1189,7 @@ func _pass_host() -> Node:
 
 func _showreel_step(seconds: float, pose: Dictionary, fx_seconds := 0.0) -> void:
 	elapsed = seconds
-	reel_linked_seconds = fx_seconds
+	reel_performance_seconds = fx_seconds
 	user_yaw = deg_to_rad(pose.yaw)
 	user_pitch = deg_to_rad(pose.pitch)
 	user_zoom = pose.zoom
@@ -1343,6 +1409,7 @@ func _animate_scene() -> void:
 	_update_native_animation(t)
 	_update_weather()
 	_update_volume()
+	_update_stage_program()
 	if not splat_motion.is_empty() or not bone_frames.is_empty() or cabinet_rig:
 		for mat in media_mats:
 			if mat != sky_mat:
@@ -1444,7 +1511,7 @@ func _update_native_animation(t: float) -> void:
 	if cabinet_smoke:
 		cabinet_smoke.update(t, cam)
 	if linked_fx and renderer == "native":
-		linked_fx.tick(reel_linked_seconds if reel else elapsed, cam)
+		linked_fx.tick(reel_performance_seconds if reel else elapsed, cam)
 
 func _bind_wonder_sun(colors: Texture2DRD) -> void:
 	for n in native_nodes:
@@ -1641,6 +1708,7 @@ func _capture_all() -> void:
 	get_tree().quit()
 
 func _exit_tree() -> void:
+	_clear_stage_program()
 	# The active scene can own a local RenderingDevice. Release it before Godot
 	# shuts down the rendering server, as when switching scenes in the browser.
 	if lab_runtime != null:
@@ -1825,10 +1893,12 @@ func _bench() -> void:
 		var gpu := 0.0
 		var cpu := 0.0
 		var window_gpu := 0.0
-		var full_loop: bool = wonder_sun != null or style.get("kilnPerformance", false) == true or live_linked_program != "" or frost_bench
+		var full_loop: bool = wonder_sun != null or style.get("kilnPerformance", false) == true or live_linked_program != "" or live_stage_program != "" or frost_bench
 		var cycle_seconds := ShrineSeasons.PERIOD if style.get("shrineSeasons", false) == true else 8.0
 		if live_linked_program != "":
 			cycle_seconds = float(LinkedFxRuntime.FRAMES[live_linked_program]) / 60.0
+		elif live_stage_program != "":
+			cycle_seconds = float(StagePrograms.PROFILES[live_stage_program]["frames"]) / ShowreelDirector.FPS
 		var minimum_frames := 900 if moon_court or full_loop else (480 if lab_runtime != null else 120)
 		var wall_samples := PackedFloat64Array()
 		var first_scene_time := _scene_time()

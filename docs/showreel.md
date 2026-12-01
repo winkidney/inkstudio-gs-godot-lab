@@ -15,7 +15,7 @@ python3 -I -B tools/showreel.py bundle "$reel" --rgb-master
 
 Godot 在一个空目录写原生画格的 PNG 序列及其 SHA-256、相机、场景时钟和事件清单。引擎参数 `--fixed-fps 60` 必须放在 `--` 前，现有粒子与 AnimationPlayer 才会按相同的固定时间步推进。导演不响应浏览器的鼠标和热键。
 
-打包生成编辑器兼容的 `preview.mp4`（H.264 / AAC），以及独立的 48 kHz PCM `audio.wav`。可选的 `master-rgb.mp4` 保留整数放大后的原色，不做色度抽样。普通预览只用于观看，不拿编码后的颜色做逐像素验收。
+打包生成编辑器兼容的 `preview.mp4`（H.264 / AAC），以及独立的 48 kHz PCM `audio.wav`。可选的 `master-rgb.mp4` 保留整数放大后的原色，不做色度抽样，并用 ALAC 保留 48 kHz PCM 的每个采样。普通预览只用于观看，不拿编码后的颜色做逐像素验收。
 
 同一工程、设备和时间轴再从新进程写到另一个空目录。比较器重新计算两遍的 PNG 哈希，同时核对每帧相机和已执行事件。
 
@@ -30,6 +30,7 @@ python3 -I -B tools/showreel.py compare "$take_a" "$take_b" "$report_json"
 - `clock.start` 和 `clock.rate` 控制场景相对起相的秒数和倍速。无此字段时按正常速度播放，`rate: 0` 可定住场景。s17 的导演日照镜头使用 16:00 起算的真实太阳分钟；例如 58 对应 16:58。联动特效另走从镜头零帧起算的 60 Hz 时钟，所以法阵能独立播放而把日照留在 17:30。
 - `camera` 写相对于原机位的关键帧，`yaw`、`pitch` 用度，`zoom` 大于 1 时拉远，`pan` 是世界坐标的目标偏移。可用 `hold` 指定驻留帧数。同镜头也可改用 `orbit`。它从指定偏航角开始，以 45° 为一站，按 `hold_frames` 和 `move_frames` 走八站。不额外补一帧重复的起点。
 - `events` 按镜头内的帧号顺序编排。此版本的画面事件是现有 s14 的 `frost_nova`，`take` 指定原有效果的种子偏移。`sound` 只接受本项目固定 PixelFX 声音库的 `effect` 和 `phase`，可设 `gain_db`。每个 60 FPS 帧对应 800 个采样，音轨从清单里的触发帧对齐，不录系统声音。
+- `sound_clip` 使用工程音效清单登记并锁定哈希的短音效。填写 `clip` ID，可设 `gain_db` 和 `pan`，声像范围为 −1（左）到 1（右）。
 - 加 `--no-fx` 可关闭旧特效和时间轴事件，仍保留取景时间轴。与历史画面做像素对照时，使用各自原有的 900×620 录制入口，不比较不同宽高比的图片。
 
 ## 第一批镜头
@@ -39,3 +40,7 @@ python3 -I -B tools/showreel.py compare "$take_a" "$take_b" "$report_json"
 - [PixelFX 三景联动](../tools/showreel-linked-fx.json) 明确选择 `moon_fireworks`、`arena_lightning` 和 `summit_cast`。不设 `performance` 时仍是旧场景。三景重新导出时一并核对受光表对应的 `native.bin` SHA-256。月宫使用原池面反射，斗兽场和法阵只照明各自有限的接收面。视觉板不播放音轨，由 `events` 统一混入原 OGG。
 
 `--only s15 --linked-fx moon_fireworks --still --bench <path.json>` 可在普通 900×620 窗口测持续演出，s16 和 s17 可换成对应的联动名称。加 `--no-fx` 跑对照。s17 关特效时沿用 B 几何的固定 16:58 基准。
+
+## 第二批镜头
+
+第二批按镜头的 `performance` 明确选择。`fx_clock` 控制演出相位，单位为秒，从镜头零帧起独立于 `clock`。支持固定相位另拍机位。普通浏览、原对拍及未选择这些演出的时间轴继续走旧场景。
