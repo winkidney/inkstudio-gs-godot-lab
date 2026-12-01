@@ -25,6 +25,7 @@ const InkStuff := preload("res://realtime/ink_stuff.gd")
 const InkBurn := preload("res://realtime/ink_burn.gd")
 const InkIdol := preload("res://realtime/ink_idol.gd")
 const PixelFxStage := preload("res://fx/pixel_fx_stage.gd")
+const ShowreelDirector := preload("res://showreel/director.gd")
 const PIX_OWNER := preload("res://ink_pix_owner.gdshader")
 
 var scenes: Array[String] = []
@@ -106,6 +107,8 @@ var tour_seconds := 0.0
 var bench_out := ""
 var frames_out := ""
 var frame_request: Dictionary = {}
+var reel: ShowreelDirector
+var reel_view: SubViewport
 var trace_pokes := false
 var traced_idol_second := -1
 # --still: keep the authored camera (and Ink camera rigs) but no generic orbit; for side-by-side videos.
@@ -157,7 +160,18 @@ func _ready() -> void:
 	if oi >= 0 and oi + 1 < argv.size():
 		var keep := argv[oi + 1].split(",")
 		scenes = scenes.filter(func(x): return keep.has(x))
+	var reel_arg := argv.find("--showreel")
+	if reel_arg >= 0:
+		set_process(false)
+		set_process_unhandled_input(false)
+		if not _configure_showreel(argv, reel_arg):
+			get_tree().quit(2)
+			return
 	_build()
+	if reel:
+		label.hide()
+		reel.record.call_deferred(self)
+		return
 	if frames_out != "":
 		_capture_frames.call_deferred()
 		return
@@ -177,10 +191,41 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--selftest"):
 		_selftest.call_deferred()
 
+func _configure_showreel(argv: PackedStringArray, at: int) -> bool:
+	if at + 2 >= argv.size() or renderer != "native":
+		push_error("--showreel requires a timeline, an output directory and the native renderer")
+		return false
+	for option in ["--capture", "--frames", "--tour", "--bench", "--selftest", "--gallery", "--pixel", "--fx", "--fx-act"]:
+		if argv.has(option):
+			push_error("--showreel cannot be combined with " + option)
+			return false
+	if DisplayServer.get_name() == "headless":
+		push_error("--showreel needs a Forward+ graphical session")
+		return false
+	var director := ShowreelDirector.new()
+	var problem := director.load_timeline(argv[at + 1], argv[at + 2], scenes)
+	if problem != "":
+		push_error(problem)
+		return false
+	reel = director
+	orbit = false
+	still = false
+	return true
+
 func _build() -> void:
+	var host: Node = self
+	if reel:
+		# The final art pass has its own 16:9 framebuffer. Neither the
+		# 3D camera nor the palette shader sees the legacy window aspect.
+		reel_view = SubViewport.new()
+		reel_view.size = reel.grid
+		reel_view.disable_3d = true
+		reel_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(reel_view)
+		host = reel_view
 	sub = SubViewport.new()
 	sub.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(sub)
+	host.add_child(sub)
 	cam = Camera3D.new()
 	cam.fov = 38.0
 	cam.near = 0.05
@@ -234,12 +279,16 @@ func _build() -> void:
 	view.texture = sub.get_texture()
 	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	view.stretch_mode = TextureRect.STRETCH_SCALE
-	view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if reel:
+		view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		view.size = Vector2(reel.grid)
+	else:
+		view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	post = ShaderMaterial.new()
 	post.shader = load("res://pixel_post.gdshader")
 	view.material = post
-	add_child(view)
+	host.add_child(view)
 
 	label = Label.new()
 	label.position = Vector2(8, 4)
@@ -291,7 +340,7 @@ func _show(i: int) -> void:
 				glass_resolve = resolve
 				resolve.texture_ready.connect(_bind_glass_texture)
 		if glass_resolve == null:
-			glass_pass = InkMask.new(self, sub)
+			glass_pass = InkMask.new(_pass_host(), sub)
 			post.set_shader_parameter("glass_mask", glass_pass.viewport.get_texture())
 	post.set_shader_parameter("glass_mask_linear", glass_resolve != null)
 	if pix_pass:
@@ -418,7 +467,7 @@ func _show(i: int) -> void:
 			if fx_arg + 1 >= fx_args.size() or not external_fx.select_catalog(fx_args[fx_arg + 1], fx_args.has("--fx-act")):
 				push_error("Unknown --fx catalog entry or unavailable --fx-act")
 				get_tree().quit(2)
-		if frames_out == "" and capture_dir == "" and bench_out == "":
+		if not reel and frames_out == "" and capture_dir == "" and bench_out == "":
 			external_fx.attach_catalog_ui(self)
 	_apply_renderer()
 	pixel = pixel_override if pixel_override > 0 else int(style.get("pixel", 3))
@@ -733,7 +782,7 @@ func _apply_renderer() -> void:
 		var reflected_skin: Array[MultiMeshInstance3D] = []
 		if moon_court:
 			reflected_skin.assign(skin_nodes)
-		garden_water = InkGardenWater.new(self, sub, cam, dir, water, native_nodes, sprites, boat, style["bg"], reflected_skin)
+		garden_water = InkGardenWater.new(_pass_host(), sub, cam, dir, water, native_nodes, sprites, boat, style["bg"], reflected_skin)
 	if garden_water:
 		garden_water.set_enabled(native)
 	if moon_court:
@@ -775,7 +824,7 @@ func _apply_renderer() -> void:
 		label.text = label.text.get_slice("  ·  ", 0) + "  ·  " + renderer
 
 func _setup_pix(dir: String, info: Dictionary) -> void:
-	pix_pass = InkMask.new(self, sub, 4)
+	pix_pass = InkMask.new(_pass_host(), sub, 4)
 	var rows := FileAccess.get_file_as_bytes(dir + "/pix.bin")
 	var page_height := ceili(float(info["rows"]) * 3.0 / 256.0)
 	rows.resize(256 * page_height * 16)
@@ -981,12 +1030,32 @@ func _apply_pixel() -> void:
 	# Same art grid as Ink (cli/render.js: W = ceil(w / px), H = ceil(h / px)); floor drops a row at
 	# px 3 and 6 and shifts every dither pattern against Ink's backdrop.
 	var size := Vector2i(maxi(1, ceili(float(WIN.x) / pixel)), maxi(1, ceili(float(WIN.y) / pixel)))
+	if reel:
+		size = reel.grid
 	sub.size = size
 	if glass_pass:
 		glass_pass.viewport.size = size
 	if pix_pass:
 		pix_pass.viewport.size = size
 	post.set_shader_parameter("grid", Vector2(size))
+
+func _pass_host() -> Node:
+	# In the director graph these viewports must update before the splat
+	# stage that samples them, not on a sibling's previous render.
+	return sub if reel else self
+
+func _showreel_step(seconds: float, pose: Dictionary) -> void:
+	elapsed = seconds
+	user_yaw = deg_to_rad(pose.yaw)
+	user_pitch = deg_to_rad(pose.pitch)
+	user_zoom = pose.zoom
+	user_pan = pose.pan
+	_animate_scene()
+	if not soft_sorts.is_empty() and (cam.global_transform != sorted_from or _soft_motion_dirty()):
+		_sort_soft()
+
+func _showreel_frost(take: int) -> bool:
+	return external_fx != null and external_fx.trigger_frost_nova(take)
 
 func _place_camera(t: float) -> void:
 	# style.camera is Ink's resolved camera (CameraLens.frame): eye, framed target, fov, ortho size.

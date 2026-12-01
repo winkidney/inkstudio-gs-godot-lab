@@ -1,0 +1,33 @@
+# Showreel 导演模式
+
+用时间轴录制可重复的 Godot 实拍。导演模式的相机和像素后处理都直接渲染到 16:9 画格，既不裁旧窗口，也不拉伸。推荐 480×270 或 640×360，分别最近邻放大 4 倍或 3 倍到 1920×1080。普通浏览及 `--frames` 对拍继续使用原有画幅。
+
+## 录制与导出
+
+需要已导入场景的 Godot Forward+ 图形会话。打包使用有 libx264 的 FFmpeg。
+
+```sh
+reel="$PWD/records/showreel/my-take"
+godot --disable-vsync --fixed-fps 60 --path godot -- \
+  --showreel "$PWD/tools/showreel-sample.json" "$reel"
+python3 -I -B tools/showreel.py bundle "$reel" --rgb-master
+```
+
+Godot 在一个空目录写原生画格的 PNG 序列及其 SHA-256、相机、场景时钟和事件清单。引擎参数 `--fixed-fps 60` 必须放在 `--` 前，现有粒子与 AnimationPlayer 才会按相同的固定时间步推进。导演不响应浏览器的鼠标和热键。
+
+打包生成编辑器兼容的 `preview.mp4`（H.264 / AAC），以及独立的 48 kHz PCM `audio.wav`。可选的 `master-rgb.mp4` 保留整数放大后的原色，不做色度抽样。普通预览只用于观看，不拿编码后的颜色做逐像素验收。
+
+同一工程、设备和时间轴再从新进程写到另一个空目录。比较器重新计算两遍的 PNG 哈希，同时核对每帧相机和已执行事件。
+
+```sh
+python3 -I -B tools/showreel.py compare "$take_a" "$take_b" "$report_json"
+```
+
+## 时间轴
+
+参考 [示例 JSON](../tools/showreel-sample.json)。每个镜头用 `scene`、与导入场景一致的 `seed` 及整数 `frames` 锁定输入，帧编号从 0 开始。
+
+- `clock.start` 和 `clock.rate` 控制场景相对起相的秒数和倍速。无此字段时按正常速度播放，`rate: 0` 可定住场景。独立触发的特效按录制时钟推进。
+- `camera` 写相对于原机位的关键帧，`yaw`、`pitch` 用度，`zoom` 大于 1 时拉远，`pan` 是世界坐标的目标偏移。可用 `hold` 指定驻留帧数。同镜头也可改用 `orbit`。它从指定偏航角开始，以 45° 为一站，按 `hold_frames` 和 `move_frames` 走八站。不额外补一帧重复的起点。
+- `events` 按镜头内的帧号顺序编排。此版本的画面事件是现有 s14 的 `frost_nova`，`take` 指定原有效果的种子偏移。`sound` 只接受本项目固定 PixelFX 声音库的 `effect` 和 `phase`，可设 `gain_db`。每个 60 FPS 帧对应 800 个采样，音轨从清单里的触发帧对齐，不录系统声音。
+- 加 `--no-fx` 可关闭旧特效和时间轴事件，仍保留取景时间轴。与历史画面做像素对照时，使用各自原有的 900×620 录制入口，不比较不同宽高比的图片。

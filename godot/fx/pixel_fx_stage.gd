@@ -137,12 +137,13 @@ func _clear_catalog() -> void:
 	_catalog_plate = null
 
 
-func trigger_frost_nova() -> bool:
+func trigger_frost_nova(take := 0) -> bool:
 	var plate: Plate = _plates.get(NOVA)
 	if not _enabled or plate == null:
 		return false
 	plate.view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	plate.mesh.visible = true
+	plate.effect.set("take", take)
 	plate.effect.call("play")
 	return true
 

@@ -54,6 +54,8 @@ godot --path godot                          # 打开场景浏览器
 
 查看传奇生物可用 `godot --path godot -- --only s19,s20,s21 --still`。Native 下每景有一段 8 秒循环。四视实拍、逐件 CAD 与可编辑 Blender 装配见 [传奇生物箱庭](docs/design/legendary-creatures/production/README.md)。
 
+制作视频素材用 [`--showreel` 导演模式](docs/showreel.md)。它用独立的原生 16:9 像素画格录制 60 FPS，可导出 1080p 预览和分离音轨，不改变对拍窗口或场景。
+
 ## 结果
 
 上一轮独立克隆同机位复测中，14 个原机位、42 个侧背俯视及 2,839 个动态帧均达到 `match32 ≥ 0.95`。三个实时世界使用 GPU Compute，在 RTX 4070 SUPER 的 900×620 整景复测均达到平均 60 FPS。GDGS 继续保留作渲染对照。视频暂停。
