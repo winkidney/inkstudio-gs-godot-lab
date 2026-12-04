@@ -6,8 +6,8 @@ uniform vec3 swim_cloud_u;
 uniform vec3 swim_cloud_n;
 
 float swim_solar_halo(vec2 ndc, mat4 inverse_view) {
-	vec2 q = ndc*vec2(900.0/620.0,-1.0)*whale_solar_tangent;
-	vec3 ray = normalize(inverse_view[0].xyz*q.x + inverse_view[1].xyz*q.y - inverse_view[2].xyz);
+	vec3 ray = ink_wonder_sky_ray(ndc, inverse_view[0].xyz, inverse_view[1].xyz,
+		inverse_view[2].xyz, whale_solar_tangent);
 	vec3 to=swim_sun_center-whale_sky_eye;
 	if (dot(ray,to)<=0.0) return 0.0;
 	float r=length(cross(ray,to))/swim_sun_radius;

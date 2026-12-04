@@ -128,6 +128,10 @@ var traced_idol_second := -1
 var still := false
 const HeadPose := preload("res://wallpaper/head_pose.gd")
 var head_pose: HeadPose
+const TrackingTuning := preload("res://wallpaper/tracking_tuning.gd")
+const TrackingDebug := preload("res://wallpaper/tracking_debug.gd")
+var wallpaper_tuning: TrackingTuning
+var wallpaper_sky_ndc_shift := Vector2.ZERO
 const WallpaperFrameBridge := preload("res://wallpaper/frame_bridge.gd")
 var wallpaper_frames: WallpaperFrameBridge
 
@@ -240,7 +244,18 @@ func _start_wallpaper(argv: PackedStringArray) -> void:
 		push_error("Wallpaper needs s19 assets and a UDP port in 1024–65535")
 		get_tree().quit(2)
 		return
-	head_pose = HeadPose.new()
+	var debug_panel := argv.has("--wallpaper-debug")
+	var debug_hud := argv.has("--wallpaper-debug-hud")
+	wallpaper_tuning = TrackingTuning.new()
+	var err := wallpaper_tuning.load_saved()
+	if err != OK and err != ERR_FILE_NOT_FOUND:
+		push_warning("Cannot read wallpaper tuning, using defaults: " + error_string(err))
+	at = argv.find("--wallpaper-mode")
+	if at >= 0 and (at + 1 >= argv.size() or not wallpaper_tuning.select_mode(argv[at + 1])):
+		push_error("--wallpaper-mode requires turn or translate")
+		get_tree().quit(2)
+		return
+	head_pose = HeadPose.new(wallpaper_tuning, debug_panel or debug_hud)
 	if head_pose.listen(port) != OK:
 		push_error("Cannot bind wallpaper pose port %d" % port)
 		get_tree().quit(2)
@@ -260,6 +275,8 @@ func _start_wallpaper(argv: PackedStringArray) -> void:
 	if not output.is_empty() and DirAccess.dir_exists_absolute(output):
 		Engine.max_fps = 30
 		wallpaper_frames = WallpaperFrameBridge.new(get_viewport(), output)
+	if debug_panel or debug_hud:
+		add_child(TrackingDebug.new(head_pose, wallpaper_tuning, debug_panel and not debug_hud and wallpaper_frames == null))
 	print("Wallpaper s19 ready on UDP %d" % port)
 
 
@@ -1331,14 +1348,24 @@ func _place_camera(t: float) -> void:
 		var distance := eye.distance_to(target)
 		# A little extra headroom keeps the animated fin inside the frame.
 		var span := float(c.get("size", 10.8)) * 1.08
-		var p := head_pose.pose
-		var offset := Vector3(p.x * span * 0.22, p.y * span * 0.09, -p.z * distance * 0.035)
+		var p := head_pose.view_motion
+		var aspect := float(maxi(1, sub.size.x)) / float(maxi(1, sub.size.y))
+		var travel := Vector2(p.x / TrackingTuning.MAX_HORIZONTAL, p.y / TrackingTuning.MAX_VERTICAL).length()
+		# Reserve a little edge margin for the fin at extreme and diagonal looks.
+		# The exact authored wallpaper framing stays intact at neutral.
+		span *= 1.0 + 0.055 * smoothstep(0.60, 1.0, travel)
+		var offset := Vector3(p.x * span * aspect, p.y * span, -p.z * distance)
 		var remaining := distance + offset.z
 		cam.position += cam.transform.basis * offset
 		cam.keep_aspect = Camera3D.KEEP_HEIGHT
-		# Keep the neutral field of view so forward motion produces a small dolly.
-		cam.set_frustum(span * cam.near / distance, -Vector2(offset.x, offset.y) * cam.near / remaining,
-			cam.near, cam.far)
+		# Keep the reference plane framed when leaning in, otherwise the tall part
+		# of the swim arc can climb out of frame before the horizontal limits.
+		var near_height := span * cam.near / remaining
+		var frustum_offset := -Vector2(offset.x, offset.y) * cam.near / remaining
+		cam.set_frustum(near_height, frustum_offset, cam.near, cam.far)
+		# The artwork uses its own sky lens. Share the screen-space shift instead of
+		# replacing that lens, so the sky and sun masks agree at every head position.
+		wallpaper_sky_ndc_shift = Vector2(frustum_offset.x / aspect, -frustum_offset.y) * (2.0 / near_height)
 	if style.has("wonderSky"):
 		var basis := cam.global_transform.basis
 		var dist := float(c.get("size", 10.0)) * user_zoom * 0.5 / tan(deg_to_rad(fov) * 0.5)
@@ -1346,6 +1373,8 @@ func _place_camera(t: float) -> void:
 		sky_mat.set_shader_parameter("wonder_right", basis.x)
 		sky_mat.set_shader_parameter("wonder_up", basis.y)
 		sky_mat.set_shader_parameter("wonder_back", basis.z)
+		if head_pose:
+			sky_mat.set_shader_parameter("wallpaper_sky_ndc_shift", wallpaper_sky_ndc_shift)
 	if garden_water:
 		garden_water.sync(cam, sub.size)
 	if glass_pass:

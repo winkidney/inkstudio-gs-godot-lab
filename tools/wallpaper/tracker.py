@@ -24,18 +24,29 @@ def stop(_signal, _frame):
 
 
 class Sender:
-    def __init__(self, udp, port):
+    def __init__(self, udp, port, debug=False):
         self.udp = udp
         self.port = port
+        self.debug = debug
         self.session = secrets.token_hex(8)
         self.seq = 0
 
-    def send(self, pose=None):
+    def send(self, pose=None, *, wide_x=None, state=None, captured_ms=None, infer_ms=None):
         self.seq += 1
         payload = dict(v=1, session=self.session, seq=self.seq, valid=pose is not None)
         if pose is not None:
             payload.update(zip(("x", "y", "z", "yaw", "pitch"), pose))
-        self.udp.sendto(json.dumps(payload, allow_nan=False).encode(), ("127.0.0.1", self.port))
+            if wide_x is not None:
+                payload["wide_x"] = wide_x
+        if self.debug:
+            diagnostic = {"state": state or ("tracking" if pose is not None else "no_face")}
+            if captured_ms is not None:
+                diagnostic["sample_ms"] = captured_ms
+            if infer_ms is not None:
+                diagnostic["infer_ms"] = round(infer_ms, 1)
+            payload["debug"] = diagnostic
+        packet = json.dumps(payload, allow_nan=False, separators=(",", ":")).encode()
+        self.udp.sendto(packet, ("127.0.0.1", self.port))
 
 
 def features(result, aspect):
@@ -61,6 +72,24 @@ def normalize(features_now, neutral):
         (nx - x) / (ns * 1.35), (ny - y) / (ns * 1.05),
         (span / ns - 1) / 0.35, (yaw - nyaw) / 0.5, (pitch - npitch) / 0.4,
     ))
+
+
+def wide_horizontal(features_now, neutral):
+    # Widen the calibrated range before clamping, leaving the V1 x field alone.
+    return max(-1.0, min(1.0, (neutral[0] - features_now[0]) / (neutral[2] * 2.7)))
+
+
+def synthetic_pose(t):
+    """Exercise the two angular axes, wide translation, and loss separately."""
+    phase = t % 12
+    if phase < 3:
+        return (0.0, 0.0, 0.0, math.sin(math.tau * phase / 3) * 0.9, 0.0), 0.0
+    if phase < 6:
+        return (0.0, 0.0, 0.0, 0.0, -math.sin(math.tau * (phase - 3) / 3) * 0.9), 0.0
+    if phase < 10:
+        wide_x = math.sin(math.tau * (phase - 6) / 4) * 0.95
+        return (max(-1.0, min(1.0, 2.0 * wide_x)), 0.0, 0.0, 0.0, 0.0), wide_x
+    return None, None
 
 
 def system_env():
@@ -120,11 +149,13 @@ def camera_loop(args, sender):
                     printed_state = active
                     check_at = now + 0.5
                 if locked:
-                    sender.send()
+                    sender.send(state="locked")
                     time.sleep(0.1)
                     continue
                 if cap is None:
                     if now < retry_at:
+                        if sender.debug:
+                            sender.send(state="waiting_camera")
                         time.sleep(0.1)
                         continue
                     device = int(args.camera) if args.camera.isdecimal() else args.camera
@@ -134,7 +165,7 @@ def camera_loop(args, sender):
                         cap = None
                         retry_at = now + 2
                         print(f"Waiting for camera {args.camera}", file=sys.stderr, flush=True)
-                        sender.send()
+                        sender.send(state="waiting_camera")
                         continue
                     cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
                     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
@@ -147,25 +178,31 @@ def camera_loop(args, sender):
                     cap.release()
                     cap = None
                     retry_at = now + 1
-                    sender.send()
+                    sender.send(state="waiting_camera")
                     continue
+                # This timestamps dequeue completion, not the webcam exposure.
+                captured_ms = time.time_ns() // 1_000_000 if sender.debug else None
                 if frame.shape[1] > 640:
                     frame = cv2.resize(frame, (640, round(frame.shape[0] * 640 / frame.shape[1])))
                 rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 last_ms = max(last_ms + 1, time.monotonic_ns() // 1_000_000)
                 image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
-                measured = features(detector.detect_for_video(image, last_ms), rgb.shape[1] / rgb.shape[0])
+                started_ns = time.monotonic_ns() if sender.debug else None
+                result = detector.detect_for_video(image, last_ms)
+                infer_ms = (time.monotonic_ns() - started_ns) / 1_000_000 if started_ns is not None else None
+                measured = features(result, rgb.shape[1] / rgb.shape[0])
                 if measured is None:
                     samples.clear()
-                    sender.send()
+                    sender.send(state="no_face", captured_ms=captured_ms, infer_ms=infer_ms)
                 elif neutral is None:
                     samples.append(measured)
                     if len(samples) == samples.maxlen:
                         neutral = tuple(map(statistics.median, zip(*samples)))
                         print("Tracking calibrated", file=sys.stderr, flush=True)
-                    sender.send()
+                    sender.send(state="calibrating", captured_ms=captured_ms, infer_ms=infer_ms)
                 else:
-                    sender.send(normalize(measured, neutral))
+                    sender.send(normalize(measured, neutral), wide_x=wide_horizontal(measured, neutral),
+                                captured_ms=captured_ms, infer_ms=infer_ms)
         finally:
             if cap is not None:
                 cap.release()
@@ -196,7 +233,15 @@ def launch(args):
         if args.hosted:
             mode += ["--fullscreen", "--borderless"]
         env = system_env()
+        # Resolve before entering the frame bridge's isolated XDG directories.
+        config_home = Path(env.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+        profile = env.get("INK_WALLPAPER_CONFIG") or config_home / "inkstudio-gs-wallpaper/tracking.cfg"
+        env["INK_WALLPAPER_CONFIG"] = str(Path(profile).expanduser().resolve())
         game = ["--", "--wallpaper", "--pose-port", str(args.port)]
+        if args.wallpaper_mode is not None:
+            game.extend(("--wallpaper-mode", args.wallpaper_mode))
+        if args.wallpaper_debug:
+            game.append("--wallpaper-debug-hud" if args.bridge or args.hosted else "--wallpaper-debug")
         if args.bridge:
             uid = os.getuid()
             frame_dir = Path(os.environ["XDG_RUNTIME_DIR"]) / "ink-wallpaper-frames"
@@ -224,6 +269,8 @@ def launch(args):
                     "--owner-pid", str(os.getpid())]
             if args.synthetic:
                 cmd.append("--synthetic")
+            if args.wallpaper_debug:
+                cmd.append("--wallpaper-debug")
             # Keep a missing or failed tracker independent of scene playback.
             tracker = subprocess.Popen(cmd)
         while not STOP and godot.poll() is None:
@@ -255,6 +302,8 @@ def main():
     parser.add_argument("--camera", default=os.environ.get("INK_WALLPAPER_CAMERA", "/dev/video0"))
     parser.add_argument("--model", type=Path, default=Path("face_landmarker.task"))
     parser.add_argument("--synthetic", action="store_true", help="Send a deterministic loop without a camera.")
+    parser.add_argument("--wallpaper-debug", action="store_true", help="Show wallpaper tuning or read-only diagnostics when hosted.")
+    parser.add_argument("--wallpaper-mode", choices=("turn", "translate"), help="Override the saved tracking mode for this launch.")
     parser.add_argument("--launch", action="store_true")
     parser.add_argument("--godot", type=Path)
     parser.add_argument("--project", type=Path, help="Preview a Godot source project with --launch.")
@@ -268,18 +317,19 @@ def main():
         parser.error("--port must be 1024–65535")
     if args.project is not None and (not args.launch or args.bridge):
         parser.error("--project requires --launch without --bridge")
+    if args.wallpaper_mode is not None and not args.launch:
+        parser.error("--wallpaper-mode requires --launch")
     signal.signal(signal.SIGINT, stop)
     signal.signal(signal.SIGTERM, stop)
     if args.launch:
         return launch(args)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
-        sender = Sender(udp, args.port)
+        sender = Sender(udp, args.port, args.wallpaper_debug)
         if args.synthetic:
             start = time.monotonic()
             while not STOP and (not args.owner_pid or os.getppid() == args.owner_pid):
-                t = time.monotonic() - start
-                sender.send((math.sin(t * 1.5) * 0.85, math.sin(t * 0.7) * 0.5,
-                             math.sin(t * 0.8) * 0.4, 0.0, 0.0) if t % 8 < 6 else None)
+                pose, wide_x = synthetic_pose(time.monotonic() - start)
+                sender.send(pose, wide_x=wide_x, state="synthetic" if pose is not None else "no_face")
                 time.sleep(1 / 30)
         else:
             camera_loop(args, sender)

@@ -3,6 +3,7 @@ shader_type sky;
 // or Ink's sky gradient / flat bg seen through the live media (ink_media.gdshaderinc), all in sRGB
 // values like the exporter, converted to linear at the end.
 #include "res://ink_media.gdshaderinc"
+#include "res://ink_wonder_sky_ray.gdshaderinc"
 
 uniform vec3 bg = vec3(0.0);
 uniform bool has_backdrop = false;
@@ -56,8 +57,8 @@ void sky() {
 	} else {
 		vec3 dir = normalize(EYEDIR);
 		if (has_wonder_sky && !AT_CUBEMAP_PASS) {
-			vec2 q = (SCREEN_UV * 2.0 - vec2(1.0)) * vec2(900.0/620.0, -1.0) * wonder_sky_tangent;
-			dir = normalize(wonder_right*q.x + wonder_up*q.y - wonder_back);
+			dir = ink_wonder_sky_ray(SCREEN_UV * 2.0 - vec2(1.0),
+				wonder_right, wonder_up, wonder_back, wonder_sky_tangent);
 		}
 		vec3 col = bg;
 		if (has_gradient) {

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled, fog_disabled, depth_draw_never, blend_mix;
 #include "res://legendary/whale_eclipse_visibility.gdshaderinc"
+#include "res://ink_wonder_sky_ray.gdshaderinc"
 
 uniform sampler2D dust_track : filter_nearest, repeat_disable;
 uniform sampler2D dust_scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
@@ -57,8 +58,7 @@ bool body_at(vec2 uv, mat4 projection_i, mat4 view_i) {
 }
 
 bool sun_at(vec2 uv, mat4 view_i) {
-	vec2 q=(uv*2.0-1.0)*vec2(900.0/620.0,-1.0)*dust_solar_tangent;
-	vec3 ray=normalize(view_i[0].xyz*q.x+view_i[1].xyz*q.y-view_i[2].xyz);
+	vec3 ray=ink_wonder_sky_ray(uv*2.0-1.0,view_i[0].xyz,view_i[1].xyz,view_i[2].xyz,dust_solar_tangent);
 	vec3 toward=dust_solar_center-dust_sky_eye;
 	return dot(ray,toward)>0.0 && length(cross(ray,toward))<dust_solar_radius*1.47;
 }

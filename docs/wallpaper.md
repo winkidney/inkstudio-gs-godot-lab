@@ -5,8 +5,11 @@ Linux x86_64，面向 KDE Plasma 6 / Wayland，单屏、单人。s19 美术资�
 ## 启动和校准
 
 - 解压发布包，在 KDE Wayland 会话运行 `./launch.sh`。它启动原生 Wayland 预览，摄像头默认取 `/dev/video0`，可以用 `--camera /dev/v4l/by-id/…-video-index0` 选择稳定节点。
-- 启动后正视屏幕并保持约一秒。首次捕获 24 个有效样本后，以中位数校准。侧移驱动主要视差，姿态只做少量补偿。重新启动即可重新校准。
-- `./launch.sh --synthetic` 使用可重复的轨迹，不开摄像头。 `./launch.sh --no-camera` 只播放居中的 s19。退出窗口会停止后端并释放设备。
+- 启动后正视屏幕并保持约一秒。首次捕获 24 个有效样本后，以中位数校准。重新启动即可重新校准。
+- 无配置时使用 **原地转头**（`turn`）。左右转头看两侧，抬头和低头看上下，前后挪动不改变取景。默认转头约 ±29°、俯仰约 ±23° 达到满幅。
+- **宽幅侧移**（`translate`）用实际左右位置驱动水平视差，保留抬头和低头看上下，不叠加头部升降或左右转头。左右各约 2.7 个校准眼宽达到满幅。前后位移默认不影响取景，可在这档单独调节。
+- 正视时保留原构图。远景每侧最多探索约 20% 屏宽和 16% 屏高，斜向极限会合并限幅。
+- `./launch.sh --wallpaper-mode translate` 为本次运行选择侧移档。`./launch.sh --synthetic` 依次模拟转头、俯仰、宽幅侧移和失追，不开摄像头。`./launch.sh --no-camera` 只播放居中的 s19。退出窗口会停止后端并释放设备。
 - 后端依赖 KDE 的 `org.freedesktop.ScreenSaver` 和系统 `gdbus` 查询锁定状态。锁屏或无法确认状态时不采集。没有有效姿态时自动回中，动画不停。
 - 本机发布包包含追踪模型和 Python 运行时。无需 pip 或联网，仍需兼容的 Linux 系统、Wayland 和 Vulkan 驱动。
 
@@ -27,6 +30,12 @@ Linux x86_64，面向 KDE Plasma 6 / Wayland，单屏、单人。s19 美术资�
 
 预先导出并导入 s19，在仓库根目录运行 `make wallpaper` 启动 Godot 预览和摄像头追踪，或运行 `make wallpaper-synthetic` 用模拟头动预览。关闭窗口会一起停止追踪器，不会改桌面壁纸。普通场景浏览器仍用 `godot --path godot`。
 
+`make wallpaper WALLPAPER_MODE=translate` 为本次启动切到侧移档，也可显式指定 `turn`。省略启动参数时使用已保存模式，没有配置就用转头档。
+
+`make wallpaper DEBUG=1` 或 `make wallpaper-synthetic DEBUG=1` 会在左上角显示 Head Tracking 文字，按 `F3` 开关右侧面板。在面板里可切换模式，并分别调整水平和垂直视域、死区、平滑等。切档会平滑过渡，不需要重新校准。`Save` 才会写入两档的设置和当前模式，`Reset defaults` 只恢复所选档的运行时默认值。
+
+设置保存到 `${XDG_CONFIG_HOME:-$HOME/.config}/inkstudio-gs-wallpaper/tracking.cfg`，也可以通过绝对路径 `INK_WALLPAPER_CONFIG` 指定文件。旧版位置配置作为侧移档设置，启动模式仍默认转头。普通预览和实际壁纸会在下次启动时读取同一份设置。发布包可用 `./launch.sh --wallpaper-debug` 调参。和 `--hosted` 或 `--bridge` 一起使用时只显示文字，不拦截桌面操作。HUD 的 Sample 是摄像头取帧返回后的样本年龄，不是头动到屏幕的总延迟。不会显示或保存摄像头画面。
+
 `make wallpaper` 会复用本机 `/tmp/ink-wallpaper-deps` 下已有的追踪环境与模型。若放在别处，用 `WALLPAPER_PYTHON` 和 `WALLPAPER_MODEL` 指定 Python 与模型文件。可覆盖 `WALLPAPER_CAMERA`、`WALLPAPER_RESOLUTION` 和 `WALLPAPER_PORT`，默认分别为 `/dev/video0`、`1280x720` 和 `49385`。
 
 需要单独调试时，可运行 `godot --display-driver wayland --rendering-method forward_plus --path godot -- --wallpaper`，另一个终端运行 `python3 tools/wallpaper/tracker.py --synthetic`，或指定 `--model /path/to/face_landmarker.task` 接真人摄像头。
@@ -41,4 +50,4 @@ tools/wallpaper/build.sh /tmp/ink-wallpaper-release /path/to/face_landmarker.tas
 
 `build.sh` 在临时工程中只打包 s19 场景数据，发布物为 Linux x86_64 压缩包及 SHA256。用与目标系统兼容的发行版构建，不能假设 Linux 二进制跨任意 glibc 版本运行。发布前应在没有 Python 的目标系统离线解包验证。
 
-UDP 默认端口为 49385，仅监听 IPv4 回环。包为 UTF-8 JSON，字段为 `v=1`、生产者的 16 字符 `session`、递增 `seq`、布尔 `valid`，以及有效包中的 `x/y/z/yaw/pitch`（-1 到 1）。无效包或 300 ms 无数据开始回中。两端可各自指定相同端口（Godot 用 `--pose-port`，追踪器用 `--port`）。
+UDP 默认端口为 49385，仅监听 IPv4 回环。包为 UTF-8 JSON，字段为 `v=1`、生产者的 16 字符 `session`、递增 `seq`、布尔 `valid`，以及有效包中的 `x/y/z/yaw/pitch`（-1 到 1，`pitch` 向下为正）。可选的 `wide_x`（-1 到 1）用更宽的区间重新归一化，侧移档在旧包没有此字段时沿用 `x`。无效包或 300 ms 无数据开始回中。DEBUG 可附加 `debug` 对象，包含 `state`、取帧返回时的 Unix 毫秒 `sample_ms` 和推理耗时 `infer_ms`。两端可各自指定相同端口（Godot 用 `--pose-port`，追踪器用 `--port`）。

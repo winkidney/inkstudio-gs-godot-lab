@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 #include "res://legendary/whale_eclipse_visibility.gdshaderinc"
+#include "res://ink_wonder_sky_ray.gdshaderinc"
 // The isolated script installs the original lighthouse include with exactly
 // one direct-light visibility hook. All integration/last-step code is reused.
 uniform vec2 whale_density_mix = vec2(0.0); // lower fan, upper cloud gaps
@@ -21,8 +22,8 @@ void vertex() { POSITION = vec4(VERTEX.xy,1.0,1.0); }
 float disk_coverage(vec2 ndc, mat4 inverse_view) {
 	// The original distant cylinder and authored sky lens. Do not exempt
 	// generic bright sky colours, which would introduce a horizontal band.
-	vec2 q = ndc * vec2(900.0/620.0,-1.0) * whale_solar_tangent;
-	vec3 sky = normalize(inverse_view[0].xyz*q.x + inverse_view[1].xyz*q.y - inverse_view[2].xyz);
+	vec3 sky = ink_wonder_sky_ray(ndc, inverse_view[0].xyz, inverse_view[1].xyz,
+		inverse_view[2].xyz, whale_solar_tangent);
 	float x = dot(sky.xz,sky.xz);
 	float b = dot(whale_sky_eye.xz,sky.xz);
 	float h = whale_solar_band.x*whale_solar_band.x-dot(whale_sky_eye.xz,whale_sky_eye.xz);

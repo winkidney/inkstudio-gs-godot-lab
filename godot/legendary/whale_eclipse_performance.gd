@@ -385,6 +385,10 @@ func tick(frame: int) -> void:
 	var sky_eye := target + _camera.global_basis.z * (sky_span*.5/_sky_lens)
 	_resolve_mat.set_shader_parameter("whale_sky_eye",sky_eye)
 	_dust_mat.set_shader_parameter("dust_sky_eye",sky_eye)
+	if _camera.projection == Camera3D.PROJECTION_FRUSTUM:
+		var ndc_shift: Vector2 = _app.get("wallpaper_sky_ndc_shift")
+		_resolve_mat.set_shader_parameter("wallpaper_sky_ndc_shift", ndc_shift)
+		_dust_mat.set_shader_parameter("wallpaper_sky_ndc_shift", ndc_shift)
 	var t := posmod(frame,PERIOD)
 	if t == _last:
 		return
