@@ -39,6 +39,8 @@ func sync(source: Camera3D, size: Vector2i) -> void:
 	camera.projection = source.projection
 	camera.fov = source.fov
 	camera.size = source.size
+	camera.frustum_offset = source.frustum_offset
+	camera.keep_aspect = source.keep_aspect
 	camera.near = source.near
 	camera.far = source.far
 

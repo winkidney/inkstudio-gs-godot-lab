@@ -44,7 +44,8 @@ void fragment() {
 	vec4 b = INV_PROJECTION_MATRIX*vec4(ndc,d,1.0);
 	vec3 eye = (INV_VIEW_MATRIX*vec4(a.xyz/a.w,1.0)).xyz;
 	vec3 world = (INV_VIEW_MATRIX*vec4(b.xyz/b.w,1.0)).xyz;
-	vec3 direction = -normalize(INV_VIEW_MATRIX[2].xyz);
+	vec3 direction = PROJECTION_MATRIX[3][3] > 0.5
+		? -normalize(INV_VIEW_MATRIX[2].xyz) : normalize(eye - INV_VIEW_MATRIX[3].xyz);
 	float stop = hit ? max(0.0,dot(world-eye,direction)) : 200.0;
 	vec3 base = texture(prior_color,uv).rgb;
 	bool animal = hit && world.y > 2.78;

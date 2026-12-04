@@ -1,0 +1,14 @@
+{
+  "KPackageStructure": "Plasma/Wallpaper",
+  "KPlugin": {
+    "Id": "com.d4ctech.inkwallpaper.frames",
+    "Name": "Ink Wallpaper Frame Bridge",
+    "Description": "Display frames from the isolated Ink Studio renderer",
+    "Version": "1.0",
+    "License": "MIT",
+    "Category": "Wallpaper",
+    "ServiceTypes": ["Plasma/Wallpaper"]
+  },
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-KDE-ParentApp": "org.kde.plasmashell"
+}

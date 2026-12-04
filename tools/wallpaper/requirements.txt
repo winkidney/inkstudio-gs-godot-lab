@@ -1,0 +1,51 @@
+absl-py==2.5.1
+    # via mediapipe
+altgraph==0.17.5
+    # via pyinstaller
+cffi==2.1.1
+    # via sounddevice
+contourpy==1.4.0
+    # via matplotlib
+cycler==0.12.1
+    # via matplotlib
+flatbuffers==25.12.19
+    # via mediapipe
+fonttools==4.69.1
+    # via matplotlib
+kiwisolver==1.5.1
+    # via matplotlib
+matplotlib==3.11.2
+    # via mediapipe
+mediapipe==0.10.32
+    # via -r tools/wallpaper/requirements.in
+numpy==2.5.5
+    # via
+    #   contourpy
+    #   matplotlib
+    #   mediapipe
+    #   opencv-contrib-python
+opencv-contrib-python==5.1.0.95
+    # via mediapipe
+packaging==26.4
+    # via
+    #   matplotlib
+    #   pyinstaller
+    #   pyinstaller-hooks-contrib
+pillow==13.0.0
+    # via matplotlib
+pycparser==3.12
+    # via cffi
+pyinstaller==6.19.0
+    # via -r tools/wallpaper/requirements.in
+pyinstaller-hooks-contrib==2026.10
+    # via pyinstaller
+pyparsing==3.3.3
+    # via matplotlib
+python-dateutil==4.0.0
+    # via matplotlib
+setuptools==84.2.1
+    # via pyinstaller
+sounddevice==0.5.6
+    # via mediapipe
+tzdata==2026.6
+    # via python-dateutil

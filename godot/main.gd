@@ -126,9 +126,16 @@ var trace_pokes := false
 var traced_idol_second := -1
 # --still: keep the authored camera (and Ink camera rigs) but no generic orbit; for side-by-side videos.
 var still := false
+const HeadPose := preload("res://wallpaper/head_pose.gd")
+var head_pose: HeadPose
+const WallpaperFrameBridge := preload("res://wallpaper/frame_bridge.gd")
+var wallpaper_frames: WallpaperFrameBridge
 
 func _ready() -> void:
 	var argv := OS.get_cmdline_user_args()
+	if argv.has("--wallpaper"):
+		_start_wallpaper(argv)
+		return
 	force_fx = argv.has("--show-fx")
 	suppress_fx = argv.has("--no-fx")
 	trace_pokes = argv.has("--trace-pokes")
@@ -219,6 +226,42 @@ func _ready() -> void:
 		_bench.call_deferred()
 	if OS.get_cmdline_user_args().has("--selftest"):
 		_selftest.call_deferred()
+
+func _start_wallpaper(argv: PackedStringArray) -> void:
+	var port := 49385
+	var at := argv.find("--pose-port")
+	if at >= 0:
+		if at + 1 >= argv.size() or not argv[at + 1].is_valid_int():
+			push_error("--pose-port requires a UDP port")
+			get_tree().quit(2)
+			return
+		port = int(argv[at + 1])
+	if port < 1024 or port > 65535 or not FileAccess.file_exists(ASSET_DIR + "/s19/style.json"):
+		push_error("Wallpaper needs s19 assets and a UDP port in 1024–65535")
+		get_tree().quit(2)
+		return
+	head_pose = HeadPose.new()
+	if head_pose.listen(port) != OK:
+		push_error("Cannot bind wallpaper pose port %d" % port)
+		get_tree().quit(2)
+		return
+	scenes = ["s19"]
+	live_stage_program = "whale_eclipse"
+	orbit = false
+	set_process_unhandled_input(false)
+	Engine.max_fps = 60
+	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	_build()
+	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_show(0)
+	label.hide()
+	get_viewport().size_changed.connect(_apply_pixel)
+	var output := OS.get_environment("INK_WALLPAPER_FRAME_DIR")
+	if not output.is_empty() and DirAccess.dir_exists_absolute(output):
+		Engine.max_fps = 30
+		wallpaper_frames = WallpaperFrameBridge.new(get_viewport(), output)
+	print("Wallpaper s19 ready on UDP %d" % port)
+
 
 func _configure_showreel(argv: PackedStringArray, at: int) -> bool:
 	if at + 2 >= argv.size() or renderer != "native":
@@ -1187,6 +1230,9 @@ func _apply_pixel() -> void:
 	# Same art grid as Ink (cli/render.js: W = ceil(w / px), H = ceil(h / px)); floor drops a row at
 	# px 3 and 6 and shifts every dither pattern against Ink's backdrop.
 	var size := Vector2i(maxi(1, ceili(float(WIN.x) / pixel)), maxi(1, ceili(float(WIN.y) / pixel)))
+	if head_pose:
+		var output := get_viewport().get_visible_rect().size
+		size = Vector2i((output / float(pixel)).ceil()).max(Vector2i.ONE)
 	if reel:
 		size = reel.grid
 	sub.size = size
@@ -1279,6 +1325,20 @@ func _place_camera(t: float) -> void:
 	cam.position = eye
 	look_target = target
 	cam.look_at(target, Vector3.UP)
+	if head_pose:
+		# s19's authored lens is orthographic. Match its vertical span on the
+		# subject plane with a perspective lens, then shift the eye and frustum.
+		var distance := eye.distance_to(target)
+		# A little extra headroom keeps the animated fin inside the frame.
+		var span := float(c.get("size", 10.8)) * 1.08
+		var p := head_pose.pose
+		var offset := Vector3(p.x * span * 0.22, p.y * span * 0.09, -p.z * distance * 0.035)
+		var remaining := distance + offset.z
+		cam.position += cam.transform.basis * offset
+		cam.keep_aspect = Camera3D.KEEP_HEIGHT
+		# Keep the neutral field of view so forward motion produces a small dolly.
+		cam.set_frustum(span * cam.near / distance, -Vector2(offset.x, offset.y) * cam.near / remaining,
+			cam.near, cam.far)
 	if style.has("wonderSky"):
 		var basis := cam.global_transform.basis
 		var dist := float(c.get("size", 10.0)) * user_zoom * 0.5 / tan(deg_to_rad(fov) * 0.5)
@@ -1382,8 +1442,10 @@ func _splat_position(p: Vector3, j: int, kind: int, t: float) -> Vector3:
 	return p
 
 func _process(delta: float) -> void:
-	if frames_out != "":
+	if cam == null or frames_out != "":
 		return
+	if head_pose:
+		head_pose.update(delta)
 	elapsed += delta
 	_animate_scene()
 	if not soft_sorts.is_empty() and Engine.get_process_frames() % 2 == 0:

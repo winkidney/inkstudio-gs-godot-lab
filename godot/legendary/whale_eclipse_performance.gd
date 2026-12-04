@@ -130,10 +130,11 @@ func configure(app: Node) -> bool:
 	if (not options is Dictionary or int(options.get("schema",0)) != 4
 			or int(options.get("period",0)) != PERIOD or nodes.size() != 1 or not sub
 			or int(options.get("swim_stride",0)) != SWIM_STRIDE or int(options.get("field_channels",0)) != 2
-			or not camera or camera.projection != Camera3D.PROJECTION_ORTHOGONAL
+			or not camera or (camera.projection != Camera3D.PROJECTION_ORTHOGONAL
+				and not (app.get("head_pose") != null and camera.projection == Camera3D.PROJECTION_FRUSTUM))
 			or not style.has("legendaryMotion") or int(style.legendaryMotion.kind) != 19
 			or style.get("wonderSun",{}).get("geometry_sha256","") != options.geometry_sha256):
-		push_error("s19 eclipse needs the released L03-A01 native assembly and orthographic camera")
+		push_error("s19 eclipse needs the released L03-A01 native assembly and a supported camera")
 		return false
 	var geometry: PackedByteArray = DATA.bytes()
 	if geometry.is_empty():
@@ -379,7 +380,9 @@ func tick(frame: int) -> void:
 	if not is_instance_valid(_resolve_node):
 		return
 	var target: Vector3 = _app.get("look_target")
-	var sky_eye := target + _camera.global_basis.z * (_camera.size*.5/_sky_lens)
+	# The wallpaper's frustum size is measured at the near plane, not at the artwork.
+	var sky_span := _camera.size if _camera.projection == Camera3D.PROJECTION_ORTHOGONAL else float(_app.style.camera.size)
+	var sky_eye := target + _camera.global_basis.z * (sky_span*.5/_sky_lens)
 	_resolve_mat.set_shader_parameter("whale_sky_eye",sky_eye)
 	_dust_mat.set_shader_parameter("dust_sky_eye",sky_eye)
 	var t := posmod(frame,PERIOD)

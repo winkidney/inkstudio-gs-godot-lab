@@ -1,0 +1,2 @@
+mediapipe==0.10.32
+pyinstaller==6.19.0
