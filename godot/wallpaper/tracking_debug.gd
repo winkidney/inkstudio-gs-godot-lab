@@ -11,6 +11,7 @@ var _hud_text: Label
 var _panel: PanelContainer
 var _mode_picker: OptionButton
 var _mode_hint: Label
+var _framing_picker: OptionButton
 var _feedback: Label
 var _rows: Dictionary = {}
 var _sliders: Dictionary = {}
@@ -86,6 +87,18 @@ func _build_panel() -> void:
 	_mode_hint = Label.new()
 	_mode_hint.add_theme_font_size_override("font_size", 12)
 	controls.add_child(_mode_hint)
+	var framing_row := HBoxContainer.new()
+	controls.add_child(framing_row)
+	var framing_label := Label.new()
+	framing_label.text = "Whale size"
+	framing_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	framing_row.add_child(framing_label)
+	_framing_picker = OptionButton.new()
+	_framing_picker.name = "WhaleSize"
+	for id: String in TrackingTuning.FRAMINGS:
+		_framing_picker.add_item(TrackingTuning.FRAMING_LABELS[id])
+	_framing_picker.item_selected.connect(_on_framing_changed)
+	framing_row.add_child(_framing_picker)
 	for key: String in TrackingTuning.FIELDS:
 		var field: Dictionary = TrackingTuning.FIELDS[key]
 		var row := VBoxContainer.new()
@@ -144,6 +157,7 @@ func _refresh() -> void:
 	var sample := _receiver.diagnostic_snapshot(Time.get_ticks_msec(), Time.get_unix_time_from_system() * 1000.0)
 	var text := "HEAD TRACKING  [%s]\n" % str(sample.state).replace("_", " ").to_upper()
 	text += "MODE %s\n" % TrackingTuning.MODE_LABELS[sample.mode]
+	text += "FILTER %s\n" % str(sample.filter_state).to_upper()
 	if sample.valid:
 		# At saturation these are the protocol limits, not extrapolated angles.
 		var yaw := rad_to_deg(float(sample.turn.x) * 0.5)
@@ -156,6 +170,7 @@ func _refresh() -> void:
 		if sample.mode == TrackingTuning.TRANSLATE:
 			text += "SLIDE x --\n"
 	text += "EYE  %s\n" % _axes(sample.motion)
+	text += "WIDEN +%.0f%%\n" % (sample.widen * 100.0)
 	text += "POSE %2d Hz   DRAW %2d FPS\n" % [sample.hz, Engine.get_frames_per_second()]
 	text += "INFER %s    SAMPLE %s" % [_ms(sample.infer_ms), _ms(sample.age_ms)]
 	if _interactive:
@@ -174,6 +189,7 @@ static func _ms(value: float) -> String:
 func _sync_sliders() -> void:
 	var translating := _tuning.mode == TrackingTuning.TRANSLATE
 	_mode_picker.select(TrackingTuning.MODES.find(_tuning.mode))
+	_framing_picker.select(TrackingTuning.FRAMINGS.find(_tuning.framing))
 	_mode_hint.text = "Slide left/right, look up/down" if translating else "Look left/right and up/down"
 	for key: String in _sliders:
 		var value := _tuning.number(key)
@@ -190,6 +206,11 @@ func _on_mode_changed(index: int) -> void:
 	if _tuning.select_mode(TrackingTuning.MODES[index]):
 		_sync_sliders()
 		_feedback.text = "Unsaved mode"
+
+
+func _on_framing_changed(index: int) -> void:
+	if _tuning.select_framing(TrackingTuning.FRAMINGS[index]):
+		_feedback.text = "Unsaved whale size"
 
 
 func _on_value_changed(value: float, key: String) -> void:

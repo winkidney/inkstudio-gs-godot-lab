@@ -9,6 +9,7 @@ uniform sampler3D dust_field : filter_linear, repeat_disable;
 uniform int dust_frame = 0;
 uniform vec2 dust_band_gain;
 uniform float dust_sunward = 0.0;
+uniform bool whale_wallpaper_light = false;
 uniform vec3 dust_lo;
 uniform vec3 dust_hi;
 uniform float dust_keep_silhouette;
@@ -21,6 +22,7 @@ varying flat float illuminated;
 varying flat float layer;
 varying flat float wake;
 varying flat float grain;
+varying flat vec3 dust_light_view;
 
 void vertex() {
 	vec3 p=texelFetch(dust_track,ivec2(INSTANCE_ID,dust_frame),0).xyz;
@@ -30,8 +32,10 @@ void vertex() {
 		(1.0-smoothstep(204.0,230.0,float(dust_frame)));
 	// Real hard geometry, with wider but more transparent front-facing traces.
 	float aspect=layer < .5 ? 1.12 : (layer < 1.5 ? 1.03 : 1.0);
-	VERTEX=p+VERTEX*INSTANCE_CUSTOM.r*vec3(aspect,.88,.92);
+	float scale=whale_wallpaper_light ? (layer < .5 ? 1.12 : 1.05) : 1.0;
+	VERTEX=p+VERTEX*INSTANCE_CUSTOM.r*vec3(aspect,.88,.92)*scale;
 	opacity=INSTANCE_CUSTOM.g;
+	dust_light_view=whale_wallpaper_light ? normalize((VIEW_MATRIX*vec4(whale_shadow_eye-p,0.0)).xyz) : vec3(0.0);
 	illuminated=0.0;
 	vec3 at=(p-dust_lo)/(dust_hi-dust_lo);
 	if (dust_band_gain.x+dust_band_gain.y > .008 && min(min(at.x,at.y),at.z)>=0.0 && max(max(at.x,at.y),at.z)<=1.0) {
@@ -84,6 +88,18 @@ void fragment() {
 				: mix(vec3(.275,.273,.340),vec3(.320,.304,.364),grain));
 	cool=mix(cool,vec3(.244,.260,.350),wake*.24);
 	float ray_light=smoothstep(.04,.62,illuminated);
-	ALBEDO=mix(cool,vec3(.949,.793,.568),ray_light);
-	ALPHA=min(1.0,opacity+wake*.030+ray_light*.083);
+	vec3 tint=mix(cool,vec3(.949,.793,.568),ray_light);
+	float alpha=opacity+wake*.030+ray_light*.083;
+	if (whale_wallpaper_light) {
+		// Light the 3D bead, not its screen-space silhouette. Dim cores and
+		// lit rims are most legible in the larger, nearer layer of motes.
+		vec3 n=normalize(NORMAL);
+		float lambert=max(dot(n,dust_light_view),0.0);
+		float rim=pow(1.0-max(dot(n,VIEW),0.0),1.4);
+		tint=tint*(.83+.23*lambert)+rim*mix(vec3(.066,.078,.105),vec3(.17,.115,.054),ray_light);
+		float depth_weight=layer < .5 ? 1.18 : (layer < 1.5 ? 1.09 : .96);
+		alpha=alpha*depth_weight+rim*(.025+.050*ray_light);
+	}
+	ALBEDO=tint;
+	ALPHA=min(1.0,alpha);
 }

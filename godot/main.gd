@@ -132,6 +132,8 @@ const TrackingTuning := preload("res://wallpaper/tracking_tuning.gd")
 const TrackingDebug := preload("res://wallpaper/tracking_debug.gd")
 var wallpaper_tuning: TrackingTuning
 var wallpaper_sky_ndc_shift := Vector2.ZERO
+var wallpaper_sky_scale := Vector2.ONE
+var _wallpaper_reference_grid := Vector2.ZERO
 const WallpaperFrameBridge := preload("res://wallpaper/frame_bridge.gd")
 var wallpaper_frames: WallpaperFrameBridge
 
@@ -271,6 +273,7 @@ func _start_wallpaper(argv: PackedStringArray) -> void:
 	_show(0)
 	label.hide()
 	get_viewport().size_changed.connect(_apply_pixel)
+	RenderingServer.frame_post_draw.connect(_remember_wallpaper_reference)
 	var output := OS.get_environment("INK_WALLPAPER_FRAME_DIR")
 	if not output.is_empty() and DirAccess.dir_exists_absolute(output):
 		Engine.max_fps = 30
@@ -278,6 +281,16 @@ func _start_wallpaper(argv: PackedStringArray) -> void:
 	if debug_panel or debug_hud:
 		add_child(TrackingDebug.new(head_pose, wallpaper_tuning, debug_panel and not debug_hud and wallpaper_frames == null))
 	print("Wallpaper s19 ready on UDP %d" % port)
+
+
+func _remember_wallpaper_reference() -> void:
+	# The first displayed frame can differ from the requested Wayland size.
+	# Resizing thereafter opens the lens around this original framing.
+	var window := get_window()
+	if sub == null or not window.visible or window.mode == Window.MODE_MINIMIZED:
+		return
+	_wallpaper_reference_grid = Vector2(sub.size)
+	RenderingServer.frame_post_draw.disconnect(_remember_wallpaper_reference)
 
 
 func _configure_showreel(argv: PackedStringArray, at: int) -> bool:
@@ -1349,18 +1362,28 @@ func _place_camera(t: float) -> void:
 		# A little extra headroom keeps the animated fin inside the frame.
 		var span := float(c.get("size", 10.8)) * 1.08
 		var p := head_pose.view_motion
-		var aspect := float(maxi(1, sub.size.x)) / float(maxi(1, sub.size.y))
+		var grid := Vector2(sub.size)
+		var aspect := grid.aspect()
+		var reference := grid
+		if wallpaper_tuning.framing == TrackingTuning.FRAMING_FIXED and _wallpaper_reference_grid != Vector2.ZERO:
+			reference = _wallpaper_reference_grid
+		var aperture := grid / reference
+		# Open the frustum rather than magnifying it, unless a smaller window
+		# needs to fit the original composition along its shorter axis.
+		aperture /= minf(1.0, minf(aperture.x, aperture.y))
 		var travel := Vector2(p.x / TrackingTuning.MAX_HORIZONTAL, p.y / TrackingTuning.MAX_VERTICAL).length()
-		# Reserve a little edge margin for the fin at extreme and diagonal looks.
-		# The exact authored wallpaper framing stays intact at neutral.
-		span *= 1.0 + 0.055 * smoothstep(0.60, 1.0, travel)
-		var offset := Vector3(p.x * span * aspect, p.y * span, -p.z * distance)
+		# Keep a minimum framing margin at extremes, independent of the
+		# adjustable motion widening. Both vanish at the calibrated centre.
+		var motion_scale := 1.0 + 0.12 * smoothstep(0.55, 1.0, travel) + head_pose.view_widen
+		wallpaper_sky_scale = aperture * motion_scale
+		span *= motion_scale
+		var offset := Vector3(p.x * span * reference.aspect(), p.y * span, -p.z * distance)
 		var remaining := distance + offset.z
 		cam.position += cam.transform.basis * offset
 		cam.keep_aspect = Camera3D.KEEP_HEIGHT
 		# Keep the reference plane framed when leaning in, otherwise the tall part
 		# of the swim arc can climb out of frame before the horizontal limits.
-		var near_height := span * cam.near / remaining
+		var near_height := span * aperture.y * cam.near / remaining
 		var frustum_offset := -Vector2(offset.x, offset.y) * cam.near / remaining
 		cam.set_frustum(near_height, frustum_offset, cam.near, cam.far)
 		# The artwork uses its own sky lens. Share the screen-space shift instead of
@@ -1375,6 +1398,7 @@ func _place_camera(t: float) -> void:
 		sky_mat.set_shader_parameter("wonder_back", basis.z)
 		if head_pose:
 			sky_mat.set_shader_parameter("wallpaper_sky_ndc_shift", wallpaper_sky_ndc_shift)
+			sky_mat.set_shader_parameter("wallpaper_sky_scale", wallpaper_sky_scale)
 	if garden_water:
 		garden_water.sync(cam, sub.size)
 	if glass_pass:

@@ -58,6 +58,7 @@ var _app: Node
 var _camera: Camera3D
 var _sky_lens := 0.0
 var _sunward := false
+var _wallpaper_light := false
 
 
 static func _programs() -> bool:
@@ -94,7 +95,15 @@ static func _programs() -> bool:
 	var media := MEDIA_BODY.code.replace(shade,
 		"return vec3(field_ambient) + (o - vec3(field_ambient)) * whale_visibility(q, .055);")
 	media = media.replace(density, """
-		return dot(texture(field_tex, (q - field_lo) / (field_hi - field_lo)).rg, whale_density_mix);
+		float density = dot(texture(field_tex, (q - field_lo) / (field_hi - field_lo)).rg, whale_density_mix);
+		if (whale_wallpaper_light && density > 0.0) {
+			// Subtle density variation in the volume, so it follows the rays
+			// and moves with depth instead of looking like screen-space grain.
+			float drift = sin(q.x * 2.7 + q.z * 1.4 + whale_backlight_drift)
+				* sin(q.y * 3.0 - q.z * .9);
+			density *= .96 + .15 * drift;
+		}
+		return density;
 """)
 	# Empty voxels contribute exactly zero and need no light projection.
 	media = media.replace(integral, """
@@ -180,6 +189,7 @@ func configure(app: Node) -> bool:
 	_app = app
 	_camera = camera
 	_sunward = app._stage_program_name() == "whale_sunward"
+	_wallpaper_light = app.get("head_pose") != null
 	_sky_lens = tan(deg_to_rad(float(style.camera.fov))*.5)
 	var aperture := _v(options.source)
 	# Use the same registered upper aperture, independent of the fan width.
@@ -218,16 +228,16 @@ func configure(app: Node) -> bool:
 	_resolve_mat.set_shader_parameter("field_lo",_v(options.field_lo))
 	_resolve_mat.set_shader_parameter("field_hi",_v(options.field_hi))
 	_resolve_mat.set_shader_parameter("field_tex",density)
-	_resolve_mat.set_shader_parameter("field_ambient",.028)
-	_resolve_mat.set_shader_parameter("field_aniso",.12)
-	_resolve_mat.set_shader_parameter("field_density",.205)
+	_resolve_mat.set_shader_parameter("field_ambient", .105 if _wallpaper_light else .028)
+	_resolve_mat.set_shader_parameter("field_aniso", .18 if _wallpaper_light else .12)
+	_resolve_mat.set_shader_parameter("field_density", .215 if _wallpaper_light else .205)
 	_resolve_mat.set_shader_parameter("field_step",.32)
 	_resolve_mat.set_shader_parameter("field_color",Vector3(.78,.73,.66))
 	_resolve_mat.set_shader_parameter("light_n",1)
 	_resolve_mat.set_shader_parameter("light_pos",PackedVector4Array([
 		Vector4(light_eye.x,light_eye.y,light_eye.z,61.0),Vector4.ZERO,Vector4.ZERO,Vector4.ZERO]))
 	_resolve_mat.set_shader_parameter("light_col",PackedVector4Array([
-		Vector4(1.0,.81,.61,4.1),Vector4.ZERO,Vector4.ZERO,Vector4.ZERO]))
+		Vector4(1.0,.81,.61,4.8 if _wallpaper_light else 4.1),Vector4.ZERO,Vector4.ZERO,Vector4.ZERO]))
 	var tangent := tan(deg_to_rad(light.fov)*.5)
 	var fit := Vector2(float(SHADOW_SIZE.y)/SHADOW_SIZE.x,1.0)/tangent
 	_dust_mat = ShaderMaterial.new()
@@ -243,6 +253,7 @@ func configure(app: Node) -> bool:
 	_dust_mat.set_shader_parameter("dust_track",ImageTexture.create_from_image(
 		Image.create_from_data(mote_count,PERIOD+1,false,Image.FORMAT_RGBAH,geometry.slice(fog_start,rho_start))))
 	for mat: ShaderMaterial in [_resolve_mat,_native,_dust_mat]:
+		mat.set_shader_parameter("whale_wallpaper_light", _wallpaper_light)
 		mat.set_shader_parameter("whale_source",aperture)
 		mat.set_shader_parameter("whale_shadow_eye",light_eye)
 		mat.set_shader_parameter("whale_shadow_map",_map_view.get_texture())
@@ -387,8 +398,10 @@ func tick(frame: int) -> void:
 	_dust_mat.set_shader_parameter("dust_sky_eye",sky_eye)
 	if _camera.projection == Camera3D.PROJECTION_FRUSTUM:
 		var ndc_shift: Vector2 = _app.get("wallpaper_sky_ndc_shift")
-		_resolve_mat.set_shader_parameter("wallpaper_sky_ndc_shift", ndc_shift)
-		_dust_mat.set_shader_parameter("wallpaper_sky_ndc_shift", ndc_shift)
+		var sky_scale: Vector2 = _app.get("wallpaper_sky_scale")
+		for mat: ShaderMaterial in [_resolve_mat, _dust_mat]:
+			mat.set_shader_parameter("wallpaper_sky_ndc_shift", ndc_shift)
+			mat.set_shader_parameter("wallpaper_sky_scale", sky_scale)
 	var t := posmod(frame,PERIOD)
 	if t == _last:
 		return
@@ -421,9 +434,14 @@ func tick(frame: int) -> void:
 	_native.set_shader_parameter("whale_sunward_gain",lit_motes)
 	_resolve_mat.set_shader_parameter("whale_phase",state)
 	var mix := Vector2(state.y,cloud*1.12)
+	if _wallpaper_light:
+		# Keep a thinner layer even between eclipse beats in wallpaper mode.
+		# The baked fan gaps, posed CAD shadows and timed peak stay intact.
+		mix = (mix * Vector2(1.23, 1.14)).max(Vector2(.19, .14))
+		_resolve_mat.set_shader_parameter("whale_backlight_drift", sin(TAU * float(t) / PERIOD) * .65)
 	_resolve_mat.set_shader_parameter("whale_density_mix",mix)
 	_resolve_mat.set_shader_parameter("swim_halo",maxf(cloud*1.23,state.x*.58))
-	_resolve_node.visible = state.x + state.y + cloud > .001
+	_resolve_node.visible = _wallpaper_light or state.x + state.y + cloud > .001
 	_dust_node.show()
 	_dust_mat.set_shader_parameter("dust_frame",t)
 	_dust_mat.set_shader_parameter("dust_band_gain",mix)

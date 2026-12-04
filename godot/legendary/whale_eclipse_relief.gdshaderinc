@@ -7,9 +7,10 @@ uniform vec4 whale_contacts[6]; // actual static CAD intersection, xyz and footp
 uniform vec3 whale_contacts_n[6];
 uniform vec3 whale_phase = vec3(0.0); // shadow, aperture glow, opening light
 uniform float whale_sunward_gain = 0.0;
+uniform bool whale_wallpaper_light = false;
 
 vec3 whale_tint(vec3 color, vec3 p, int row, int tag, vec3 camera_back, mat3 swim_axes) {
-	if (whale_phase.x + whale_phase.y + whale_phase.z <= 0.001) return color;
+	if (whale_phase.x + whale_phase.y + whale_phase.z <= 0.001 && (!whale_wallpaper_light || tag <= 0)) return color;
 	int at = row * 2 + 1;
 	vec3 n = texelFetch(whale_surface, ivec2(at % 512, at / 512), 0).xyz;
 	if (tag > 0) n = normalize(whale_basis() * transpose(inverse(swim_axes)) * n);
@@ -28,6 +29,15 @@ vec3 whale_tint(vec3 color, vec3 p, int row, int tag, vec3 camera_back, mat3 swi
 			// Sun-facing volume, not another shaft or a screen-space bloom.
 			float face = smoothstep(.15,.90,lambert);
 			color += (1.0-.42*color)*vec3(.34,.19,.059) * face * onset * whale_sunward_gain;
+		}
+		if (whale_wallpaper_light) {
+			// Cool sky on the upward normals and warm rock bounce underneath.
+			// Preserve the material's folds and do not raise the whole scene.
+			float sky = .22 + .78 * smoothstep(-.20,.85,n.y);
+			float bounce = smoothstep(.08,.85,-n.y);
+			vec3 ambient = vec3(.075,.112,.178)*sky + vec3(.096,.062,.036)*bounce;
+			color += (1.0-.73*color) * ambient * (.53+.39*whale_phase.x);
+			color += vec3(.080,.045,.014) * profile * onset * (.25+.50*whale_phase.x);
 		}
 	} else {
 		color *= mix(vec3(1.0),vec3(.82,.85,.91),whale_phase.x);

@@ -5,6 +5,8 @@ render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shad
 // The isolated script installs the original lighthouse include with exactly
 // one direct-light visibility hook. All integration/last-step code is reused.
 uniform vec2 whale_density_mix = vec2(0.0); // lower fan, upper cloud gaps
+uniform bool whale_wallpaper_light = false;
+uniform float whale_backlight_drift = 0.0;
 #include "res://ink_media.gdshaderinc"
 
 uniform sampler2D prior_color : hint_screen_texture, filter_nearest, repeat_disable;
